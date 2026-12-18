@@ -1,0 +1,106 @@
+# Metaspace — design notes
+
+Status: prototype (December 2026). This document captures the reasoning behind
+the current HTML prototype and the on-chain direction. The prototype itself is
+static and demo-only.
+
+## 1. Vision
+
+A **bubble (Space)** is a room inside Telegram addressed by a `.ton` domain.
+Creating a bubble is minted; contents live in TON Storage; entry can be free or
+paid (an hour for GRAM or `Æ`); nested bubbles host standalone quests with
+hidden prizes; the world rotates with the phone's gyroscope, the camera can
+point at real objects, and Telegram gifts can be hidden in the real world as
+quests.
+
+## 2. Honest framing: what "on-chain" means
+
+1. **On-chain = rights, minting, access, trace.** The bubble owner, entry
+   rules, payment, quest completion and prize are recorded in TON contracts.
+   Images, HTML scenes, voxels and video are not stored in the chain — they
+   live in **TON Storage** as a bag addressed by hash (`BagID`).
+2. **TON Storage is public.** Anyone who knows the `BagID` can download the
+   bag. A "closed territory" is not byte secrecy but an **entry condition**:
+   content is encrypted and the key is handed out by a key-holder service after
+   the `SpaceVault` check (or by the bubble owner). Never store secrets in TON
+   Storage unencrypted.
+3. **No timer in TVM.** A contract runs only on an incoming message. "Paid for
+   an hour" is an `expiresAt` recorded in `SpaceVault`, checked on entry and
+   on return to the app. Per-second burning would be an optional mode driven by
+   signed ticks and batch `settle`.
+4. **No real AR in Telegram WebView.** WebXR is not supported in Android
+   System WebView or iOS WKWebView. Available: camera (`getUserMedia`) and
+   sensors via the Mini Apps API (`DeviceOrientation`, `Accelerometer`,
+   `Gyroscope`). So: gyroscope-rotated world, compass, camera background,
+   QR/marker anchors — yes; true world anchoring — later, in a native app.
+5. **GPS can be spoofed.** A geo-quest "come and find it" relies on a radius +
+   an on-site marker (QR/NFC/sticker) + photos/witnesses + a cheap prize;
+   otherwise it is a game of trust.
+
+## 3. Entities
+
+- **SpaceNFT (TEP-62)** — ownership of a bubble; metadata: name, `manifest_bag`,
+  `vault`, `parent`, cover. Transferable/sellable.
+- **SpaceVault** — entry rules and cashier of the bubble: prices, currency
+  (GRAM / `Æ`), duration, `expires[wallet]`, modes `free / time / hold / quest
+  / burn`, children, prize escrow parts.
+- **Scene** — `manifest.json` + HTML/voxels in TON Storage (`BagID`).
+- **SpaceFactory** — single mint point: deploys `SpaceNFT` + `SpaceVault` from
+  a manifest, takes a mint fee.
+
+### `.ton` domain as the entry point
+
+- `.ton` is a TEP-81 NFT; its records include `storage` → `BagID`.
+- Convention: the `.ton` owner publishes the scene bag and sets the `storage`
+  record to its `BagID`. The bag holds `manifest.json`; the manifest contains
+  the `SpaceVault` and `SpaceNFT` addresses.
+- Entry: `t.me/<bot>/app?startapp=<domain>.ton` → the app resolves the domain →
+  reads the `storage` bag → reads the manifest → checks access in `SpaceVault` →
+  renders the scene. Standard `storage` + `text` records are enough.
+- Every `.ton` gets an **auto-bubble** (a deterministic pixel island generated
+  from the domain's data) if it has no custom scene.
+- Nested bubbles are separate SpaceNFT + SpaceVault + bag, with a parent link.
+
+## 4. Economy (working numbers)
+
+- **Voice:** `1 Æ / min per participant`. Cost of streaming is ~0.0013–0.002
+  Æ/s per participant (snapshot 17.12.2026: `Æ ≈ 0.00142 GRAM`).
+- **Distribution of spent `Æ`:** proposed 88% to the treasury, 12% burned
+  (not final).
+- **Create a space:** `300 Æ` = **10 Æ burned** + **290 Æ held** for the
+  creator's wallet while they own the domain. On losing the domain or closing
+  the room the 290 Æ return to the creator (via a keeper). Voice is a separate
+  `Æ` balance. A `.ton` domain in the wallet and `300 Æ` are mandatory.
+- Infrastructure: Webdock ≈ €21–31/month; break-even around 100–150
+  participant-hours/month.
+
+## 5. Client constraints
+
+- Lightweight HTML/CSS/SVG/Canvas modules, gyroscope, sprites, light GLB.
+- Avoid a heavy web SDK: the Metaspace Web SDK runtime is ~30 MB
+  (7.9 MB gzip) while the scene itself is ~25 KB HTML — the runtime is the
+  main weight in Telegram WebView.
+- Interface: **English by default**, EN/RU switch (localStorage
+  `metaspace.lang`); strings in one dictionary.
+
+## 6. Prototype scope (what this repo is)
+
+Implemented as demo state in `app/index.html`:
+
+- starfield + orb scene with pointer/gyroscope tilt;
+- root room `metaspace.ton`: hearth, fuel (1 Æ/min), charge 30 Æ, burn 10 Æ,
+  sparks, voice on/off (demo);
+- gallery: gifts/NFTs change accent and centerpiece;
+- create-space sheet: `sunclock.ton` pilot / `metaspace.ton` root, 300 Æ terms;
+- links and about sheets; EN/RU toggle.
+
+Not implemented: TON Connect, contracts, TON Storage reads, voice transport,
+real NFT metadata.
+
+## 7. Roadmap
+
+1. TON Connect + real `Æ` balance.
+2. `SpaceVault` contract + testnet deploy.
+3. Scene manifest in TON Storage + `.ton` storage record resolver.
+4. WebRTC/SFU voice rooms.
+5. Invites, nested quest bubbles, AR anchors via QR markers.

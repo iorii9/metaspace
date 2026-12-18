@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "domain": "metaspace.ton",
+  "name": "Metaspace root",
+  "palette": "#FFC94D",
+  "access": "free-view",
+  "voice": {
+    "currency": "AE",
+    "price_per_minute_per_participant": 1
+  },
+  "create": {
+    "hold_total_ae": 300,
+    "burn_ae": 10,
+    "hold_ae": 290,
+    "requires_dot_ton": true
+  },
+  "modules": [
+    "gallery",
+    "create",
+    "links",
+    "voice"
+  ],
+  "created": "2026-12-18",
+  "default_language": "en",
+  "languages": [
+    "en",
+    "ru"
+  ]
+}
