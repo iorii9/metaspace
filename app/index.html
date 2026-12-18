@@ -113,7 +113,7 @@ a{color:var(--accent)}
       <button type="button" class="lang-btn" data-lang="ru">RU</button>
     </div>
     <button class="btn-ghost" id="gyroBtn" type="button" data-i18n="gyro">Gyroscope</button>
-    <button class="btn-ghost" id="walletBtn" type="button" data-i18n="wallet">Wallet</button>
+    <button class="btn-ghost" id="walletBtn" type="button">Wallet</button>
   </div>
 </header>
 
@@ -148,6 +148,7 @@ a{color:var(--accent)}
       <div class="fuel-row"><span data-i18n="fuelLabel">Fuel · 1 Æ/min per participant</span><strong id="fuelText">0 Æ</strong></div>
       <div class="bar"><i id="fuelBar"></i></div>
       <div class="meta" id="voiceState">Voice off · watching is free</div>
+      <div class="meta" id="walletLine"></div>
       <div class="row">
         <button class="btn primary" id="chargeBtn" type="button" data-i18n="charge">Charge 30 Æ</button>
         <button class="btn" id="voiceBtn" type="button" data-i18n="voiceStart">Turn voice on</button>
@@ -159,7 +160,7 @@ a{color:var(--accent)}
       <button class="btn-ghost" data-open="gallery" type="button" data-i18n="navGallery">Gallery</button>
       <button class="btn-ghost" data-open="links" type="button" data-i18n="navLinks">Links</button>
     </div>
-    <div class="hint" data-i18n="hint">Demo mode: 30 Æ = 30 minutes of voice. Burning throws sparks over the hearth. NFT assets change the room's palette.</div>
+    <div class="hint" data-i18n="hint">Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice transport is not connected yet — fuel is a demo credit.</div>
   </section>
 </main>
 
@@ -201,12 +202,15 @@ a{color:var(--accent)}
     <button class="close" data-close type="button" aria-label="Close" data-i18n-aria="close">×</button>
     <h2 id="aboutTitle" data-i18n="aboutTitle">What is Metaspace</h2>
     <p data-i18n="aboutP">A bubble room is bound to a .ton domain. Entry and viewing are free. Voice runs on Æ: 1 Æ per minute per participant. Creation costs 300 Æ (10 burned, 290 held). Voice runs on WebRTC/SFU, content lives in TON Storage, and the interface is lightweight HTML.</p>
-    <div class="terms" data-i18n="aboutNote">Prototype: no real transactions yet; TON Connect and contracts come next.</div>
+    <div class="terms" data-i18n="aboutNote">Prototype: TON Connect, the 30 Æ charge and the 10 Æ burn are on-chain; the SpaceVault hold and the voice transport are next.</div>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="vendor/buffer.min.js"></script>
+<script src="vendor/tonconnect-ui.min.js"></script>
+<script src="vendor/toncore.min.js"></script>
 <script>
 (() => {
   "use strict";
@@ -221,6 +225,7 @@ a{color:var(--accent)}
       langLabel: "Language",
       gyro: "Gyroscope", gyroOn: "Gyroscope on", gyroDenied: "Gyroscope permission denied", gyroUnavailable: "Gyroscope unavailable — using pointer",
       wallet: "Wallet",
+      walletLine: "{bal} Æ in wallet", walletNoJetton: "No Æ wallet yet",
       eyebrow: "Metaspace · voice bubbles",
       h1: "Voice bubble<br>on your <span>.ton</span>",
       lede: "Anyone can walk in and watch. Speaking runs on Æ: fuel burns right inside the room.",
@@ -232,7 +237,7 @@ a{color:var(--accent)}
       voiceOn: "Voice on · {min} min left",
       charge: "Charge 30 Æ", voiceStart: "Turn voice on", voiceStop: "Turn voice off", burn: "Burn 10 Æ",
       back: "← Leave", navGallery: "Gallery", navLinks: "Links",
-      hint: "Demo mode: 30 Æ = 30 minutes of voice. Burning throws sparks over the hearth. NFT assets change the room's palette.",
+      hint: "Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice transport is not connected yet — fuel is a demo credit.",
       close: "Close",
       galTitle: "Gallery",
       galP: "A gift or NFT becomes the room's centerpiece and sets its palette.",
@@ -248,22 +253,26 @@ a{color:var(--accent)}
       linksTerms: 'Demo: <a href="https://t.me/YakOwLlion" target="_blank" rel="noopener">channel</a> · <a href="#" data-close>room invite</a>',
       aboutTitle: "What is Metaspace",
       aboutP: "A bubble room is bound to a .ton domain. Entry and viewing are free. Voice runs on Æ: 1 Æ per minute per participant. Creation costs 300 Æ (10 burned, 290 held). Voice runs on WebRTC/SFU, content lives in TON Storage, and the interface is lightweight HTML.",
-      aboutNote: "Prototype: no real transactions yet; TON Connect and contracts come next.",
+      aboutNote: "Prototype: TON Connect, the 30 Æ charge and the 10 Æ burn are on-chain; the SpaceVault hold and the voice transport are next.",
       tCenter: "Centerpiece: {name}",
-      tCharged: "+30 Æ · 30 minutes of voice",
-      tNoFuel: "Not enough fuel",
-      tBurned: "Burned 10 Æ",
+      tTxCharged: "+30 Æ → treasury · 30 minutes of voice",
+      tTxBurned: "10 Æ burned on-chain",
+      tConnectWallet: "Connect a wallet to pay in Æ",
+      tLowAe: "Not enough Æ on the wallet",
+      tConfirmTx: "Confirm the transfer in your wallet",
+      tTxFail: "Transfer not confirmed",
+      tWalletUnavailable: "Wallet connection is unavailable",
       tChargeFirst: "Charge the room first",
       tChooseDomain: "Pick a .ton domain",
       tRootDomain: "metaspace.ton is the root room; pick the pilot domain",
-      tCreated: "Demo: space “{domain}” created · 300 Æ (10 burn, 290 hold)",
-      tWallet: "Demo: TON Connect goes here (later)"
+      tCreated: "Demo: space “{domain}” created · 300 Æ (10 burn, 290 hold)"
     },
     ru: {
       pageTitle: "METASPACE — голосовые пузыри",
       langLabel: "Язык",
       gyro: "Гироскоп", gyroOn: "Гироскоп вкл", gyroDenied: "Гироскоп не разрешён", gyroUnavailable: "Гироскоп недоступен — работает мышь",
       wallet: "Кошелёк",
+      walletLine: "На кошельке {bal} Æ", walletNoJetton: "Æ-кошелька пока нет",
       eyebrow: "Metaspace · голосовые пузыри",
       h1: "Голосовой пузырь<br>на твоём <span>.ton</span>",
       lede: "Вход свободный. Смотреть можно всем. Говорить — за Æ: топливо сгорает прямо в комнате.",
@@ -275,7 +284,7 @@ a{color:var(--accent)}
       voiceOn: "Голос включён · осталось {min} мин",
       charge: "Зарядить 30 Æ", voiceStart: "Включить голос", voiceStop: "Выключить голос", burn: "Сжечь 10 Æ",
       back: "← Выйти", navGallery: "Галерея", navLinks: "Ссылки",
-      hint: "Демо-режим: 30 Æ = 30 минут голоса. Сжигание — искры над костром. NFT-ассеты меняют палитру комнаты.",
+      hint: "Голос — 1 Æ/мин с участника. Заряд отправляет 30 Æ с кошелька в казну; сжигание уничтожает 10 Æ ончейн. Голосовой транспорт пока не подключён — топливо это демо-кредит.",
       close: "Закрыть",
       galTitle: "Галерея",
       galP: "Подарок или NFT становится главным объектом комнаты и задаёт её палитру.",
@@ -291,16 +300,19 @@ a{color:var(--accent)}
       linksTerms: 'Демо: <a href="https://t.me/YakOwLlion" target="_blank" rel="noopener">канал</a> · <a href="#" data-close>приглашение в комнату</a>',
       aboutTitle: "Что такое Metaspace",
       aboutP: "Комната-пузырь привязана к .ton-домену. Вход и просмотр — свободные. Голос — за Æ: 1 Æ / минута на участника. Создание — 300 Æ (10 сжигается, 290 в холд). Голос живёт на WebRTC/SFU, контент — в TON Storage, интерфейс — лёгкий HTML.",
-      aboutNote: "Прототип: без реальных транзакций; TON Connect и контракты подключаются следующим шагом.",
+      aboutNote: "Прототип: TON Connect, заряд на 30 Æ и сжигание 10 Æ — ончейн; холд SpaceVault и голосовой транспорт — следующий шаг.",
       tCenter: "Главный объект: {name}",
-      tCharged: "+30 Æ · голос на 30 минут",
-      tNoFuel: "Недостаточно топлива",
-      tBurned: "Сожжено 10 Æ",
+      tTxCharged: "+30 Æ в казну · 30 минут голоса",
+      tTxBurned: "10 Æ сожжено ончейн",
+      tConnectWallet: "Подключи кошелёк, чтобы платить в Æ",
+      tLowAe: "Недостаточно Æ на кошельке",
+      tConfirmTx: "Подтверди перевод в кошельке",
+      tTxFail: "Перевод не подтверждён",
+      tWalletUnavailable: "Подключение кошелька недоступно",
       tChargeFirst: "Сначала заряди комнату",
       tChooseDomain: "Выбери .ton-домен",
       tRootDomain: "metaspace.ton — корневая комната; выбери пилотный домен",
-      tCreated: "Демо: пространство «{domain}» создано · 300 Æ (10 burn, 290 холд)",
-      tWallet: "Демо: здесь будет TON Connect (позже)"
+      tCreated: "Демо: пространство «{domain}» создано · 300 Æ (10 burn, 290 холд)"
     }
   };
   let lang = "en";
@@ -311,6 +323,99 @@ a{color:var(--accent)}
   }
   function fmt(v) {
     return (Math.round(v * 100) / 100).toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
+  }
+
+  /* ---- TON Connect + Æ jetton ---- */
+  const TON = {
+    manifestUrl: "https://metaspace.bogatara.ru/tonconnect-manifest.json",
+    jetton: "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH",
+    decimals: 7,
+    treasury: "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
+    tonapi: "https://tonapi.io/v2"
+  };
+  const AE = 10n ** BigInt(TON.decimals);
+  let tc = null;
+  let wallet = null; // { address, raw, jettonWallet, units }
+  let txBusy = false;
+
+  function fmtAe(units) {
+    return (Number(units) / 1e7).toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  }
+  function shortAddr(addr) { return addr.slice(0, 4) + "…" + addr.slice(-4); }
+  function walletUI() {
+    const btn = $("#walletBtn");
+    const line = $("#walletLine");
+    if (!btn) return;
+    if (wallet) {
+      btn.textContent = shortAddr(wallet.address);
+      if (line) line.textContent = wallet.units === null ? t("walletLine", { bal: "…" })
+        : wallet.jettonWallet ? t("walletLine", { bal: fmtAe(wallet.units) }) : t("walletNoJetton");
+    } else {
+      btn.textContent = t("wallet");
+      if (line) line.textContent = "";
+    }
+  }
+  async function refreshBalance() {
+    if (!wallet) return;
+    try {
+      const res = await fetch(TON.tonapi + "/accounts/" + wallet.raw + "/jettons/" + TON.jetton);
+      if (res.ok) {
+        const j = await res.json();
+        wallet.units = BigInt(j.balance || "0");
+        wallet.jettonWallet = (j.wallet_address && j.wallet_address.address) || null;
+      } else {
+        wallet.units = 0n; wallet.jettonWallet = null;
+      }
+    } catch (_) { /* keep the previous balance */ }
+    walletUI();
+  }
+  function initTonConnect() {
+    if (!window.TON_CONNECT_UI || !window.TonCore) return;
+    try {
+      tc = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: TON.manifestUrl });
+      tc.onStatusChange((w) => {
+        if (w && w.account) {
+          let raw = w.account.address;
+          try { raw = window.TonCore.Address.parse(w.account.address).toRawString(); } catch (_) {}
+          wallet = { address: w.account.address, raw, jettonWallet: null, units: null };
+          walletUI();
+          refreshBalance();
+        } else {
+          wallet = null; walletUI();
+        }
+      });
+    } catch (_) { tc = null; }
+  }
+  function jettonTransferBody(units, destination, response) {
+    const { beginCell, Address } = window.TonCore;
+    return beginCell()
+      .storeUint(0x0f8a7ea5, 32)
+      .storeUint(0, 64)
+      .storeCoins(units)
+      .storeAddress(Address.parse(destination))
+      .storeAddress(Address.parse(response))
+      .storeUint(0, 1)
+      .storeCoins(0)
+      .storeUint(0, 1)
+      .endCell();
+  }
+  function jettonBurnBody(units, response) {
+    const { beginCell, Address } = window.TonCore;
+    return beginCell()
+      .storeUint(0x595f07bc, 32)
+      .storeUint(0, 64)
+      .storeCoins(units)
+      .storeAddress(Address.parse(response))
+      .storeUint(0, 1)
+      .endCell();
+  }
+  async function sendJettonTx(body, gasTon) {
+    const { Address, toNano } = window.TonCore;
+    const target = Address.parseRaw(wallet.jettonWallet).toString();
+    return tc.sendTransaction({
+      validUntil: Math.floor(Date.now() / 1000) + 300,
+      messages: [{ address: target, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
+    });
   }
   const state = { fuel: 0, voice: false, rateMin: 1, current: "metaspace.ton", palette: 0 };
   let toastTimer = 0;
@@ -414,13 +519,38 @@ a{color:var(--accent)}
   $("#enterBtn").addEventListener("click", () => { state.current = "metaspace.ton"; $("#roomName").textContent = state.current; view("room"); updateFuel(); });
   $("#createBtn").addEventListener("click", () => openModal("modal-create"));
   $("#backBtn").addEventListener("click", () => view("lobby"));
-  $("#chargeBtn").addEventListener("click", () => {
-    state.fuel += 30; state.voice = true; sparks(12); updateFuel(); toast(t("tCharged"));
-  });
-  $("#burnBtn").addEventListener("click", () => {
-    if (state.fuel < 10) { toast(t("tNoFuel")); return; }
-    state.fuel -= 10; sparks(16); updateFuel(); toast(t("tBurned"));
-  });
+  async function chargeFuel() {
+    if (txBusy) return;
+    if (!tc) { toast(t("tWalletUnavailable")); return; }
+    if (!wallet) { toast(t("tConnectWallet")); tc.openModal(); return; }
+    if (!wallet.jettonWallet || (wallet.units ?? 0n) < 30n * AE) { toast(t("tLowAe")); return; }
+    txBusy = true;
+    try {
+      toast(t("tConfirmTx"));
+      const body = jettonTransferBody(30n * AE, TON.treasury, wallet.address);
+      await sendJettonTx(body, "0.1");
+      state.fuel += 30; state.voice = true; sparks(12); updateFuel(); toast(t("tTxCharged"));
+      setTimeout(refreshBalance, 2500);
+    } catch (_) { toast(t("tTxFail")); }
+    finally { txBusy = false; }
+  }
+  async function burnAe() {
+    if (txBusy) return;
+    if (!tc) { toast(t("tWalletUnavailable")); return; }
+    if (!wallet) { toast(t("tConnectWallet")); tc.openModal(); return; }
+    if (!wallet.jettonWallet || (wallet.units ?? 0n) < 10n * AE) { toast(t("tLowAe")); return; }
+    txBusy = true;
+    try {
+      toast(t("tConfirmTx"));
+      const body = jettonBurnBody(10n * AE, wallet.address);
+      await sendJettonTx(body, "0.05");
+      sparks(16); updateFuel(); toast(t("tTxBurned"));
+      setTimeout(refreshBalance, 2500);
+    } catch (_) { toast(t("tTxFail")); }
+    finally { txBusy = false; }
+  }
+  $("#chargeBtn").addEventListener("click", chargeFuel);
+  $("#burnBtn").addEventListener("click", burnAe);
   $("#voiceBtn").addEventListener("click", () => {
     if (!state.voice && state.fuel <= 0) { toast(t("tChargeFirst")); return; }
     state.voice = !state.voice; updateFuel();
@@ -474,7 +604,10 @@ a{color:var(--accent)}
     closeModals(); state.current = chosenDomain; $("#roomName").textContent = chosenDomain;
     view("room"); updateFuel(); toast(t("tCreated", { domain: chosenDomain }));
   });
-  $("#walletBtn").addEventListener("click", () => toast(t("tWallet")));
+  $("#walletBtn").addEventListener("click", () => {
+    if (!tc) { toast(t("tWalletUnavailable")); return; }
+    tc.openModal();
+  });
 
   /* ---- language ---- */
   function applyLang(next) {
@@ -490,10 +623,12 @@ a{color:var(--accent)}
     $$("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     if (gyroOn) $("#gyroBtn").textContent = t("gyroOn");
     updateFuel();
+    walletUI();
     const note = $("#galNote");
     if (note) note.innerHTML = activeGift ? t("galNote", { name: activeGift.name }) : t("galNoteEmpty");
   }
   $$(".lang-btn").forEach(b => b.addEventListener("click", () => applyLang(b.dataset.lang)));
+  initTonConnect();
   let savedLang = "en";
   try { savedLang = localStorage.getItem("metaspace.lang") || "en"; } catch {}
   applyLang(savedLang);

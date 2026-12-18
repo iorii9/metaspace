@@ -25,5 +25,15 @@
   "languages": [
     "en",
     "ru"
-  ]
+  ],
+  "tonconnect": {
+    "manifest": "https://metaspace.bogatara.ru/tonconnect-manifest.json",
+    "jetton_master": "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH",
+    "jetton_decimals": 7,
+    "treasury": "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
+    "charge_ae": 30,
+    "burn_ae": 10,
+    "charge_gas_ton": "0.1",
+    "burn_gas_ton": "0.05"
+  }
 }

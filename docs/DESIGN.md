@@ -85,21 +85,28 @@ quests.
 
 ## 6. Prototype scope (what this repo is)
 
-Implemented as demo state in `app/index.html`:
+Implemented in `app/index.html`:
 
 - starfield + orb scene with pointer/gyroscope tilt;
 - root room `metaspace.ton`: hearth, fuel (1 Æ/min), charge 30 Æ, burn 10 Æ,
   sparks, voice on/off (demo);
+- **TON Connect** (vendored TonConnect UI, `tonconnect-manifest.json`),
+  wallet address and **real `Æ` balance** from `tonapi.io`;
+- **real `Æ` deductions**: Charge = TEP-74 transfer of 30 Æ to the treasury
+  (the project ops wallet); Burn = TEP-74 `burn#595f07bc` of 10 Æ. Payloads are
+  built with a vendored `@ton/core` bundle; verified byte-for-byte against the
+  Node library, and the burn opcode was exercised on mainnet (10 Æ burned);
 - gallery: gifts/NFTs change accent and centerpiece;
-- create-space sheet: `sunclock.ton` pilot / `metaspace.ton` root, 300 Æ terms;
+- create-space sheet: `sunclock.ton` pilot / `metaspace.ton` root, 300 Æ terms
+  (creation stays a demo until SpaceVault exists);
 - links and about sheets; EN/RU toggle.
 
-Not implemented: TON Connect, contracts, TON Storage reads, voice transport,
+Not implemented: SpaceVault hold/refund, TON Storage reads, voice transport,
 real NFT metadata.
 
 ## 7. Roadmap
 
-1. TON Connect + real `Æ` balance.
+1. ~~TON Connect + real `Æ` balance.~~ Done.
 2. `SpaceVault` contract + testnet deploy.
 3. Scene manifest in TON Storage + `.ton` storage record resolver.
 4. WebRTC/SFU voice rooms.

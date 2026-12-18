@@ -14,9 +14,10 @@ room bound to a `.ton` domain. Entry and viewing are free; speaking runs on
   shortcuts. The scene tilts with the pointer, or with the gyroscope on mobile
   (`DeviceOrientationEvent`), plus a parallax starfield.
 - **Root room `metaspace.ton`** — hearth with flickering flame and sparks.
-  Fuel demo: `1 Æ / min per participant`, charge `30 Æ` = 30 minutes of voice,
-  burn `10 Æ` for sparks. Viewing is free; the voice toggle starts/stops the
-  fuel burn.
+  Fuel: `1 Æ / min per participant`; **Charge 30 Æ** sends 30 Æ from your
+  wallet to the treasury, **Burn 10 Æ** burns 10 Æ on-chain. Viewing is free;
+  the voice toggle starts/stops the fuel burn (voice transport itself is not
+  connected yet).
 - **Gallery** — six gifts/NFTs (Pepe, Redo, Sunclock, StÆ, Combs, Academy).
   Picking one changes the room accent and becomes the room's centerpiece
   (placeholder art for now).
@@ -31,9 +32,11 @@ room bound to a `.ton` domain. Entry and viewing are free; speaking runs on
   strings live in one `STR` dictionary.
 - Zero dependencies, no build step, ~30 KB of HTML.
 
-Not real yet: no wallet connection, no transactions, no contracts, no voice
-stream. Fuel and creation are demo state in memory; TON Connect, SpaceVault
-contracts and a WebRTC/SFU voice layer are the next steps.
+Live on-chain: **TON Connect** wallet connection, the **30 Æ charge** to the
+treasury and the **10 Æ burn** (TEP-74 burn on the Æ jetton
+`EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH`, 7 decimals). Not real yet:
+the SpaceVault hold on creation (creation stays a demo), the voice transport,
+scene/TON Storage reads and quest contracts.
 
 ## Run locally
 
@@ -55,7 +58,35 @@ Pages, TON Site — anything).
 | `app/index.html` | The whole client: markup, styles, i18n (`STR`), scene, state |
 | `app/space.json` | Room metadata (`domain`, palette, voice price, creation terms, languages) |
 | `app/assets/facets/*.webp` | Gallery images |
+| `app/assets/icon.png` | Icon for TON Connect manifest |
+| `app/tonconnect-manifest.json` | TON Connect dApp manifest |
+| `app/vendor/` | Self-hosted TonConnect UI, `@ton/core` bundle and a Buffer polyfill |
 | `docs/DESIGN.md` | Design decisions behind the prototype |
+
+## Wallet & Æ payments
+
+The header **Wallet** button opens the TON Connect modal (Telegram, Gram Wallet,
+Walt, …). After connecting, the app shows the truncated address and the wallet's
+`Æ` balance (via `tonapi.io`). TON Connect UI and `@ton/core` are vendored in
+`app/vendor/`, so the page has no external JS dependency; the manifest is
+`app/tonconnect-manifest.json`.
+
+| Action | Message | Target |
+| --- | --- | --- |
+| Charge 30 Æ | TEP-74 `transfer#0f8a7ea5`, destination = treasury | sender's Æ jetton wallet, 0.1 TON gas |
+| Burn 10 Æ | TEP-74 `burn#595f07bc` | sender's Æ jetton wallet, 0.05 TON gas |
+
+Treasury is the project ops wallet (`UQDYwXMk…5PXWT`), set in `TON.treasury`
+in `app/index.html` and in `app/space.json` → `tonconnect`. To point at another
+treasury, change both. The manifest URL is pinned to the main domain
+(`https://metaspace.bogatara.ru/tonconnect-manifest.json`) and works for the
+mirror too.
+
+Verified on mainnet: the burn opcode is supported by the Æ jetton wallet — a
+10 Æ burn moved the balance by exactly 10 Æ; the transfer body matches
+`@ton/core` byte-for-byte. For a local run on `localhost`, the manifest URL
+still points to the public domain (fine for testing the modal; wallets check the
+manifest over the network).
 
 ## Design in one page
 
@@ -80,7 +111,7 @@ Pages, TON Site — anything).
 
 ## Roadmap
 
-1. TON Connect wallet connection and real `Æ` balance.
+1. ~~TON Connect wallet connection and real `Æ` balance.~~ Done.
 2. `SpaceVault` contract (creation: 10 Æ burn + 290 Æ hold) + testnet deploy.
 3. Scene manifest pinned to TON Storage, `.ton` storage record.
 4. WebRTC/SFU voice rooms.
@@ -91,8 +122,8 @@ Pages, TON Site — anything).
 Голосовой пузырь на TON: лёгкий HTML-прототип комнаты, привязанной к
 `.ton`-домену. Вход и просмотр бесплатны, речь — за `Æ`, топливо сгорает прямо
 в комнате. Интерфейс — английский по умолчанию, переключатель **EN / RU** в
-шапке. Прототип не проводит реальных транзакций: TON Connect и контракты —
-следующий шаг.
+шапке. Уже ончейн: TON Connect, заряд 30 Æ в казну и сжигание 10 Æ. Демо:
+создание пространства (холд SpaceVault) и голосовой транспорт.
 
 ## License
 
