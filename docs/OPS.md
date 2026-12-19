@@ -125,12 +125,15 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   the new BagID to `app/space.json` and `deployments/ton-storage.json`.
   The app displays the BagID in the "What is this" sheet.
 - **Current BagID** (19.12.2026, star room + ledger):
-  `5bb2d491f5244ed737eb675812c427df17b72fd1892eaff417c4d24be0e49722`.
+  `706e1a642c9e29bdc36588f00a3b48048e9318a8f70e032a479bd71d55cf7ffe`.
   Confirm with `app/space.json` and `deployments/ton-storage.json` after the
   last `publish-scene.sh` run. The bag is rebuilt by content hash, so every
   publish produces a new BagID and the owner has to update the `.ton`
   `Site`/`Storage` records again. The catalog `app/space.json` stays outside
-  the bag on purpose.
+  the bag on purpose. The fallback manifest is fetched from
+  `https://raw.githubusercontent.com/iorii9/metaspace/refs/heads/main/app/tonconnect-manifest-fallback.json`
+  (the `refs/heads/main` form is what worked reliably; the bare `main` raw URL
+  returned 404).
 - **Replication check** (second node downloads from the public seed):
 
   ```bash
@@ -147,7 +150,7 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   We do not have that wallet on the server, so the DNS fields are the owner
   step. **Both fields must use the current BagID**; the old 27f05465… bag is
   from the old lobby UI and does not contain the star room / ledger code. The
-  bag from 19.12.2026 is `5bb2d491…` (see above).
+  current bag is `706e1a64…` (see above).
 
   Diagnosed on 19.12.2026: `storage` record already held the new bag, but
   `site` record still held the old `dns_adnl_address` (ADNL address, old

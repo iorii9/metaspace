@@ -47,12 +47,12 @@
     "withdraw_fee_percent": 5,
     "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
     "ledger_raw": "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
-    "manifest_fallback": "https://raw.githubusercontent.com/iorii9/metaspace/main/app/tonconnect-manifest-fallback.json",
+    "manifest_fallback": "https://raw.githubusercontent.com/iorii9/metaspace/refs/heads/main/app/tonconnect-manifest-fallback.json",
     "ledger_jetton_wallet": "UQAD3kvlBSpT5wOUmbMiWP1rTN4sEiSW_OKmT1gqdU4I0plR"
   },
   "storage": {
     "provider": "tonstorage",
-    "bag_id": "5bb2d491f5244ed737eb675812c427df17b72fd1892eaff417c4d24be0e49722",
+    "bag_id": "706e1a642c9e29bdc36588f00a3b48048e9318a8f70e032a479bd71d55cf7ffe",
     "scene": "index.html",
     "seeded_by": "bogatara (tonutils-storage)"
   },
