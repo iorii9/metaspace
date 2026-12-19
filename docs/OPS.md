@@ -202,8 +202,10 @@ gateway. The bag remains in the `Storage` record and in `space.json`.
   mode 600, private key inside).
 - Service: `metaspace-ton-site.service` (`--domain metaspace.ton --tx-url`),
   listens UDP `1435` (UFW allowed), proxies to `http://127.0.0.1:8090/`.
-- Static backend: `metaspace-site-static.service` — `python3 -m http.server`
-  8090 on `127.0.0.1`, root `/var/www/metaspace.app`.
+- Static backend: `metaspace-site-static.service` — `scripts/serve-static.py`
+  8090 on `127.0.0.1`, root `/var/www/metaspace.app`, with `Cache-Control:
+  no-store` so Telegram's TON Site WebView reloads `index.html` after every
+  deploy (plain `http.server` let it keep a cached copy across deploys).
 - ADNL address: `b7bb5b1dec0a055a1123ddde503ff47299fab336b43ce184fa48407ffbcf5e17`
   (friendly: `w33wwy55qfakwqrepo54ub76rzjt6vtg22dzyme7jeea773z5pboldf`).
 - Link the domain: scan the QR of the `ton://transfer/EQAt01Rwh14U…` link in
