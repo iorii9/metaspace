@@ -59,6 +59,11 @@ button{color:inherit}
 .dock-btn svg{width:21px;height:21px;display:block}
 .dock-btn .glyph{font-size:20px;font-weight:700;line-height:1}
 .voice-left{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:rgba(9,8,22,.92);border:1px solid rgba(255,201,77,.45);color:var(--gold);font-size:9px;line-height:1.35;letter-spacing:.02em;white-space:nowrap}
+.dock-btn.recording{color:#ff6b6b;border-color:rgba(255,90,90,.6);background:rgba(255,90,90,.12);animation:recPulse 1.4s ease-in-out infinite}
+.dock-btn.room-rec::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 8px rgba(255,107,107,.85)}
+.rec-left{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:rgba(9,8,22,.92);border:1px solid rgba(255,107,107,.55);color:#ff9b9b;font-size:9px;line-height:1.35;letter-spacing:.02em;white-space:nowrap}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.35)}50%{box-shadow:0 0 0 7px rgba(255,107,107,0)}}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 @keyframes dockPulse{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes audioPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,77,.35)}50%{box-shadow:0 0 0 7px rgba(255,201,77,0)}}
 
@@ -154,6 +159,10 @@ a{color:var(--gold)}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></svg>
     <span class="voice-left hidden" id="voiceLeft"></span>
   </button>
+  <button class="dock-btn" id="recBtn" type="button" data-i18n-title="recStart" data-i18n-aria="recStart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg>
+    <span class="rec-left hidden" id="recLeft"></span>
+  </button>
   <button class="dock-btn" id="chargeBtn" type="button" data-i18n-title="chargeTitle" data-i18n-aria="chargeTitle"><span class="glyph">Æ</span></button>
   <button class="dock-btn" id="donateBtn" type="button" data-i18n-title="donateTitle" data-i18n-aria="donateTitle">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
@@ -236,6 +245,21 @@ a{color:var(--gold)}
   </div>
 </div>
 
+<div class="modal hidden" id="modal-rec" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+  <div class="sheet">
+    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
+    <h2 id="recTitle" data-i18n="recTitle">Broadcast recording</h2>
+    <p class="balance-line" id="recMeta"></p>
+    <p class="terms hidden" id="recError"></p>
+    <audio id="recAudio" controls preload="metadata" style="width:100%;margin:0 0 10px"></audio>
+    <div class="row">
+      <a class="btn primary" id="recListen" target="_blank" rel="noopener" data-i18n="recListen">Listen</a>
+      <a class="btn" id="recDownload" data-i18n="recDownload">Download WAV</a>
+    </div>
+    <p class="about-ledger" id="recBag"></p>
+    <p class="terms" id="recNote" data-i18n="recNote"></p>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/buffer.min.js"></script>
@@ -269,6 +293,15 @@ a{color:var(--gold)}
       voiceFuelEmpty: "Speaking time is over", voiceNeedCredit: "Charge the room to speak", voiceRefundConfirm: "Confirm the refund in your wallet", voiceRefundDone: "Unused speaking time returned",
       voiceUnavailable: "Voice is not supported in this browser", voiceBusy: "A wallet transaction is already in progress",
       voiceMinutesPaid: "Paid speaking time: {min} min", speakingLeftShort: "speaking {time}",
+      recStart: "Record broadcast", recStop: "Stop recording", recStarting: "Starting recording…", recUploading: "Saving to TON Storage…",
+      recSaved: "Recording saved to TON Storage", recSaveFailed: "Could not save the recording to TON Storage",
+      recEmpty: "Nothing recorded — no audio in the room", recUnsupported: "Recording is not supported in this browser",
+      recNoRelay: "Voice relay is offline — recording needs it", recWaiting: "No speakers yet — recording starts capturing them as soon as they speak",
+      recRoomActive: "Someone is recording this room", recTitle: "Broadcast recording", recListen: "Listen", recDownload: "Download WAV",
+      recBag: "TON Storage bag: {bag}", recMeta: "{room} · {dur} · WAV, 16-bit mono, {rate} kHz · {size}",
+      recNote: "The WAV is stored in TON Storage and seeded by bogatara. Anyone with the BagID can download it.",
+      recUnknown: "Could not reach the relay to upload the recording", recBusy: "Another recording is being saved — try again in a few seconds",
+      recError: "Error: {msg}",
       credit: "Room credit", chargeTitle: "Charge", chargeIn: "Charge in", chargeOut: "Charge out", chargeAmount: "Amount (Æ)",
       chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Starting speaking converts the whole room credit into whole minutes (1 Æ = 1 min); stopping refunds unused whole minutes. Each chat message costs 1 Æ. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee.",
       withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No room credit yet",
@@ -297,6 +330,15 @@ a{color:var(--gold)}
       voiceFuelEmpty: "Оплаченное время говорения закончилось", voiceNeedCredit: "Заряди комнату, чтобы говорить", voiceRefundConfirm: "Подтверди возврат в кошельке", voiceRefundDone: "Неиспользованное время вернулось на баланс",
       voiceUnavailable: "Голос не поддерживается этим браузером", voiceBusy: "Платёжная транзакция уже выполняется",
       voiceMinutesPaid: "Оплачено говорение: {min} мин", speakingLeftShort: "говорение {time}",
+      recStart: "Записать эфир", recStop: "Остановить запись", recStarting: "Запускаем запись…", recUploading: "Сохраняем в TON Storage…",
+      recSaved: "Запись сохранена в TON Storage", recSaveFailed: "Не удалось сохранить запись в TON Storage",
+      recEmpty: "Ничего не записано — в комнате не было звука", recUnsupported: "Запись не поддерживается этим браузером",
+      recNoRelay: "Голосовой релей офлайн — запись без него не работает", recWaiting: "Говорящих пока нет — запись начнёт захват, как только они заговорят",
+      recRoomActive: "В комнате идёт запись", recTitle: "Запись эфира", recListen: "Слушать", recDownload: "Скачать WAV",
+      recBag: "Бэг TON Storage: {bag}", recMeta: "{room} · {dur} · WAV, 16 бит моно, {rate} кГц · {size}",
+      recNote: "WAV лежит в TON Storage и сидируется с bogatara. Любой, у кого есть BagID, может скачать файл.",
+      recUnknown: "Не удалось связаться с релеем, чтобы загрузить запись", recBusy: "Другая запись ещё сохраняется — попробуй через несколько секунд",
+      recError: "Ошибка: {msg}",
       credit: "Баланс комнаты", chargeTitle: "Зарядить", chargeIn: "Зарядить", chargeOut: "Разрядить", chargeAmount: "Сумма (Æ)",
       chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. При включении говорения весь баланс комнаты переводится в целые минуты (1 Æ = 1 мин); при остановке неиспользованные целые минуты возвращаются. Сообщение в чате — 1 Æ. Зарядить можно от 10 Æ. Разрядить — вернуть остаток за вычетом комиссии 5%.",
       withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса комнаты пока нет",
@@ -712,6 +754,7 @@ a{color:var(--gold)}
     audioBlocked: false, audioNoticeShown: false, audioContext: null, lastError: "",
     heartbeatTimer: 0, pongTimer: 0, reconnectAttempts: 0,
     debug: /[?&]debug=1\b/.test(location.search) || location.hash === "#debug",
+    recToken: "", roomRecording: false,
     diagLines: [], diagQueue: [], reconcileTimer: 0, webAudioNodes: new Map(), recovery: new Map()
   };
   let voiceDebugEl = null;
@@ -841,6 +884,7 @@ a{color:var(--gold)}
     voice.stream.getTracks().forEach((track) => peer.pc.addTrack(track, voice.stream));
   }
   function removeVoicePeer(peerId) {
+    recRemoveSource("peer:" + peerId);
     const peer = voice.peers.get(peerId);
     if (peer) {
       voice.peers.delete(peerId);
@@ -920,6 +964,7 @@ a{color:var(--gold)}
       audio.srcObject = stream;
       audio.muted = false;
       audio.volume = 1;
+      if (rec.active) recAddSource("peer:" + peerId, stream);
       const tryPlay = () => {
         const result = audio.play();
         if (!result || !result.then) return;
@@ -1096,9 +1141,12 @@ a{color:var(--gold)}
     switch (msg.type) {
       case "welcome":
         voice.id = msg.id; voice.name = msg.name; voice.iceServers = msg.iceServers || [];
+        voice.recToken = msg.recToken || "";
+        voice.roomRecording = !!msg.recording;
         voice.connecting = false;
         voice.reconnectAttempts = 0;
         state.signal = "on";
+        if (rec.active) { try { voiceSend({ type: "rec-start" }); } catch (_) {} }
         state.voice = voice.speaking;
         state.voiceConnecting = false;
         applyRoster(msg.peers || []);
@@ -1143,6 +1191,10 @@ a{color:var(--gold)}
           connectToVoicePeer(msg.from, msg.name || "Guest");
         }
         break;
+      case "rec-state":
+        voice.roomRecording = !!msg.active;
+        updateUI();
+        break;
       case "offer": onVoiceOffer(msg); break;
       case "answer": onVoiceAnswer(msg); break;
       case "ice": onVoiceIce(msg); break;
@@ -1176,6 +1228,8 @@ a{color:var(--gold)}
     clearTimeout(voice.presenceTimer);
     stopPresenceHeartbeat();
     const ws = voice.ws; voice.ws = null;
+    voice.recToken = "";
+    voice.roomRecording = false;
     if (ws) {
       try {
         ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
@@ -1258,6 +1312,8 @@ a{color:var(--gold)}
           }
           if (voice.ws !== ws) return;
           voice.ws = null;
+          voice.recToken = "";
+          voice.roomRecording = false;
           voice.connecting = false;
           stopPresenceHeartbeat();
           state.signal = "off";
@@ -1405,6 +1461,7 @@ a{color:var(--gold)}
     try {
       const stream = await getMicStream();
       voice.stream = stream;
+      recAddSource("self", stream);
       voice.muted = false;
       for (const tr of stream.getAudioTracks()) {
         tr.onmute = () => { voiceDiag("mic-mute"); toast(t("voiceMuted")); };
@@ -1458,6 +1515,7 @@ a{color:var(--gold)}
     const wasOn = state.voice;
     state.voice = false; state.voiceConnecting = false;
     voice.speaking = false; voice.muted = false;
+    recRemoveSource("self");
     voice.peers.forEach((_, id) => removeVoicePeer(id));
     voice.peers.clear();
     if (voice.stream) {
@@ -1504,6 +1562,7 @@ a{color:var(--gold)}
   }
   function updateUI() {
     updateVoiceTimer();
+    updateRecUI();
     const voiceBtn = $("#voiceBtn");
     if (voiceBtn) {
       const ready = !state.voice && state.speakingUntil > nowSec();
@@ -1534,6 +1593,279 @@ a{color:var(--gold)}
       dot.setAttribute("aria-label", dot.title);
     }
     renderPeople();
+  }
+
+  /* ---- broadcast recording: Web Audio -> WAV -> TON Storage ---- */
+  const REC_SAMPLE_RATE = 16000;
+  const rec = {
+    active: false, starting: false, uploading: false,
+    ctx: null, mix: null, processor: null, sources: new Map(),
+    chunks: [], frames: 0, sampleRate: REC_SAMPLE_RATE, startedAt: 0,
+    timer: 0, lastBlob: null, lastMeta: null, lastResult: null, lastObjectUrl: ""
+  };
+  function recHttpBase() {
+    if (location.protocol === "https:" && /(^|\.)metaspace\.(bogatara\.ru|su)$/.test(location.hostname)) return "";
+    return "https://metaspace.bogatara.ru";
+  }
+  function recNormalize() {
+    const n = Math.max(1, rec.sources.size);
+    for (const s of rec.sources.values()) {
+      try { s.gain.gain.value = 1 / n; } catch (_) {}
+    }
+  }
+  function recAddSource(key, stream) {
+    if (!rec.active || !rec.ctx || !stream || rec.sources.has(key)) return;
+    try {
+      const src = rec.ctx.createMediaStreamSource(stream);
+      const gain = rec.ctx.createGain();
+      gain.gain.value = 1;
+      src.connect(gain);
+      gain.connect(rec.mix);
+      rec.sources.set(key, { src, gain });
+      recNormalize();
+    } catch (_) {}
+  }
+  function recRemoveSource(key) {
+    const s = rec.sources.get(key);
+    if (!s) return;
+    rec.sources.delete(key);
+    try { s.src.disconnect(); s.gain.disconnect(); } catch (_) {}
+    recNormalize();
+  }
+  function recAddCurrentStreams() {
+    if (!rec.active) return;
+    for (const [peerId, audio] of voice.audioEls) {
+      const stream = audio && audio.srcObject;
+      if (stream && stream.getAudioTracks && stream.getAudioTracks().length) recAddSource("peer:" + peerId, stream);
+    }
+    if (voice.stream && voice.stream.getAudioTracks && voice.stream.getAudioTracks().length) recAddSource("self", voice.stream);
+  }
+  function recCleanup() {
+    clearInterval(rec.timer); rec.timer = 0;
+    if (rec.processor) {
+      try { rec.processor.onaudioprocess = null; rec.processor.disconnect(); } catch (_) {}
+    }
+    if (rec.mix) { try { rec.mix.disconnect(); } catch (_) {} }
+    for (const s of rec.sources.values()) {
+      try { s.src.disconnect(); s.gain.disconnect(); } catch (_) {}
+    }
+    rec.sources = new Map();
+    if (rec.ctx) { try { rec.ctx.close().catch(() => {}); } catch (_) {} }
+    rec.processor = null; rec.mix = null; rec.ctx = null;
+    const el = $("#recLeft");
+    if (el) el.classList.add("hidden");
+  }
+  function recStartTimer() {
+    clearInterval(rec.timer);
+    const tick = () => {
+      const el = $("#recLeft");
+      if (!el) return;
+      el.classList.toggle("hidden", !rec.active);
+      if (rec.active) el.textContent = fmtLeft(Math.floor((Date.now() - rec.startedAt) / 1000));
+    };
+    tick();
+    rec.timer = setInterval(tick, 1000);
+  }
+  function recFmtBytes(n) {
+    if (!Number.isFinite(n)) return "";
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    return Math.max(1, Math.round(n / 1024)) + " KB";
+  }
+  function recFmtDur(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s).padStart(2, "0");
+  }
+  function recMakeWav(chunks, sampleRate, frames) {
+    const dataSize = frames * 2;
+    const header = new ArrayBuffer(44);
+    const dv = new DataView(header);
+    const write = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+    write(0, "RIFF"); dv.setUint32(4, 36 + dataSize, true);
+    write(8, "WAVE"); write(12, "fmt "); dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * 2, true);
+    dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    write(36, "data"); dv.setUint32(40, dataSize, true);
+    const parts = [header];
+    for (const c of chunks) parts.push(c);
+    return new Blob(parts, { type: "audio/wav" });
+  }
+  async function startRecording() {
+    if (rec.active || rec.starting || rec.uploading) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !navigator.mediaDevices) { toast(t("recUnsupported")); return; }
+    if (!(voice.ws && voice.ws.readyState === WebSocket.OPEN)) { toast(t("recNoRelay")); return; }
+    rec.starting = true;
+    updateRecUI();
+    try {
+      let ctx;
+      try { ctx = new Ctx({ sampleRate: REC_SAMPLE_RATE }); } catch (_) { ctx = new Ctx(); }
+      if (ctx.state === "suspended") { try { await ctx.resume(); } catch (_) {} }
+      rec.ctx = ctx;
+      rec.sampleRate = ctx.sampleRate || REC_SAMPLE_RATE;
+      rec.mix = ctx.createGain();
+      rec.mix.gain.value = 1;
+      rec.processor = ctx.createScriptProcessor(4096, 1, 1);
+      rec.chunks = [];
+      rec.frames = 0;
+      rec.sources = new Map();
+      rec.processor.onaudioprocess = (ev) => {
+        if (!rec.active) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        const out = ev.outputBuffer.getChannelData(0);
+        if (out) out.fill(0);
+        const pcm = new Int16Array(input.length);
+        for (let i = 0; i < input.length; i++) {
+          const s = Math.max(-1, Math.min(1, input[i]));
+          pcm[i] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
+        }
+        rec.chunks.push(pcm);
+        rec.frames += pcm.length;
+      };
+      rec.mix.connect(rec.processor);
+      rec.processor.connect(ctx.destination);
+      rec.active = true;
+      rec.startedAt = Date.now();
+      recAddCurrentStreams();
+      recStartTimer();
+      voiceSend({ type: "rec-start" });
+      if (!rec.sources.size) toast(t("recWaiting"));
+      updateRecUI();
+    } catch (_) {
+      recCleanup();
+      toast(t("recUnsupported"));
+    } finally {
+      rec.starting = false;
+      updateRecUI();
+    }
+  }
+  async function stopRecording() {
+    if (!rec.active) return;
+    rec.active = false;
+    const frames = rec.frames;
+    const sampleRate = rec.sampleRate;
+    const chunks = rec.chunks;
+    const startedAt = rec.startedAt;
+    rec.chunks = [];
+    rec.frames = 0;
+    recCleanup();
+    voiceSend({ type: "rec-stop" });
+    updateRecUI();
+    if (!frames) { toast(t("recEmpty")); return; }
+    const blob = recMakeWav(chunks, sampleRate, frames);
+    const meta = { room: state.room, duration: frames / sampleRate, sampleRate, bytes: blob.size, startedAt };
+    rec.lastBlob = blob;
+    rec.lastMeta = meta;
+    await uploadRecording(blob, meta);
+  }
+  async function ensureRecToken(timeoutMs) {
+    const ready = () => !!(voice.recToken && voice.ws && voice.ws.readyState === WebSocket.OPEN);
+    if (ready()) return voice.recToken;
+    if (!state.voice && !state.voiceConnecting) connectPresence();
+    const ok = await waitFor(ready, timeoutMs || 8000, 250);
+    return ok ? voice.recToken : "";
+  }
+  async function uploadRecording(blob, meta) {
+    rec.uploading = true;
+    updateRecUI();
+    try {
+      const token = await ensureRecToken(8000);
+      if (!token) throw new Error(t("recUnknown"));
+      const res = await fetch(recHttpBase() + "/voice/recordings", {
+        method: "POST",
+        headers: { "Content-Type": "audio/wav", "X-Voice-Token": token },
+        body: blob,
+        cache: "no-store"
+      });
+      let result = null;
+      try { result = await res.json(); } catch (_) {}
+      if (!res.ok || !result || !result.ok) {
+        const code = result && result.error;
+        if (res.status === 429 || code === "busy") throw new Error(t("recBusy"));
+        throw new Error(code || ("HTTP " + res.status));
+      }
+      rec.lastResult = result;
+      showRecResult(result, null);
+      toast(t("recSaved"));
+    } catch (err) {
+      rec.lastResult = null;
+      showRecResult(null, err);
+      toast(t("recSaveFailed"));
+    } finally {
+      rec.uploading = false;
+      updateRecUI();
+    }
+  }
+  function showRecResult(result, err) {
+    const metaEl = $("#recMeta");
+    const errorEl = $("#recError");
+    const audio = $("#recAudio");
+    const listen = $("#recListen");
+    const download = $("#recDownload");
+    const bag = $("#recBag");
+    const note = $("#recNote");
+    if (rec.lastObjectUrl) {
+      try { URL.revokeObjectURL(rec.lastObjectUrl); } catch (_) {}
+      rec.lastObjectUrl = "";
+    }
+    const meta = rec.lastMeta || {};
+    const seconds = result && result.duration_sec != null ? result.duration_sec : (meta.duration || 0);
+    const rateKhz = ((result && result.sample_rate) || meta.sampleRate || REC_SAMPLE_RATE) / 1000;
+    const bytes = (result && result.bytes) || meta.bytes || 0;
+    if (metaEl) {
+      metaEl.textContent = t("recMeta", {
+        room: (result && result.room) || meta.room || state.room,
+        dur: recFmtDur(seconds),
+        rate: String(Math.round(rateKhz * 10) / 10),
+        size: recFmtBytes(bytes)
+      });
+    }
+    if (result) {
+      if (errorEl) { errorEl.classList.add("hidden"); errorEl.textContent = ""; }
+      if (audio) { audio.classList.remove("hidden"); audio.src = result.url; try { audio.load(); } catch (_) {} }
+      if (listen) { listen.classList.remove("hidden"); listen.href = result.url; }
+      if (download) {
+        download.classList.remove("hidden");
+        download.href = result.download_url || result.url;
+        download.setAttribute("download", result.file || "metaspace-recording.wav");
+      }
+      if (bag) { bag.classList.remove("hidden"); bag.textContent = t("recBag", { bag: result.bag_id }); }
+      if (note) note.classList.remove("hidden");
+    } else {
+      if (audio) {
+        audio.classList.add("hidden");
+        try { audio.removeAttribute("src"); audio.load(); } catch (_) {}
+      }
+      if (listen) listen.classList.add("hidden");
+      if (errorEl) {
+        errorEl.classList.remove("hidden");
+        errorEl.textContent = t("recError", { msg: (err && err.message) ? err.message : String(err || "") });
+      }
+      if (download && rec.lastBlob) {
+        rec.lastObjectUrl = URL.createObjectURL(rec.lastBlob);
+        download.classList.remove("hidden");
+        download.href = rec.lastObjectUrl;
+        download.setAttribute("download", (state.room || "metaspace") + "-recording.wav");
+      }
+      if (bag) { bag.classList.add("hidden"); bag.textContent = ""; }
+      if (note) note.classList.add("hidden");
+    }
+    openModal("modal-rec");
+  }
+  function updateRecUI() {
+    const btn = $("#recBtn");
+    if (!btn) return;
+    btn.classList.toggle("recording", rec.active);
+    btn.classList.toggle("loading", rec.starting || rec.uploading);
+    btn.classList.toggle("room-rec", !!(voice.roomRecording && !rec.active));
+    btn.disabled = rec.starting || rec.uploading;
+    const label = rec.active ? t("recStop") : rec.uploading ? t("recUploading") : rec.starting ? t("recStarting") : voice.roomRecording ? t("recRoomActive") : t("recStart");
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("aria-pressed", rec.active ? "true" : "false");
+    const left = $("#recLeft");
+    if (left && !rec.active) left.classList.add("hidden");
   }
 
   /* ---- starfield / people / gyro: inside a 360° star sphere ---- */
@@ -2140,9 +2472,15 @@ a{color:var(--gold)}
       await startVoice();
     }
   });
+  $("#recBtn").addEventListener("click", async () => {
+    if (rec.starting || rec.uploading) return;
+    if (rec.active) await stopRecording();
+    else await startRecording();
+  });
   addEventListener("beforeunload", () => {
     try { cancelVoiceSocket(); } catch (_) {}
     if (voice.stream) voice.stream.getTracks().forEach((track) => { try { track.stop(); } catch (_) {} });
+    if (rec.active) { try { recCleanup(); } catch (_) {} }
   });
 
   /* ---- TON Storage catalog (optional; the app works without it) ---- */

@@ -41,6 +41,12 @@ speaking with `Æ`.
   contract state and stay public on TON.
 - **Donate** — any amount can be sent to the Metaspace treasury with a normal
   TEP-74 jetton transfer. There is no fixed amount and no burn action in the UI.
+- **Broadcast recording (MVP)** — the red circle button records what the room
+  device hears (remote speakers plus your own microphone while speaking) and
+  saves a WAV to TON Storage as a separate bag. The results sheet plays it
+  back, shows the BagID and offers a direct WAV download. Format: 16 kHz mono
+  PCM, ~1.9 MB/min. The bag is public; encryption / `.ton`-domain gating is
+  not implemented yet.
 - **Create a space** — domains owned by the connected wallet are listed via TON
   DNS; **Create space · 300 Æ** checks the owner, sends 300 Æ to `SpaceFactory`,
   burns 10 Æ, holds 290 Æ and deploys a `SpaceVault`. The app then enters the
@@ -63,9 +69,9 @@ Live on-chain: TON Connect, the room ledger (charge-in, charge-out, speaking
 leases, 1 Æ chat), the treasury donation transfer, space creation through
 `SpaceFactory` (mainnet
 `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`), and voice transport
-(WebRTC mesh + TURN). Not real yet: an SFU, server-side voice verification, the
-`.ton` storage/site records (owner-signed step), quest contracts, and the UI
-for closing a SpaceVault and returning its 290 Æ hold.
+(WebRTC mesh + TURN) and broadcast recording to TON Storage. Not real yet: an
+SFU, server-side voice verification, encrypted / `.ton`-gated recordings, quest
+contracts, and the UI for closing a SpaceVault and returning its 290 Æ hold.
 
 ## Run locally
 

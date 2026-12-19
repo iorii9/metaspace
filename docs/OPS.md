@@ -101,6 +101,46 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
 ```
 
 
+## Broadcast recording (WAV -> TON Storage)
+
+- **UI**: the red circle button in the dock starts/stops recording of the
+  room. A timer badge shows the elapsed time; other participants see a small
+  red dot on the same button while someone is recording. The recorder
+  captures what that device hears (all remote speakers) plus its own
+  microphone while it is speaking; sources are normalised to `1/n` so the
+  mix does not clip.
+- **Format**: WAV, PCM 16-bit mono, 16 kHz (~1.9 MB/min; server cap 300 MB).
+  The browser captures with Web Audio (`ScriptProcessorNode`) and uploads the
+  finished file after Stop. The recording is kept in the tab's memory, so a
+  very long broadcast is limited by phone RAM; streaming capture/SFU
+  recording is the next step.
+- **Upload**: `POST /voice/recordings` with `Content-Type: audio/wav` and
+  `X-Voice-Token`. The token arrives in the signaling `welcome` message and
+  is valid while that WebSocket is open; CORS is open so the TON Site and
+  other origins can upload through the relay. The server validates the WAV
+  header, writes
+  `/home/iurii/.local/share/metaspace-recordings/.rec-<id>/<room>-<id>.wav`
+  (hidden directory, so the WAV is at the bag root), creates a TON Storage
+  bag from that directory (`POST http://127.0.0.1:8796/api/v1/create`) and
+  appends the entry to `index.json`.
+- **Playback / verification**:
+  - the results sheet has an inline player, `Listen`, `Download WAV`, the
+    room/duration/format line and the BagID;
+  - `GET /voice/recordings/<id>` serves the WAV (`Range` supported);
+    `?download=1` forces an attachment;
+  - `GET /voice/recordings?room=<room>` lists the latest 100 recordings;
+  - `curl -s "http://127.0.0.1:8796/api/v1/details?bag_id=<BAG>"` shows the
+    bag (`files`, `completed`, `seeding`); a second tonutils-storage node
+    downloads it in seconds.
+- **Signaling**: clients send `rec-start` / `rec-stop`; the relay broadcasts
+  `rec-state {active, count}` and includes the current state in `welcome`.
+- **Not in v1**: no encryption and no `.ton`-domain gate (the bag is public
+  like the scene), no link to room billing, and the recording is uploaded
+  only after Stop. A closed tab loses an active recording.
+- **Disk**: recordings stay on disk to seed their bags; the directory grows
+  by roughly 1.9 MB per recorded minute. Check with
+  `du -sh /home/iurii/.local/share/metaspace-recordings`.
+
 ## Room ledger (credit, chat, speaking lease)
 
 - Contract source: `/home/iurii/metaspace/contracts/contracts/ledger.tact`.
@@ -250,3 +290,7 @@ gateway. The bag remains in the `Storage` record and in `space.json`.
 5. Keeper attestation of domain ownership + automatic refund when the domain
    is lost.
 6. Voice UI has no push-to-talk / per-participant volume / spatial audio yet.
+7. Broadcast recording is a client-side WAV capture: it is uploaded after Stop
+   and held in the tab's memory, so a long broadcast is limited by the device
+   RAM and the 300 MB cap. Encryption / `.ton` gate for closed rooms and a
+   streaming or SFU recorder are later steps.
