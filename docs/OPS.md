@@ -233,10 +233,11 @@ gateway. The bag remains in the `Storage` record and in `space.json`.
 
 ## Known gaps
 
-1. `.ton` `Site` record for `metaspace.ton` still needs the owner wallet
-   (`advisioner.ton`) to sign the `ton://` link from
-   `metaspace-ton-site` (ADNL `b7bb5b1d…`); `Storage` already holds the
-   current bag `4ac508d7…`.
+1. (resolved 19.12.2026 03:22) `.ton` `Site` record for `metaspace.ton` is
+   signed and points to the ADNL reverse proxy (`b7bb5b1d…`); `Storage` keeps
+   bag `4ac508d7…`, whose scene is older than the live app because the ADNL
+   site serves `/var/www/metaspace.app`. Re-run `publish-scene.sh` only when
+   the owner is ready to update the `Storage` record to the new BagID.
 2. The TON Storage seed and voice signaling relay both run on bogatara. If the
    whole server is down, the scene needs a second seed and voice needs another
    relay; chat/credit/donations still live on TON. If only the HTTP site is
