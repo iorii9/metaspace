@@ -39,14 +39,17 @@ quests.
 
 ## 3. Entities
 
-- **SpaceNFT (TEP-62)** — ownership of a bubble; metadata: name, `manifest_bag`,
-  `vault`, `parent`, cover. Transferable/sellable.
-- **SpaceVault** — entry rules and cashier of the bubble: prices, currency
-  (GRAM / `Æ`), duration, `expires[wallet]`, modes `free / time / hold / quest
-  / burn`, children, prize escrow parts.
+- **.ton domain (TEP-81)** — ownership title and address of a bubble in v1.
+  A separate SpaceNFT is not minted: a `.ton` domain is already an NFT, and the
+  room follows the domain. (SpaceNFT TEP-62 with `manifest_bag`, `vault`,
+  `parent`, cover remains an option for rooms without a domain.)
+- **SpaceVault** — on-chain identity of the room: `creator`, `domainHash`,
+  `domain`, `factory`, `active`. Created by the factory with 300 Æ;
+  `CloseVault` (creator or factory) deactivates it and triggers the refund.
+  Entry rules / voice cashier are future fields on the same contract.
 - **Scene** — `manifest.json` + HTML/voxels in TON Storage (`BagID`).
-- **SpaceFactory** — single mint point: deploys `SpaceNFT` + `SpaceVault` from
-  a manifest, takes a mint fee.
+- **SpaceFactory** — single mint point: holds the 290 Æ, burns 10 Æ, deploys
+  `SpaceVault` records keyed by `(creator, sha256(domain))`.
 
 ### `.ton` domain as the entry point
 
@@ -71,6 +74,12 @@ quests.
   creator's wallet while they own the domain. On losing the domain or closing
   the room the 290 Æ return to the creator (via a keeper). Voice is a separate
   `Æ` balance. A `.ton` domain in the wallet and `300 Æ` are mandatory.
+  **Implemented:** the client sends a TEP-74 transfer of 300 Æ to
+  `SpaceFactory` with an inline `CreateSpace{domain}` payload. The factory
+  burns 10 Æ from its own Æ wallet, keeps 290 Æ, and deploys `SpaceVault`
+  (creator, domainHash, domain, factory). Closing the vault (`CloseVault`
+  to the vault, or top-down `ForceRefund(creator, domainHash)` by the factory
+  owner) marks the record inactive and sends 290 Æ back to `creator`.
 - Infrastructure: Webdock ≈ €21–31/month; break-even around 100–150
   participant-hours/month.
 
@@ -97,17 +106,82 @@ Implemented in `app/index.html`:
   built with a vendored `@ton/core` bundle; verified byte-for-byte against the
   Node library, and the burn opcode was exercised on mainnet (10 Æ burned);
 - gallery: gifts/NFTs change accent and centerpiece;
-- create-space sheet: `sunclock.ton` pilot / `metaspace.ton` root, 300 Æ terms
-  (creation stays a demo until SpaceVault exists);
+- create-space sheet: domains owned by the connected wallet are listed via
+  `tonapi.io` DNS (`/accounts/{wallet}/dns/expiring`); `Create space · 300 Æ`
+  checks the TON DNS owner, sends a TEP-74 transfer of 300 Æ to the
+  `SpaceFactory` with `CreateSpace{domain}` inline, and waits for the deployed
+  `SpaceVault` (address computed client-side from the same code + init data);
 - links and about sheets; EN/RU toggle.
 
-Not implemented: SpaceVault hold/refund, TON Storage reads, voice transport,
-real NFT metadata.
+Not implemented: TON Storage reads, voice transport, real NFT metadata,
+close/refund buttons in the UI (the contract path is tested), and an on-chain
+domain-ownership check (currently the client verifies the TON DNS owner via
+`tonapi.io`; a keeper/attestation is the next hardening step).
 
 ## 7. Roadmap
 
 1. ~~TON Connect + real `Æ` balance.~~ Done.
-2. `SpaceVault` contract + testnet deploy.
+2. ~~`SpaceVault` contract + sandbox tests + mainnet deploy.~~ Done
+   (`contracts/`, deployed 19.12.2026; testnet was not used because the
+   official testnet faucet is Telegram-only, and creation needs the real Æ
+   jetton; the same contract is deployed on mainnet and QA'd with a
+   create → close → refund cycle).
 3. Scene manifest in TON Storage + `.ton` storage record resolver.
 4. WebRTC/SFU voice rooms.
 5. Invites, nested quest bubbles, AR anchors via QR markers.
+
+## 8. Contracts (implemented, 19.12.2026)
+
+Source: [contracts/contracts/space.tact](../contracts/contracts/space.tact).
+Toolchain: Tact 1.6.13, `@ton/sandbox` tests.
+
+**SpaceFactory** (mainnet `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`,
+owner = ops wallet):
+
+- `SetJettonWallet` (owner only) binds the factory's own Æ wallet.
+- On `JettonTransferNotification` from its Æ wallet with exactly
+  `3 000 000 000` units (300 Æ, 7 decimals) and inline `CreateSpace{domain}`:
+  burns `100 000 000` units (10 Æ) via its Æ wallet, deploys `SpaceVault`, stores a
+  `VaultRecord` keyed by `sha256(storeAddress(creator) · domainHash)`.
+- Any wrong amount or unknown payload is refunded to the sender (if the
+  incoming TON covers the refund gas). Duplicate `(creator, domain)` is
+  refunded.
+- `VaultRefund` (from the vault) and `ForceRefund` (owner only, keeper path)
+  mark the record inactive and transfer 290 Æ to the creator.
+- Getters: `vault(creator, domainHash)` → `VaultRecord`, `ownerAddress`,
+  `jettonWalletAddress`.
+
+**SpaceVault** (`init(creator, domainHash, domain, factory)`):
+
+- `active` flag, `CloseVault` allowed for `creator` or `factory`; marks
+  inactive and sends `VaultRefund` to the factory.
+- `info()` getter.
+- Vault address = address of `initOf SpaceVault(...)`, so the client computes
+  it and the factory computes the same address.
+
+**What the contract does *not* verify:** domain ownership. TVM getters of
+another contract are not callable from code (TON has no synchronous
+cross-contract calls), and TON DNS resolves off-chain via `dnsresolve`. For
+now the client checks `tonapi.io/v2/dns/{domain}` → current owner equals the
+connected wallet before sending; the factory keys records by
+`(creator, domainHash)`, so a squatter's vault for someone else's domain is
+never the canonical one (resolution will ask for the domain's current owner).
+An on-chain attestation by a keeper is the next hardening step.
+
+**Verified:** sandbox tests cover wrong amount refund, duplicate refund,
+create (300 Æ → 290 held + 10 burned), stranger cannot close, creator close
+with 290 Æ refund, owner `ForceRefund`, non-owner rejected. On mainnet, the
+ops wallet's QA cycle for `qa-ops.ton` created a vault, burned 10 Æ, and
+refunded 290 Æ (net −10 Æ).
+
+**Deploy / test:**
+
+```bash
+cd contracts
+npm install
+npm run build          # tact compile → build/
+npm test               # sandbox tests
+npx tsx scripts/deploy.ts   # deploys SpaceFactory (uses ~/.config/metaspace/ops.seed)
+```
+
+Deploy artifacts: `contracts/deployments/mainnet.json`.

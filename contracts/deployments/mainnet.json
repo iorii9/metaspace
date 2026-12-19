@@ -1,0 +1,10 @@
+{
+  "network": "mainnet",
+  "endpoint": "https://toncenter.com/api/v2/jsonRPC",
+  "factory": "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
+  "factoryRaw": "0:c6bb951124b11c8842f75f2a672a3e296228c4c312cd4b2aa5c305ed8ece2937",
+  "jettonMaster": "UQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibHWC",
+  "jettonWallet": "UQCNz6KycykjHVY9klCPEFrf4G_xZTkyGivf-5Ye0eohc52X",
+  "owner": "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
+  "deployedAt": "2026-12-19T00:00:16.292Z"
+}

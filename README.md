@@ -21,10 +21,12 @@ room bound to a `.ton` domain. Entry and viewing are free; speaking runs on
 - **Gallery** — six gifts/NFTs (Pepe, Redo, Sunclock, StÆ, Combs, Academy).
   Picking one changes the room accent and becomes the room's centerpiece
   (placeholder art for now).
-- **Create a space** — pick your `.ton` domain (`sunclock.ton` is the pilot,
-  `metaspace.ton` is the protocol root). Terms shown: **300 Æ** on creation —
-  **10 Æ burned**, **290 Æ held** for the creator's wallet while they own the
-  domain. Voice is a separate `Æ` balance.
+- **Create a space** — domains owned by the connected wallet are listed via
+  TON DNS (`tonapi.io`). **Create space · 300 Æ** checks the domain owner,
+  sends a TEP-74 transfer of 300 Æ to `SpaceFactory`, and the factory burns
+  10 Æ, holds 290 Æ and deploys a `SpaceVault` bound to the creator wallet and
+  the domain. The vault address is computed client-side from the same init
+  data and confirmed on chain (`active`).
 - **Links & About** sheets — what the room can show and the protocol's rules
   in one paragraph.
 - **Language** — **English by default**, with an **EN / RU** switch in the
@@ -33,10 +35,13 @@ room bound to a `.ton` domain. Entry and viewing are free; speaking runs on
 - Zero dependencies, no build step, ~30 KB of HTML.
 
 Live on-chain: **TON Connect** wallet connection, the **30 Æ charge** to the
-treasury and the **10 Æ burn** (TEP-74 burn on the Æ jetton
-`EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH`, 7 decimals). Not real yet:
-the SpaceVault hold on creation (creation stays a demo), the voice transport,
-scene/TON Storage reads and quest contracts.
+treasury, the **10 Æ burn** (TEP-74 burn on the Æ jetton
+`EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH`, 7 decimals) and **space
+creation** through `SpaceFactory` (mainnet
+`UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`): 300 Æ → 10 Æ burned,
+290 Æ held, `SpaceVault` deployed. Not real yet: the voice transport, scene /
+TON Storage reads, quest contracts and the close/refund button in the UI
+(contract close is implemented and tested).
 
 ## Run locally
 
@@ -61,6 +66,8 @@ Pages, TON Site — anything).
 | `app/assets/icon.png` | Icon for TON Connect manifest |
 | `app/tonconnect-manifest.json` | TON Connect dApp manifest |
 | `app/vendor/` | Self-hosted TonConnect UI, `@ton/core` bundle and a Buffer polyfill |
+| `contracts/` | `SpaceFactory` / `SpaceVault` (Tact), sandbox tests, deploy scripts |
+| `contracts/deployments/` | Deployed contract addresses (mainnet) |
 | `docs/DESIGN.md` | Design decisions behind the prototype |
 
 ## Wallet & Æ payments
@@ -112,10 +119,39 @@ manifest over the network).
 ## Roadmap
 
 1. ~~TON Connect wallet connection and real `Æ` balance.~~ Done.
-2. `SpaceVault` contract (creation: 10 Æ burn + 290 Æ hold) + testnet deploy.
+2. ~~`SpaceVault` contract (creation: 10 Æ burn + 290 Æ hold) + deploy.~~ Done
+   (mainnet; sandbox-tested; QA create → close → refund passed).
 3. Scene manifest pinned to TON Storage, `.ton` storage record.
 4. WebRTC/SFU voice rooms.
 5. Invite links, nested quest bubbles, AR anchors via QR markers.
+
+## Contracts
+
+`contracts/contracts/space.tact` (Tact 1.6.13):
+
+- **SpaceFactory** — mainnet
+  `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`, owner = ops wallet.
+  Receives the 300 Æ TEP-74 transfer with `CreateSpace{domain}`, burns 10 Æ,
+  holds 290 Æ in its own Æ wallet, deploys `SpaceVault` and stores a
+  `VaultRecord` keyed by `(creator, sha256(domain))`. Refunds on wrong amount,
+  duplicate and on close.
+- **SpaceVault** — `init(creator, domainHash, domain, factory)`; `CloseVault`
+  (creator or factory) → factory refunds 290 Æ to the creator. Address is
+  deterministic from the init data.
+- Domain ownership is verified client-side through TON DNS (`tonapi.io`); an
+  on-chain keeper attestation is the next hardening step (TVM contracts cannot
+  call another contract's getters synchronously).
+
+```bash
+cd contracts
+npm install
+npm run build   # tact compile → build/
+npm test        # sandbox lifecycle tests
+npx tsx scripts/deploy.ts   # deploy SpaceFactory from ~/.config/metaspace/ops.seed
+```
+
+Deploy log: `contracts/deployments/mainnet.json`. Verified on mainnet: vault
+created for `qa-ops.ton`, 10 Æ burned, 290 Æ refunded on close.
 
 ## О проекте
 

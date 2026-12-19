@@ -1,0 +1,16 @@
+{
+  "projects": [
+    {
+      "name": "space",
+      "path": "./contracts/space.tact",
+      "output": "./build",
+      "options": { "debug": true }
+    },
+    {
+      "name": "mock_jetton",
+      "path": "./contracts/mock_jetton.tact",
+      "output": "./build",
+      "options": { "debug": true }
+    }
+  ]
+}

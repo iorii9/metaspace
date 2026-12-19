@@ -1,0 +1,21 @@
+{
+  "name": "metaspace-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tact --config tact.config.json",
+    "test": "tsx tests/vault.test.ts",
+    "deploy": "tsx scripts/deploy.ts"
+  },
+  "devDependencies": {
+    "@tact-lang/compiler": "1.6.13",
+    "@ton/core": "^0.63.0",
+    "@ton/crypto": "^4.0.0",
+    "@ton/sandbox": "^0.45.0",
+    "@ton/test-utils": "^0.12.0",
+    "@ton/ton": "^16.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

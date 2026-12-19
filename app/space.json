@@ -12,7 +12,9 @@
     "hold_total_ae": 300,
     "burn_ae": 10,
     "hold_ae": 290,
-    "requires_dot_ton": true
+    "requires_dot_ton": true,
+    "space_vault": "contracts/contracts/space.tact",
+    "network": "mainnet"
   },
   "modules": [
     "gallery",
@@ -34,6 +36,10 @@
     "charge_ae": 30,
     "burn_ae": 10,
     "charge_gas_ton": "0.1",
-    "burn_gas_ton": "0.05"
+    "burn_gas_ton": "0.05",
+    "factory": "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
+    "create_ae": 300,
+    "create_gas_ton": "0.35",
+    "create_forward_ton": "0.15"
   }
 }
