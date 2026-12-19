@@ -54,6 +54,15 @@ The landing page was updated in place with the new emblem (`assets/emblem/full.w
   shows a speaker button in the dock; tapping anywhere (or the button) calls
   `play()` inside the gesture. `unlockAudio()` also resumes an AudioContext and
   plays a silent sample on the first pointerdown.
+- **Recovery and diagnostics**: a listener without an audio connection sends
+  `audio-request`; the speaker re-offers. A failed/disconnected peer connection
+  or one stuck in `new`/`connecting` for 9 s is retried (up to 8 times per 30 s).
+  If `<audio>.play()` is rejected, the client also tries Web Audio and shows a
+  large "Enable sound" banner above the room; tapping it (or anywhere) calls play
+  inside the gesture. Clients send `diag` events (`welcome`, `mic`, `play-ok`,
+  `play-fail`, `pc`, `ice-err`, `audio-blocked`) over the signaling socket;
+  `journalctl -u metaspace-voice | grep diag` shows what a phone saw. Add
+  `?debug=1` to the page for an on-screen diagnostics overlay.
 - **TURN**: coturn (`coturn.service`), UDP/TCP 3478, relay UDP 49160–49200,
   external IP `193.182.134.44`. It uses `use-auth-secret` with the shared secret
   in `/home/iurii/.config/metaspace/voice.env` (mode 600, not in git). The
@@ -168,20 +177,45 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   ```
 
 - **Load it in the browser**: the regular app uses the Webdock cache at the
-  same addresses. For `tonsite://metaspace.ton` the domain's **Site** field
-  must point to the bag with "Host in TON Storage" checked; the **Storage**
-  field points to the same bag for TON Storage downloads. Both are set by the
-  owner of `metaspace.ton` (`advisioner.ton`) at `dns.ton.org` → domain → Edit.
-  We do not have that wallet on the server, so the DNS fields are the owner
-  step. **Both fields must use the current BagID**; the old 27f05465… bag is
-  from the old lobby UI and does not contain the star room / ledger code. The
-  current bag is `4ac508d7…` (see above).
+  same addresses. The domain's **Storage** field points to the current bag
+  `4ac508d7…` (TON Storage downloads). **Site** is served by the ADNL reverse
+  proxy below (see "TON Site (ADNL reverse proxy)").
 
-  Diagnosed on 19.12.2026: `storage` record already held the new bag, but
-  `site` record still held the old `dns_adnl_address` (ADNL address, old
-  article). Setting **Site** to the bag with "Host in TON Storage" changes the
-  `site` record to `dns_storage_address` and serves the new app. Telegram's
-  TON Site browser may cache the old page; reopen the link after saving.
+  Diagnosed on 19.12.2026: the `site` record was set to the bag with "Host in
+  TON Storage" (dns_storage_address 0x7473). That is the documented static-site
+  setup and a fresh tonutils-storage node downloads the bag in ~5 s, but the
+  public gateway `metaspace-dton.magic.org` (used by Telegram's TON Site
+  browser) kept answering `Torrent added, please refresh the page to download
+  the file` for every path and never served it. The old ADNL site
+  (`4A845B…`, TONNET) still answered through the same gateway, so the site was
+  switched back to an ADNL-hosted TON Site (reverse proxy on this server) while
+  the bag stays in the Storage record.
+
+## TON Site (ADNL reverse proxy)
+
+Serves the app to the TON network over ADNL/RLDP, so Telegram's TON Site
+browser and wallet browsers open `metaspace.ton` without the TON Storage
+gateway. The bag remains in the `Storage` record and in `space.json`.
+
+- Binary: `/home/iurii/.local/bin/tonutils-reverse-proxy` (v0.6.0).
+- Config dir: `/home/iurii/.local/share/metaspace-reverse-proxy` (`config.json`,
+  mode 600, private key inside).
+- Service: `metaspace-ton-site.service` (`--domain metaspace.ton --tx-url`),
+  listens UDP `1435` (UFW allowed), proxies to `http://127.0.0.1:8090/`.
+- Static backend: `metaspace-site-static.service` — `python3 -m http.server`
+  8090 on `127.0.0.1`, root `/var/www/metaspace.app`.
+- ADNL address: `b7bb5b1dec0a055a1123ddde503ff47299fab336b43ce184fa48407ffbcf5e17`
+  (friendly: `w33wwy55qfakwqrepo54ub76rzjt6vtg22dzyme7jeea773z5pboldf`).
+- Link the domain: scan the QR of the `ton://transfer/EQAt01Rwh14U…` link in
+  `/home/iurii/.local/share/metaspace-reverse-proxy/link-qr.png` from the
+  `advisioner.ton` wallet (or paste the hex ADNL into **Site** at dns.ton.org
+  with "Host in TON Storage" unchecked). The service waits for the record and
+  starts answering automatically.
+
+  ```bash
+  sudo journalctl -u metaspace-ton-site -n 30 --no-pager   # ADNL + ton:// link
+  curl -s -x http://127.0.0.1:8080 http://metaspace.ton/   # via Tonutils-Proxy
+  ```
 - **Public:** anyone with the BagID can download the scene. Put no secrets in
   the bag; closed zones need encryption with the key held by a SpaceVault
   gatekeeper.
@@ -197,8 +231,10 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
 
 ## Known gaps
 
-1. `.ton` `Site`/`Storage` records for `metaspace.ton` need the owner wallet
-   (`advisioner.ton`) and the current BagID.
+1. `.ton` `Site` record for `metaspace.ton` still needs the owner wallet
+   (`advisioner.ton`) to sign the `ton://` link from
+   `metaspace-ton-site` (ADNL `b7bb5b1d…`); `Storage` already holds the
+   current bag `4ac508d7…`.
 2. The TON Storage seed and voice signaling relay both run on bogatara. If the
    whole server is down, the scene needs a second seed and voice needs another
    relay; chat/credit/donations still live on TON. If only the HTTP site is

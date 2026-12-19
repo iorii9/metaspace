@@ -170,9 +170,42 @@ wss.on("connection", (ws, _req, url) => {
     }
     if (msg.type === "offer" || msg.type === "answer" || msg.type === "ice") {
       const target = room.get(String(msg.to || ""));
-      if (!target || target.id === id) return;
+      if (!target || target.id === id) {
+        if (msg.type === "offer" || msg.type === "answer") {
+          log("signal-miss", msg.type, id.slice(0, 8), "->", String(msg.to || "").slice(0, 8));
+        }
+        return;
+      }
       const out = Object.assign({}, msg, { from: id, name: client.name });
       send(target.ws, out);
+      if (msg.type === "offer") {
+        log("signal", "offer", id.slice(0, 8), "->", target.id.slice(0, 8), "speaking=" + Number(client.speaking));
+      } else if (msg.type === "answer") {
+        log("signal", "answer", id.slice(0, 8), "->", target.id.slice(0, 8));
+      } else if (!client.iceLogged) {
+        client.iceLogged = true;
+        const cand = String((msg.candidate && msg.candidate.candidate) || "");
+        const kind = (cand.match(/ typ (\w+)/) || [])[1] || "?";
+        log("signal", "ice", id.slice(0, 8), "->", target.id.slice(0, 8), "first=" + kind);
+      }
+      return;
+    }
+    if (msg.type === "audio-request") {
+      // A listener that is not receiving audio asks the speaker to re-offer.
+      // Phones sometimes lose the first offer/answer pair while the page is
+      // waking up; a fresh offer recovers the audio without a reload.
+      const target = room.get(String(msg.to || ""));
+      if (!target || target.id === id) return;
+      send(target.ws, { type: "audio-request", from: id, name: client.name });
+      log("audio-request", id.slice(0, 8), "->", target.id.slice(0, 8), "speaking=" + Number(target.speaking));
+      return;
+    }
+    if (msg.type === "diag") {
+      // Client-side diagnostics (media state, play() result, ICE state).
+      // They land in journalctl so a phone problem can be read from the host.
+      let data;
+      try { data = JSON.stringify(msg.data || {}); } catch (_) { data = ""; }
+      log("diag", roomName, id.slice(0, 8), data.slice(0, 1200));
       return;
     }
     if (msg.type === "state") {
