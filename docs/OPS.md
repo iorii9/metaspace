@@ -63,9 +63,13 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   DB `/home/iurii/.local/share/metaspace-storage` (config there too), API
   `127.0.0.1:8796`, ADNL UDP `17555` (UFW open). Service:
   `metaspace-storage.service`.
-- **Scene source**: `/home/iurii/.local/share/metaspace-storage/scene` —
+- **Scene source**: `/home/iurii/.local/share/metaspace-storage/.scene` —
   `index.html`, `assets/`, `vendor/`, `tonconnect-manifest.json` (no
-  `space.json`; the catalog lives outside the bag).
+  `space.json`; the catalog lives outside the bag). The directory name starts
+  with a dot so `tonutils-storage` stores `dir_name` empty and `index.html`
+  sits at the bag root. This is required for `tonsite://<domain>` with
+  "Host in TON Storage"; a normal `scene/` folder would put everything under
+  `scene/` and `/` would not resolve.
 - **Publish / update**:
 
   ```bash
@@ -77,7 +81,7 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   the new BagID to `app/space.json` and `deployments/ton-storage.json`.
   The app displays the BagID in the "What is this" sheet.
 - **Current BagID** (19.12.2026):
-  `a6e2578473ae9b7f257786e74173ece48e96a1d0aca48e7ef9c8f4488a53ab24`
+  `27f05465eb0c74b4b2d3e656de16b8a834f5d9bb9f88e4affa581d83ebf86695`
   (always confirm with the value in `app/space.json` after a republish).
 - **Replication check** (second node downloads from the public seed):
 
@@ -87,12 +91,19 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
     http://127.0.0.1:8797/api/v1/add
   ```
 
-- **Load it in the browser**: a TON Proxy/TON Site with `http://<bag_id>.bag/`
-  (the regular app uses the Webdock cache at the same addresses). The `.ton`
-  domain's `storage` record must be set by the owner of `metaspace.ton`
-  (`advisioner.ton`): `dns.ton.org` → domain → Edit → Storage → BagID → Save.
-  We do not have that wallet on the server, so the DNS record is the only
-  remaining manual step.
+- **Load it in the browser**: the regular app uses the Webdock cache at the
+  same addresses. For `tonsite://metaspace.ton` the domain's **Site** field
+  must point to the bag with "Host in TON Storage" checked; the **Storage**
+  field points to the same bag for TON Storage downloads. Both are set by the
+  owner of `metaspace.ton` (`advisioner.ton`) at `dns.ton.org` → domain → Edit.
+  We do not have that wallet on the server, so the DNS fields are the owner
+  step.
+
+  Diagnosed on 19.12.2026: `storage` record already held the new bag, but
+  `site` record still held the old `dns_adnl_address` (ADNL address, old
+  article). Setting **Site** to the bag with "Host in TON Storage" changes the
+  `site` record to `dns_storage_address` and serves the new app. Telegram's
+  TON Site browser may cache the old page; reopen the link after saving.
 - **Public:** anyone with the BagID can download the scene. Put no secrets in
   the bag; closed zones need encryption with the key held by a SpaceVault
   gatekeeper.

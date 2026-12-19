@@ -4,12 +4,15 @@ set -euo pipefail
 
 APP="${APP:-/home/iurii/metaspace/app}"
 STORAGE_DB="${STORAGE_DB:-/home/iurii/.local/share/metaspace-storage}"
-SCENE="${SCENE:-$STORAGE_DB/scene}"
+SCENE="${SCENE:-$STORAGE_DB/.scene}"
 API="${STORAGE_API:-http://127.0.0.1:8796}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 
 # The scene bag carries only the runnable scene: index.html, assets, vendor and
 # the TON Connect manifest. space.json is the external catalog with the BagID.
+# The source directory starts with a dot on purpose: tonutils-storage then sets
+# the bag's root directory name to empty, so index.html is at the bag root
+# (required for "Host in TON Storage" TON Site resolution).
 rm -rf "$SCENE"
 mkdir -p "$SCENE"
 cp -a "$APP/index.html" "$APP/assets" "$APP/vendor" "$APP/tonconnect-manifest.json" "$SCENE/"

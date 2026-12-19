@@ -44,7 +44,7 @@
   },
   "storage": {
     "provider": "tonstorage",
-    "bag_id": "a6e2578473ae9b7f257786e74173ece48e96a1d0aca48e7ef9c8f4488a53ab24",
+    "bag_id": "27f05465eb0c74b4b2d3e656de16b8a834f5d9bb9f88e4affa581d83ebf86695",
     "scene": "index.html",
     "seeded_by": "bogatara (tonutils-storage)"
   }
