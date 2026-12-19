@@ -1625,7 +1625,18 @@ a{color:var(--gold)}
   addEventListener("resize", resize);
   requestAnimationFrame(draw);
 
-  let gyroOn = false, gyroBase = null, gyroHandler = null, gyroEvents = 0;
+  let gyroOn = false, gyroStarting = false, gyroPending = false;
+  let gyroBase = null, gyroHandler = null, gyroEvents = 0, gyroProbeTimer = 0;
+  let gyroWanted = true;
+  try { gyroWanted = localStorage.getItem("metaspace.gyro") !== "off"; } catch (_) {}
+  function setGyroButton(on) {
+    const btn = $("#gyroBtn");
+    if (!btn) return;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    const label = t(on ? "gyroOn" : "gyro");
+    btn.title = label; btn.setAttribute("aria-label", label);
+  }
   function onOrient(e) {
     if (!e || (e.alpha == null && e.beta == null && e.gamma == null)) return;
     gyroEvents++;
@@ -1644,51 +1655,77 @@ a{color:var(--gold)}
     }
     gyroHandler = null;
   }
-  async function toggleGyro() {
-    const btn = $("#gyroBtn");
-    if (gyroOn) {
-      stopGyroListeners();
-      gyroOn = false;
-      btn.classList.remove("on");
-      btn.setAttribute("aria-pressed", "false");
-      btn.title = t("gyro"); btn.setAttribute("aria-label", t("gyro"));
-      targetYaw = 0; targetPitch = 0; targetRoll = 0;
+  function disableGyro() {
+    stopGyroListeners();
+    clearTimeout(gyroProbeTimer);
+    gyroOn = false; gyroStarting = false; gyroPending = false;
+    setGyroButton(false);
+    targetYaw = 0; targetPitch = 0; targetRoll = 0;
+  }
+  async function enableGyro(fromGesture) {
+    if (gyroOn || gyroStarting) return;
+    if (typeof DeviceOrientationEvent === "undefined") {
+      if (fromGesture) toast(t("gyroUnavailable"));
       return;
     }
+    gyroStarting = true;
     try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        // iOS returns "granted"/"denied"; Chromium may return "prompt" even
-        // inside a click, so only an explicit denial stops us — the timed
-        // probe below reports if no orientation events ever arrive.
-        try {
-          const p = await DeviceOrientationEvent.requestPermission();
-          if (p === "denied") { toast(t("gyroDenied")); return; }
-        } catch (_) { /* listen anyway; the probe reports failure */ }
+      const rp = DeviceOrientationEvent.requestPermission;
+      if (typeof rp === "function") {
+        let p = null;
+        try { p = await rp(); } catch (_) {
+          // iOS refuses without a user gesture; the first touch retries.
+          if (!fromGesture) { gyroStarting = false; gyroPending = true; return; }
+        }
+        if (p === "denied") { gyroStarting = false; if (fromGesture) toast(t("gyroDenied")); return; }
       }
-      if (typeof DeviceOrientationEvent === "undefined") { toast(t("gyroUnavailable")); return; }
       gyroBase = null; gyroEvents = 0;
       gyroHandler = onOrient;
       const absolute = "ondeviceorientationabsolute" in window;
       addEventListener(absolute ? "deviceorientationabsolute" : "deviceorientation", gyroHandler);
-      gyroOn = true;
-      btn.classList.add("on");
-      btn.setAttribute("aria-pressed", "true");
-      btn.title = t("gyroOn"); btn.setAttribute("aria-label", t("gyroOn"));
-      // Some Android WebViews only fire the relative event; fall back, then
-      // report if the device exposes no orientation data at all.
-      setTimeout(() => {
+      gyroOn = true; gyroStarting = false; gyroPending = false;
+      setGyroButton(true);
+      clearTimeout(gyroProbeTimer);
+      gyroProbeTimer = setTimeout(() => {
         if (!gyroOn || gyroEvents > 0) return;
         if (absolute) {
           removeEventListener("deviceorientationabsolute", gyroHandler);
           addEventListener("deviceorientation", gyroHandler);
-          setTimeout(() => {
-            if (gyroOn && gyroEvents === 0) toast(t("gyroUnavailable"));
+          gyroProbeTimer = setTimeout(() => {
+            if (gyroOn && gyroEvents === 0) { toast(t("gyroUnavailable")); disableGyro(); }
           }, 1500);
-        } else {
-          toast(t("gyroUnavailable"));
-        }
+        } else { toast(t("gyroUnavailable")); disableGyro(); }
       }, 1800);
-    } catch (_) { toast(t("gyroUnavailable")); }
+    } catch (_) {
+      gyroStarting = false;
+      if (fromGesture) toast(t("gyroUnavailable"));
+    }
+  }
+  function toggleGyro() {
+    if (gyroOn) {
+      // Explicit off is remembered across reloads.
+      gyroWanted = false;
+      try { localStorage.setItem("metaspace.gyro", "off"); } catch (_) {}
+      disableGyro();
+      return;
+    }
+    gyroWanted = true;
+    try { localStorage.removeItem("metaspace.gyro"); } catch (_) {}
+    enableGyro(true);
+  }
+  function autoEnableGyro() {
+    if (!gyroWanted) { setGyroButton(false); return; }
+    const mobile = (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!mobile) return;
+    enableGyro(false);
+    // On iOS orientation permission needs a user gesture. The first touch
+    // anywhere in the room enables the gyroscope without pressing the button.
+    const firstGesture = () => {
+      if (gyroWanted && !gyroOn) enableGyro(true);
+    };
+    addEventListener("pointerdown", firstGesture, { passive: true });
+    addEventListener("touchend", firstGesture, { passive: true });
+    addEventListener("click", firstGesture, { passive: true });
   }
   $("#gyroBtn").addEventListener("click", toggleGyro);
   addEventListener("pointermove", (e) => {
@@ -2093,6 +2130,7 @@ a{color:var(--gold)}
   loadSpaceCatalog();
   renderPeople();
   updateUI();
+  autoEnableGyro();
   refreshRoomState();
   connectPresence();
   // A phone freezes WebSockets in the background and often returns from the
