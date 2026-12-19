@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>METASPACE — voice bubbles</title>
 <meta name="theme-color" content="#05050f">
+<link rel="icon" type="image/png" href="assets/avatar-192.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<meta property="og:image" content="assets/avatar.webp">
+<meta property="og:title" content="METASPACE — voice bubbles">
+<meta property="og:description" content="Voice bubbles on TON: enter free, speak for Æ.">
 <style>
 :root{--bg:#05050f;--ink:#efe9da;--dim:#8b85a3;--gold:#FFC94D;--accent:#FFC94D;--line:rgba(255,255,255,.12);--card:rgba(22,18,40,.72)}
 *{box-sizing:border-box}
@@ -12,6 +17,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.5 "Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 .hidden{display:none!important}
+.bg-emblem{position:fixed;inset:0;z-index:0;pointer-events:none;background:url("assets/avatar.webp") center 44%/cover no-repeat;opacity:.17;filter:saturate(1.15) blur(1px);mix-blend-mode:screen;-webkit-mask-image:radial-gradient(circle at 50% 46%,rgba(0,0,0,.98),transparent 78%);mask-image:radial-gradient(circle at 50% 46%,rgba(0,0,0,.98),transparent 78%)}
 #stars{position:fixed;inset:0;z-index:0;display:block}
 .nebula{position:fixed;inset:-12%;z-index:1;pointer-events:none;filter:blur(10px);background:
  radial-gradient(42% 34% at 70% 20%, rgba(106,0,255,.34), transparent 62%),
@@ -21,6 +27,7 @@ button{font:inherit;color:inherit}
 .top{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 0;pointer-events:none}
 .brand{pointer-events:auto;color:var(--ink);text-decoration:none;font-weight:700;font-size:12px;letter-spacing:.34em;text-transform:uppercase;opacity:.92;white-space:nowrap}
 .brand b{color:var(--accent);letter-spacing:.2em}
+.brand-avatar{width:25px;height:25px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;border:1px solid rgba(255,255,255,.2);box-shadow:0 0 18px rgba(150,90,255,.45)}
 .hud{display:flex;align-items:center;gap:8px;pointer-events:auto}
 .chip{font-size:11px;letter-spacing:.08em;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--dim);background:rgba(255,255,255,.04)}
 .btn-ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:11px;letter-spacing:.08em;cursor:pointer;transition:.2s}
@@ -100,12 +107,13 @@ a{color:var(--accent)}
 </style>
 </head>
 <body>
+<div class="bg-emblem" aria-hidden="true"></div>
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="nebula" aria-hidden="true"></div>
 <div class="vignette" aria-hidden="true"></div>
 
 <header class="top">
-  <a class="brand" href="#" aria-label="Metaspace">Metaspace&nbsp;<b>TON</b></a>
+  <a class="brand" href="#" aria-label="Metaspace"><img class="brand-avatar" src="assets/avatar.webp" alt="" aria-hidden="true">Metaspace&nbsp;<b>TON</b></a>
   <div class="hud">
     <span class="chip" id="domainChip">metaspace.ton</span>
     <div class="lang" role="group" aria-label="Language">
@@ -148,10 +156,12 @@ a{color:var(--accent)}
       <div class="fuel-row"><span data-i18n="fuelLabel">Fuel · 1 Æ/min per participant</span><strong id="fuelText">0 Æ</strong></div>
       <div class="bar"><i id="fuelBar"></i></div>
       <div class="meta" id="voiceState">Voice off · watching is free</div>
+      <div class="meta hidden" id="voicePeers"></div>
       <div class="meta" id="walletLine"></div>
       <div class="row">
         <button class="btn primary" id="chargeBtn" type="button" data-i18n="charge">Charge 30 Æ</button>
         <button class="btn" id="voiceBtn" type="button" data-i18n="voiceStart">Turn voice on</button>
+        <button class="btn hidden" id="muteBtn" type="button" data-i18n="voiceMute">Mute</button>
         <button class="btn" id="burnBtn" type="button" data-i18n="burn">Burn 10 Æ</button>
       </div>
     </div>
@@ -160,7 +170,7 @@ a{color:var(--accent)}
       <button class="btn-ghost" data-open="gallery" type="button" data-i18n="navGallery">Gallery</button>
       <button class="btn-ghost" data-open="links" type="button" data-i18n="navLinks">Links</button>
     </div>
-    <div class="hint" data-i18n="hint">Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice transport is not connected yet — fuel is a demo credit.</div>
+    <div class="hint" data-i18n="hint">Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice runs over WebRTC with our TURN relay; fuel is still tracked client-side in this prototype.</div>
   </section>
 </main>
 
@@ -202,10 +212,12 @@ a{color:var(--accent)}
     <button class="close" data-close type="button" aria-label="Close" data-i18n-aria="close">×</button>
     <h2 id="aboutTitle" data-i18n="aboutTitle">What is Metaspace</h2>
     <p data-i18n="aboutP">A bubble room is bound to a .ton domain. Entry and viewing are free. Voice runs on Æ: 1 Æ per minute per participant. Creation costs 300 Æ (10 burned, 290 held). Voice runs on WebRTC/SFU, content lives in TON Storage, and the interface is lightweight HTML.</p>
-    <div class="terms" data-i18n="aboutNote">Prototype: TON Connect, the 30 Æ charge, the 10 Æ burn and space creation (300 Æ = 10 burned + 290 held) are on-chain. TON Storage scenes and voice transport are next.</div>
+    <div class="terms" data-i18n="aboutNote">Prototype: TON Connect, the 30 Æ charge, the 10 Æ burn, space creation (300 Æ = 10 burned + 290 held) and voice transport are live. The scene is stored in TON Storage; billing is still client-side, and the .ton DNS record is next.</div>
+    <div class="terms" id="storageNote" hidden></div>
   </div>
 </div>
 
+<div id="voiceAudios" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/buffer.min.js"></script>
@@ -237,7 +249,7 @@ a{color:var(--accent)}
       voiceOn: "Voice on · {min} min left",
       charge: "Charge 30 Æ", voiceStart: "Turn voice on", voiceStop: "Turn voice off", burn: "Burn 10 Æ",
       back: "← Leave", navGallery: "Gallery", navLinks: "Links",
-      hint: "Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice transport is not connected yet — fuel is a demo credit.",
+      hint: "Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice runs over WebRTC with our TURN relay; fuel is still tracked client-side in this prototype.",
       close: "Close",
       galTitle: "Gallery",
       galP: "A gift or NFT becomes the room's centerpiece and sets its palette.",
@@ -252,8 +264,8 @@ a{color:var(--accent)}
       linksP: "Pin links to Telegram chats and channels here; guests see them right inside the space.",
       linksTerms: 'Demo: <a href="https://t.me/YakOwLlion" target="_blank" rel="noopener">channel</a> · <a href="#" data-close>room invite</a>',
       aboutTitle: "What is Metaspace",
-      aboutP: "A bubble room is bound to a .ton domain. Entry and viewing are free. Voice runs on Æ: 1 Æ per minute per participant. Creation costs 300 Æ (10 burned, 290 held). Voice runs on WebRTC/SFU, content lives in TON Storage, and the interface is lightweight HTML.",
-      aboutNote: "Prototype: TON Connect, the 30 Æ charge, the 10 Æ burn and space creation (300 Æ = 10 burned + 290 held) are on-chain. TON Storage scenes and voice transport are next.",
+      aboutP: "A bubble room is bound to a .ton domain. Entry and viewing are free. Voice runs on Æ: 1 Æ per minute per participant. Creation costs 300 Æ (10 burned, 290 held). Voice runs on WebRTC (P2P mesh with a TURN relay; an SFU is next), the scene lives in TON Storage, and the interface is lightweight HTML.",
+      aboutNote: "Prototype: TON Connect, the 30 Æ charge, the 10 Æ burn, space creation (300 Æ = 10 burned + 290 held) and voice transport are live. The scene is stored in TON Storage; billing is still client-side, and the .ton DNS record is next.",
       tCenter: "Centerpiece: {name}",
       tTxCharged: "+30 Æ → treasury · 30 minutes of voice",
       tTxBurned: "10 Æ burned on-chain",
@@ -270,7 +282,14 @@ a{color:var(--accent)}
       tDomainNotOwned: "This wallet does not own {domain}",
       tCreatePending: "Transfer sent — deploying the SpaceVault…",
       tCreateTimeout: "Transfer sent; the vault is not visible yet — check again in a minute",
-      tNoDomains: "No .ton domains found on this wallet"
+      tNoDomains: "No .ton domains found on this wallet",
+      voiceConnecting: "Connecting voice…", voiceConnectingShort: "Connecting…",
+      voiceMute: "Mute", voiceUnmute: "Unmute",
+      voicePeersN: "{n} in room", voiceInRoom: "In room ({n}): {names}",
+      voiceStopped: "Voice off", voiceMicDenied: "Microphone permission denied",
+      voiceError: "Voice connection failed", voiceDisconnected: "Voice disconnected",
+      voiceUnsupported: "Voice is not supported in this browser", voiceFuelEmpty: "Fuel is empty — voice turned off",
+      aboutStorage: "TON Storage bag: {bag}. The same scene is served from the Webdock cache for fast loading."
     },
     ru: {
       pageTitle: "METASPACE — голосовые пузыри",
@@ -289,7 +308,7 @@ a{color:var(--accent)}
       voiceOn: "Голос включён · осталось {min} мин",
       charge: "Зарядить 30 Æ", voiceStart: "Включить голос", voiceStop: "Выключить голос", burn: "Сжечь 10 Æ",
       back: "← Выйти", navGallery: "Галерея", navLinks: "Ссылки",
-      hint: "Голос — 1 Æ/мин с участника. Заряд отправляет 30 Æ с кошелька в казну; сжигание уничтожает 10 Æ ончейн. Голосовой транспорт пока не подключён — топливо это демо-кредит.",
+      hint: "Голос — 1 Æ/мин с участника. Заряд отправляет 30 Æ с кошелька в казну; сжигание уничтожает 10 Æ ончейн. Голос идёт по WebRTC через наш TURN-релей; топливо пока считается на клиенте.",
       close: "Закрыть",
       galTitle: "Галерея",
       galP: "Подарок или NFT становится главным объектом комнаты и задаёт её палитру.",
@@ -304,8 +323,8 @@ a{color:var(--accent)}
       linksP: "Сюда можно повесить ссылки на Telegram-чаты и каналы, а гости увидят их прямо в пространстве.",
       linksTerms: 'Демо: <a href="https://t.me/YakOwLlion" target="_blank" rel="noopener">канал</a> · <a href="#" data-close>приглашение в комнату</a>',
       aboutTitle: "Что такое Metaspace",
-      aboutP: "Комната-пузырь привязана к .ton-домену. Вход и просмотр — свободные. Голос — за Æ: 1 Æ / минута на участника. Создание — 300 Æ (10 сжигается, 290 в холд). Голос живёт на WebRTC/SFU, контент — в TON Storage, интерфейс — лёгкий HTML.",
-      aboutNote: "Прототип: TON Connect, заряд 30 Æ, сжигание 10 Æ и создание пространства (300 Æ = 10 burn + 290 холд) — ончейн. Дальше — сцены в TON Storage и голосовой транспорт.",
+      aboutP: "Комната-пузырь привязана к .ton-домену. Вход и просмотр — свободные. Голос — за Æ: 1 Æ / минута на участника. Создание — 300 Æ (10 сжигается, 290 в холд). Голос идёт по WebRTC (P2P mesh с TURN-релеем; SFU — следующий шаг), сцена хранится в TON Storage, интерфейс — лёгкий HTML.",
+      aboutNote: "Прототип: TON Connect, заряд 30 Æ, сжигание 10 Æ, создание пространства (300 Æ = 10 burn + 290 холд) и голосовой транспорт уже работают. Сцена лежит в TON Storage; биллинг пока на клиенте, DNS-запись .ton — следующий шаг.",
       tCenter: "Главный объект: {name}",
       tTxCharged: "+30 Æ в казну · 30 минут голоса",
       tTxBurned: "10 Æ сожжено ончейн",
@@ -322,7 +341,14 @@ a{color:var(--accent)}
       tDomainNotOwned: "Этот кошелёк не владеет доменом {domain}",
       tCreatePending: "Перевод отправлен — разворачиваем SpaceVault…",
       tCreateTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту",
-      tNoDomains: "На этом кошельке нет .ton-доменов"
+      tNoDomains: "На этом кошельке нет .ton-доменов",
+      voiceConnecting: "Подключаем голос…", voiceConnectingShort: "Подключение…",
+      voiceMute: "Микрофон выкл", voiceUnmute: "Микрофон вкл",
+      voicePeersN: "в комнате: {n}", voiceInRoom: "В комнате ({n}): {names}",
+      voiceStopped: "Голос выключен", voiceMicDenied: "Доступ к микрофону запрещён",
+      voiceError: "Не удалось подключить голос", voiceDisconnected: "Голос отключился",
+      voiceUnsupported: "Голос не поддерживается этим браузером", voiceFuelEmpty: "Топливо закончилось — голос выключен",
+      aboutStorage: "Бэг TON Storage: {bag}. Та же сцена раздаётся с кэша Webdock для быстрой загрузки."
     }
   };
   let lang = "en";
@@ -503,7 +529,7 @@ a{color:var(--accent)}
       messages: [{ address: target, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
     });
   }
-  const state = { fuel: 0, voice: false, rateMin: 1, current: "metaspace.ton", palette: 0 };
+  const state = { fuel: 0, voice: false, voiceConnecting: false, rateMin: 1, current: "metaspace.ton", palette: 0 };
   let toastTimer = 0;
   function toast(text) {
     const el = $("#toast"); el.textContent = text; el.classList.add("on");
@@ -512,6 +538,210 @@ a{color:var(--accent)}
   function setAccent(hex, name) {
     document.documentElement.style.setProperty("--accent", hex);
     if (name) toast(t("tCenter", { name }));
+  }
+
+  /* ---- voice: WebRTC mesh + TURN, signaling over /voice ---- */
+  const voice = {
+    ws: null, stream: null, peers: new Map(), audioEls: new Map(),
+    iceServers: [], id: "", name: "", room: "", muted: false
+  };
+  function ensurePeerId() {
+    let id;
+    try { id = localStorage.getItem("metaspace.pid"); } catch (_) {}
+    if (!id || !/^[a-zA-Z0-9-]{8,64}$/.test(id)) {
+      id = (crypto.randomUUID && crypto.randomUUID()) || ("ms-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10));
+      try { localStorage.setItem("metaspace.pid", id); } catch (_) {}
+    }
+    return id;
+  }
+  function voiceDisplayName() {
+    if (wallet) return shortAddr(wallet.address);
+    return "Guest-" + ensurePeerId().slice(0, 4);
+  }
+  function voiceSend(obj) {
+    const ws = voice.ws;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      try { ws.send(JSON.stringify(obj)); } catch (_) {}
+    }
+  }
+  function removeVoicePeer(peerId) {
+    const peer = voice.peers.get(peerId);
+    if (peer) {
+      voice.peers.delete(peerId);
+      try {
+        peer.pc.onicecandidate = null; peer.pc.ontrack = null; peer.pc.onconnectionstatechange = null;
+        peer.pc.close();
+      } catch (_) {}
+    }
+    const audio = voice.audioEls.get(peerId);
+    if (audio) {
+      try { audio.srcObject = null; audio.remove(); } catch (_) {}
+      voice.audioEls.delete(peerId);
+    }
+  }
+  function createVoicePeer(peerId, peerName) {
+    const existing = voice.peers.get(peerId);
+    if (existing) return existing;
+    const pc = new RTCPeerConnection({ iceServers: voice.iceServers });
+    const peer = { pc, name: peerName || "Guest", queue: [], remoteSet: false, muted: false };
+    voice.peers.set(peerId, peer);
+    pc.onicecandidate = (e) => {
+      if (e.candidate) voiceSend({ type: "ice", to: peerId, candidate: e.candidate });
+    };
+    pc.ontrack = (e) => {
+      let audio = voice.audioEls.get(peerId);
+      if (!audio) {
+        audio = document.createElement("audio");
+        audio.autoplay = true; audio.playsInline = true; audio.style.display = "none";
+        audio.dataset.peer = peerId;
+        $("#voiceAudios").appendChild(audio);
+        voice.audioEls.set(peerId, audio);
+      }
+      audio.srcObject = e.streams[0] || new MediaStream([e.track]);
+      audio.play().catch(() => {});
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        removeVoicePeer(peerId);
+        updateFuel();
+      }
+    };
+    if (voice.stream) voice.stream.getTracks().forEach((track) => pc.addTrack(track, voice.stream));
+    return peer;
+  }
+  function flushVoiceIce(peer) {
+    const queue = peer.queue; peer.queue = [];
+    for (const candidate of queue) {
+      try { peer.pc.addIceCandidate(candidate).catch(() => {}); } catch (_) {}
+    }
+  }
+  async function connectToVoicePeer(peerId, name) {
+    if (!voice.stream || voice.peers.has(peerId)) return;
+    const peer = createVoicePeer(peerId, name);
+    try {
+      const offer = await peer.pc.createOffer();
+      await peer.pc.setLocalDescription(offer);
+      voiceSend({ type: "offer", to: peerId, sdp: offer });
+    } catch (_) {
+      removeVoicePeer(peerId);
+    }
+  }
+  async function onVoiceOffer(msg) {
+    removeVoicePeer(msg.from);
+    const peer = createVoicePeer(msg.from, msg.name);
+    try {
+      await peer.pc.setRemoteDescription(msg.sdp);
+      peer.remoteSet = true;
+      flushVoiceIce(peer);
+      const answer = await peer.pc.createAnswer();
+      await peer.pc.setLocalDescription(answer);
+      voiceSend({ type: "answer", to: msg.from, sdp: answer });
+    } catch (_) {
+      removeVoicePeer(msg.from);
+      updateFuel();
+    }
+  }
+  async function onVoiceAnswer(msg) {
+    const peer = voice.peers.get(msg.from);
+    if (!peer) return;
+    try {
+      await peer.pc.setRemoteDescription(msg.sdp);
+      peer.remoteSet = true;
+      flushVoiceIce(peer);
+    } catch (_) {
+      removeVoicePeer(msg.from);
+      updateFuel();
+    }
+  }
+  function onVoiceIce(msg) {
+    const peer = voice.peers.get(msg.from);
+    if (!peer || !msg.candidate) return;
+    if (peer.remoteSet) {
+      try { peer.pc.addIceCandidate(msg.candidate).catch(() => {}); } catch (_) {}
+    } else {
+      peer.queue.push(msg.candidate);
+    }
+  }
+  function handleVoiceMessage(msg) {
+    if (!msg || typeof msg !== "object") return;
+    switch (msg.type) {
+      case "welcome":
+        voice.id = msg.id; voice.name = msg.name; voice.iceServers = msg.iceServers || [];
+        state.voiceConnecting = false; state.voice = true;
+        updateFuel();
+        for (const peer of msg.peers || []) connectToVoicePeer(peer.id, peer.name);
+        break;
+      case "peer-joined":
+        break;
+      case "peer-state": {
+        const peer = voice.peers.get(msg.id);
+        if (peer) { peer.muted = !!msg.muted; updateFuel(); }
+        break;
+      }
+      case "offer": onVoiceOffer(msg); break;
+      case "answer": onVoiceAnswer(msg); break;
+      case "ice": onVoiceIce(msg); break;
+      case "peer-left": removeVoicePeer(msg.id); updateFuel(); break;
+      case "error":
+        toast(msg.message || t("voiceError"));
+        stopVoice({ silent: true });
+        break;
+    }
+  }
+  async function startVoice() {
+    if (state.voice || state.voiceConnecting) return;
+    if (state.fuel <= 0) { toast(t("tChargeFirst")); return; }
+    if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast(t("voiceUnsupported")); return;
+    }
+    state.voiceConnecting = true; updateFuel();
+    try {
+      voice.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false
+      });
+      voice.muted = false;
+      const id = ensurePeerId();
+      const name = voiceDisplayName();
+      voice.id = id; voice.name = name; voice.room = state.current;
+      const proto = location.protocol === "https:" ? "wss://" : "ws://";
+      const ws = new WebSocket(proto + location.host + "/voice?room=" + encodeURIComponent(voice.room) +
+        "&name=" + encodeURIComponent(name) + "&id=" + encodeURIComponent(id));
+      voice.ws = ws;
+      ws.onmessage = (ev) => {
+        let msg; try { msg = JSON.parse(ev.data); } catch (_) { return; }
+        handleVoiceMessage(msg);
+      };
+      ws.onclose = () => {
+        if (voice.ws !== ws) return;
+        voice.ws = null;
+        const wasOn = state.voice;
+        stopVoice({ silent: true });
+        toast(t(wasOn ? "voiceDisconnected" : "voiceError"));
+      };
+      ws.onerror = () => {};
+    } catch (err) {
+      stopVoice({ silent: true });
+      const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+      toast(t(denied ? "voiceMicDenied" : "voiceError"));
+    }
+  }
+  function stopVoice(opts) {
+    const wasOn = state.voice;
+    state.voice = false; state.voiceConnecting = false;
+    const ws = voice.ws; voice.ws = null;
+    if (ws) {
+      try { ws.onclose = null; ws.onmessage = null; ws.onerror = null; ws.close(); } catch (_) {}
+    }
+    for (const peerId of Array.from(voice.peers.keys())) removeVoicePeer(peerId);
+    voice.peers.clear();
+    if (voice.stream) {
+      voice.stream.getTracks().forEach((track) => { try { track.stop(); } catch (_) {} });
+      voice.stream = null;
+    }
+    voice.iceServers = []; voice.muted = false; voice.room = "";
+    updateFuel();
+    if (wasOn && opts && !opts.silent) toast(t("voiceStopped"));
   }
 
   /* ---- starfield ---- */
@@ -586,10 +816,34 @@ a{color:var(--accent)}
     const pct = clamp(state.fuel / 30 * 100, 0, 100);
     $("#fuelText").textContent = fmt(state.fuel) + " Æ";
     $("#fuelBar").style.width = pct + "%";
-    $("#voiceState").textContent = state.voice
-      ? t("voiceOn", { min: fmt(state.fuel * state.rateMin) })
-      : t("voiceOff");
-    $("#voiceBtn").textContent = state.voice ? t("voiceStop") : t("voiceStart");
+    const voiceState = $("#voiceState");
+    if (voiceState) {
+      if (state.voiceConnecting) voiceState.textContent = t("voiceConnecting");
+      else if (state.voice) {
+        const names = [voiceDisplayName()].concat(Array.from(voice.peers.values()).map((p) => (p.name || "Guest") + (p.muted ? " (muted)" : "")));
+        voiceState.textContent = t("voiceOn", { min: fmt(state.fuel * state.rateMin) }) + " · " + t("voicePeersN", { n: names.length });
+      } else voiceState.textContent = t("voiceOff");
+    }
+    const voiceBtn = $("#voiceBtn");
+    if (voiceBtn) {
+      voiceBtn.textContent = state.voiceConnecting ? t("voiceConnectingShort") : state.voice ? t("voiceStop") : t("voiceStart");
+      voiceBtn.disabled = state.voiceConnecting;
+    }
+    const mute = $("#muteBtn");
+    if (mute) {
+      mute.classList.toggle("hidden", !state.voice);
+      mute.textContent = voice.muted ? t("voiceUnmute") : t("voiceMute");
+    }
+    const peersLine = $("#voicePeers");
+    if (peersLine) {
+      if (state.voice) {
+        const names = [voiceDisplayName()].concat(Array.from(voice.peers.values()).map((p) => (p.name || "Guest") + (p.muted ? " (muted)" : "")));
+        peersLine.textContent = t("voiceInRoom", { n: names.length, names: names.join(" · ") });
+        peersLine.classList.remove("hidden");
+      } else {
+        peersLine.textContent = ""; peersLine.classList.add("hidden");
+      }
+    }
   }
   function sparks(n = 8) {
     const box = $("#sparks");
@@ -604,7 +858,7 @@ a{color:var(--accent)}
   }
   $("#enterBtn").addEventListener("click", () => { state.current = "metaspace.ton"; $("#roomName").textContent = state.current; view("room"); updateFuel(); });
   $("#createBtn").addEventListener("click", () => openModal("modal-create"));
-  $("#backBtn").addEventListener("click", () => view("lobby"));
+  $("#backBtn").addEventListener("click", () => { stopVoice({ silent: true }); view("lobby"); });
   async function chargeFuel() {
     if (txBusy) return;
     if (!tc) { toast(t("tWalletUnavailable")); return; }
@@ -615,7 +869,7 @@ a{color:var(--accent)}
       toast(t("tConfirmTx"));
       const body = jettonTransferBody(30n * AE, TON.treasury, wallet.address);
       await sendJettonTx(body, "0.1");
-      state.fuel += 30; state.voice = true; sparks(12); updateFuel(); toast(t("tTxCharged"));
+      state.fuel += 30; sparks(12); updateFuel(); toast(t("tTxCharged"));
       setTimeout(refreshBalance, 2500);
     } catch (_) { toast(t("tTxFail")); }
     finally { txBusy = false; }
@@ -637,19 +891,47 @@ a{color:var(--accent)}
   }
   $("#chargeBtn").addEventListener("click", chargeFuel);
   $("#burnBtn").addEventListener("click", burnAe);
-  $("#voiceBtn").addEventListener("click", () => {
-    if (!state.voice && state.fuel <= 0) { toast(t("tChargeFirst")); return; }
-    state.voice = !state.voice; updateFuel();
+  $("#voiceBtn").addEventListener("click", async () => {
+    if (state.voice || state.voiceConnecting) { stopVoice(); return; }
+    await startVoice();
+  });
+  $("#muteBtn").addEventListener("click", () => {
+    if (!voice.stream) return;
+    voice.muted = !voice.muted;
+    voice.stream.getAudioTracks().forEach((track) => { track.enabled = !voice.muted; });
+    voiceSend({ type: "state", muted: voice.muted });
+    updateFuel();
   });
   setInterval(() => {
     if (state.voice && state.fuel > 0) {
       state.fuel = Math.max(0, state.fuel - 1 / 60 / state.rateMin);
-      if (state.fuel === 0) state.voice = false;
+      if (state.fuel === 0) { stopVoice({ silent: true }); toast(t("voiceFuelEmpty")); }
       if (Math.random() < 0.5) sparks(1);
       updateFuel();
     }
   }, 1000);
+  addEventListener("beforeunload", () => stopVoice({ silent: true }));
   updateFuel();
+
+  /* ---- TON Storage catalog ---- */
+  let storageBag = "";
+  function renderStorageNote() {
+    const el = $("#storageNote");
+    if (!el) return;
+    if (storageBag) { el.textContent = t("aboutStorage", { bag: storageBag }); el.hidden = false; }
+    else { el.textContent = ""; el.hidden = true; }
+  }
+  async function loadSpaceCatalog() {
+    try {
+      const res = await fetch("space.json", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.storage && data.storage.bag_id) {
+        storageBag = data.storage.bag_id;
+        renderStorageNote();
+      }
+    } catch (_) {}
+  }
 
   /* ---- modals ---- */
   function openModal(id) { $("#" + id).classList.remove("hidden"); }
@@ -703,7 +985,7 @@ a{color:var(--accent)}
       await sendJettonTx(body, "0.35");
       toast(t("tCreatePending"));
       const vault = await computeVault(chosenDomain);
-      closeModals(); state.current = chosenDomain; $("#roomName").textContent = chosenDomain;
+      closeModals(); stopVoice({ silent: true }); state.current = chosenDomain; $("#roomName").textContent = chosenDomain;
       view("room"); updateFuel();
       const ok = await waitVaultActive(vault);
       toast(ok ? t("tCreated", { domain: chosenDomain }) : t("tCreateTimeout"));
@@ -733,15 +1015,18 @@ a{color:var(--accent)}
     walletUI();
     const note = $("#galNote");
     if (note) note.innerHTML = activeGift ? t("galNote", { name: activeGift.name }) : t("galNoteEmpty");
+    renderStorageNote();
   }
   $$(".lang-btn").forEach(b => b.addEventListener("click", () => applyLang(b.dataset.lang)));
   initTonConnect();
   let savedLang = "en";
   try { savedLang = localStorage.getItem("metaspace.lang") || "en"; } catch {}
   applyLang(savedLang);
+  loadSpaceCatalog();
 
   /* initial accent */
   document.documentElement.style.setProperty("--accent", "#FFC94D");
+  window.__MS = { state, voice, startVoice, stopVoice, updateFuel };
 })();
 </script>
 </body>

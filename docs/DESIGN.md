@@ -1,8 +1,8 @@
 # Metaspace — design notes
 
 Status: prototype (December 2026). This document captures the reasoning behind
-the current HTML prototype and the on-chain direction. The prototype itself is
-static and demo-only.
+the current HTML prototype and the on-chain direction. The client is static;
+voice signaling and TON Storage seeding are small services on bogatara.
 
 ## 1. Vision
 
@@ -98,7 +98,8 @@ Implemented in `app/index.html`:
 
 - starfield + orb scene with pointer/gyroscope tilt;
 - root room `metaspace.ton`: hearth, fuel (1 Æ/min), charge 30 Æ, burn 10 Æ,
-  sparks, voice on/off (demo);
+  sparks, **live voice** (WebRTC mesh up to 8 peers, coturn TURN fallback,
+  mute/unmute, participant list; fuel is still client-side);
 - **TON Connect** (vendored TonConnect UI, `tonconnect-manifest.json`),
   wallet address and **real `Æ` balance** from `tonapi.io`;
 - **real `Æ` deductions**: Charge = TEP-74 transfer of 30 Æ to the treasury
@@ -111,12 +112,21 @@ Implemented in `app/index.html`:
   checks the TON DNS owner, sends a TEP-74 transfer of 300 Æ to the
   `SpaceFactory` with `CreateSpace{domain}` inline, and waits for the deployed
   `SpaceVault` (address computed client-side from the same code + init data);
-- links and about sheets; EN/RU toggle.
+- links and about sheets; EN/RU toggle;
+- **TON Storage scene**: `scripts/publish-scene.sh` builds the scene directory
+  and creates a bag through the local `tonutils-storage` node; the BagID is
+  written to `app/space.json` and shown in the About sheet. The same scene is
+  served from the Webdock cache; the `.ton` `storage` record is the remaining
+  owner-signed step;
+- **voice**: `voice/server.js` relays SDP/ICE over a WebSocket and issues
+  time-limited coturn credentials. The client uses `RTCPeerConnection` mesh
+  with one audio track per peer; signaling is same-origin at `/voice`.
 
-Not implemented: TON Storage reads, voice transport, real NFT metadata,
-close/refund buttons in the UI (the contract path is tested), and an on-chain
-domain-ownership check (currently the client verifies the TON DNS owner via
-`tonapi.io`; a keeper/attestation is the next hardening step).
+Not implemented: SFU, server-side voice billing, real NFT metadata, the
+`.ton` storage record (needs the `advisioner.ton` wallet), close/refund buttons
+in the UI (the contract path is tested), and an on-chain domain-ownership check
+(currently the client verifies the TON DNS owner via `tonapi.io`; a
+keeper/attestation is the next hardening step).
 
 ## 7. Roadmap
 
@@ -126,8 +136,8 @@ domain-ownership check (currently the client verifies the TON DNS owner via
    official testnet faucet is Telegram-only, and creation needs the real Æ
    jetton; the same contract is deployed on mainnet and QA'd with a
    create → close → refund cycle).
-3. Scene manifest in TON Storage + `.ton` storage record resolver.
-4. WebRTC/SFU voice rooms.
+3. Scene in TON Storage — **done**; `.ton` `storage` record — owner step.
+4. WebRTC voice transport — **done** (mesh + TURN); SFU — next.
 5. Invites, nested quest bubbles, AR anchors via QR markers.
 
 ## 8. Contracts (implemented, 19.12.2026)

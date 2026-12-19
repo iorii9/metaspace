@@ -1,0 +1,13 @@
+{
+  "name": "metaspace-voice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebRTC signaling and TURN credential service for Metaspace voice bubbles",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

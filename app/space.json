@@ -41,5 +41,11 @@
     "create_ae": 300,
     "create_gas_ton": "0.35",
     "create_forward_ton": "0.15"
+  },
+  "storage": {
+    "provider": "tonstorage",
+    "bag_id": "a6e2578473ae9b7f257786e74173ece48e96a1d0aca48e7ef9c8f4488a53ab24",
+    "scene": "index.html",
+    "seeded_by": "bogatara (tonutils-storage)"
   }
 }
