@@ -26,6 +26,7 @@ const env = Object.assign({}, fileEnv, process.env);
 
 const PORT = Number(env.VOICE_PORT || 8795);
 const PUBLIC_IP = env.PUBLIC_IP || "193.182.134.44";
+const TURN_HOST = env.TURN_HOST || "metaspace.bogatara.ru";
 const TURN_SECRET = env.TURN_SECRET || "";
 const TURN_TTL = 86400;
 const MAX_PEERS = 32;
@@ -44,7 +45,9 @@ function turnCredential(id) {
     credential,
     urls: [
       "turn:" + PUBLIC_IP + ":3478?transport=udp",
-      "turn:" + PUBLIC_IP + ":3478?transport=tcp"
+      "turn:" + PUBLIC_IP + ":3478?transport=tcp",
+      "turn:" + TURN_HOST + ":3478?transport=udp",
+      "turn:" + TURN_HOST + ":3478?transport=tcp"
     ]
   };
 }

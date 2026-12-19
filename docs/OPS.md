@@ -36,13 +36,24 @@ The landing page was updated in place with the new emblem (`assets/emblem/full.w
   not send the flag are treated as speakers. Up to 32 listeners and 8 speakers
   per room. The server relays `peer-joined` / `peer-state` / `peer-left`, so
   the UI can draw white listener stars and gold speaker stars.
-- **Media**: WebRTC P2P mesh (max 8 speakers) with a TURN fallback. Listeners do
-  not open audio peers. Audio never goes through the signaling process.
+- **Media**: WebRTC P2P mesh (max 8 speakers) with a TURN fallback. A listener
+  opens receive-only peers to speakers; a speaker offers audio to every peer
+  present, so listeners hear. Switching between listener and speaker clears and
+  rebuilds the audio peers (a receive-only PC cannot start sending a mic).
+  Audio never goes through the signaling process.
+- **iOS audio**: Safari/WKWebView can reject remote `<audio>.play()` without a
+  gesture. The client attempts play automatically, and if it is blocked it
+  shows a speaker button in the dock; tapping anywhere (or the button) calls
+  `play()` inside the gesture. `unlockAudio()` also resumes an AudioContext and
+  plays a silent sample on the first pointerdown.
 - **TURN**: coturn (`coturn.service`), UDP/TCP 3478, relay UDP 49160–49200,
   external IP `193.182.134.44`. It uses `use-auth-secret` with the shared secret
   in `/home/iurii/.config/metaspace/voice.env` (mode 600, not in git). The
   signaling server issues per-user time-limited credentials (TTL 24 h) in the
-  `welcome` message.
+  `welcome` message. ICE servers include both the literal IPv4 TURN URLs and
+  `turn:metaspace.bogatara.ru:3478` (UDP/TCP), so IPv6-only mobile networks can
+  reach TURN via DNS64 as well. Both forms were smoke-tested with
+  `turnutils_uclient`.
 - **UFW**: `3478/tcp`, `3478/udp`, `49160:49200/udp` allowed.
 - **Billing**: prepaid room credit lives in `MetaspaceLedger` on TON. Starting
   speaking converts the whole room credit into whole minutes at 1 Æ/min and
@@ -125,7 +136,7 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   the new BagID to `app/space.json` and `deployments/ton-storage.json`.
   The app displays the BagID in the "What is this" sheet.
 - **Current BagID** (19.12.2026, star room + ledger):
-  `706e1a642c9e29bdc36588f00a3b48048e9318a8f70e032a479bd71d55cf7ffe`.
+  `bac9070e34be4ac038283da41028cd1f883865eb9724919296cc827ae29fb74b`.
   Confirm with `app/space.json` and `deployments/ton-storage.json` after the
   last `publish-scene.sh` run. The bag is rebuilt by content hash, so every
   publish produces a new BagID and the owner has to update the `.ton`
@@ -150,7 +161,7 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   We do not have that wallet on the server, so the DNS fields are the owner
   step. **Both fields must use the current BagID**; the old 27f05465… bag is
   from the old lobby UI and does not contain the star room / ledger code. The
-  current bag is `706e1a64…` (see above).
+  current bag is `bac9070e…` (see above).
 
   Diagnosed on 19.12.2026: `storage` record already held the new bag, but
   `site` record still held the old `dns_adnl_address` (ADNL address, old

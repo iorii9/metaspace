@@ -110,10 +110,15 @@ Implemented in `app/index.html` (19.12.2026 redesign):
   `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`; Charge in / Charge out
   (5% fee), speaking lease, 1 Æ chat messages and Donate any amount. The client
   reads `balanceOf` / `speakingUntil` getters through `tonapi.io`.
-- **voice**: every visitor connects to `/voice` as a listener; starting
-  speaking acquires the microphone, pays the lease on-chain, reconnects as a
-  speaker and opens WebRTC peer connections only to other speakers (mesh, max
-  8) with coturn TURN.
+- **voice**: every visitor connects to `/voice` as a listener and can hear the
+  room without a microphone. A listener initiates receive-only WebRTC
+  connections to every speaker; a speaker offers audio to all present
+  (including listeners), and a speaker answers listener offers with its own
+  tracks. Starting speaking is two taps: the first buys the TON lease, the
+  second starts the microphone, so the wallet app switch happens before the
+  mic is live. Mesh max 8 speakers / 32 listeners with coturn TURN. iOS/WebView
+  autoplay can block remote audio; the dock shows a speaker icon and any tap
+  starts playback, after unlocking the AudioContext on the first gesture.
 - **chat**: `Chat{room,text}` transactions to the ledger; successful
   transactions are read back from the public TON history. There is no server
   chat database and no private message state.

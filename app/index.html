@@ -53,10 +53,13 @@ button{color:inherit}
 .dock-btn:hover{border-color:rgba(255,201,77,.45);color:var(--gold)}
 .dock-btn.on{color:#0b0a14;background:var(--gold);border-color:transparent;box-shadow:0 0 24px rgba(255,201,77,.35)}
 .dock-btn.loading{animation:dockPulse 1.2s ease-in-out infinite}
+.dock-btn.ready{color:var(--gold);box-shadow:0 0 0 2px rgba(255,201,77,.55),0 0 20px rgba(255,201,77,.18)}
+.dock-btn.attention{color:var(--gold);border-color:rgba(255,201,77,.6);animation:audioPulse 1.5s ease-in-out infinite}
 .dock-btn:disabled{cursor:wait}
 .dock-btn svg{width:21px;height:21px;display:block}
 .dock-btn .glyph{font-size:20px;font-weight:700;line-height:1}
 @keyframes dockPulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes audioPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,77,.35)}50%{box-shadow:0 0 0 7px rgba(255,201,77,0)}}
 
 .modal{position:fixed;inset:0;z-index:60;background:rgba(3,2,10,.72);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px}
 .sheet{position:relative;width:min(92vw,520px);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:20px;background:var(--card);padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
@@ -151,6 +154,9 @@ a{color:var(--gold)}
   <button class="dock-btn" id="chatBtn" type="button" data-i18n-title="chatTitle" data-i18n-aria="chatTitle">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-4-.9L3 21l1.7-4.5A8.2 8.2 0 0 1 3.6 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg>
   </button>
+  <button class="dock-btn hidden" id="audioBtn" type="button" data-i18n-title="voiceEnableSound" data-i18n-aria="voiceEnableSound">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+  </button>
 </div>
 
 <div class="modal hidden" id="modal-charge" role="dialog" aria-modal="true" aria-labelledby="chargeTitle">
@@ -218,7 +224,6 @@ a{color:var(--gold)}
   </div>
 </div>
 
-<div id="voiceAudios" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/buffer.min.js"></script>
@@ -247,6 +252,7 @@ a{color:var(--gold)}
       toolbar: "Room controls",
       signalOn: "Voice relay online", signalOff: "Voice relay unavailable — chat and Æ still work on TON",
       voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off",
+      voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room", voiceLeaseReady: "Speaking time is paid — tap the microphone to start", voiceReady: "Lease ready — tap to speak",
       voiceMicDenied: "Microphone permission denied", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — speaking time is still reserved",
       voiceFuelEmpty: "Speaking time is over", voiceNeedCredit: "Charge the room to speak", voiceRefundConfirm: "Confirm the refund in your wallet", voiceRefundDone: "Unused speaking time returned",
       voiceUnavailable: "Voice is not supported in this browser", voiceBusy: "A wallet transaction is already in progress",
@@ -273,6 +279,7 @@ a{color:var(--gold)}
       toolbar: "Управление комнатой",
       signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — чат и Æ всё равно работают в TON",
       voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено",
+      voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату", voiceLeaseReady: "Время говорения оплачено — нажми микрофон", voiceReady: "Оплачено — нажми, чтобы говорить",
       voiceMicDenied: "Доступ к микрофону запрещён", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — оплаченное время осталось",
       voiceFuelEmpty: "Оплаченное время говорения закончилось", voiceNeedCredit: "Заряди комнату, чтобы говорить", voiceRefundConfirm: "Подтверди возврат в кошельке", voiceRefundDone: "Неиспользованное время вернулось на баланс",
       voiceUnavailable: "Голос не поддерживается этим браузером", voiceBusy: "Платёжная транзакция уже выполняется",
@@ -644,7 +651,8 @@ a{color:var(--gold)}
   const voice = {
     ws: null, stream: null, peers: new Map(), audioEls: new Map(),
     iceServers: [], id: "", name: "", muted: false, speaking: false,
-    roster: new Map(), socketSeq: 0, connecting: false, presenceTimer: 0, signal: "off"
+    roster: new Map(), socketSeq: 0, connecting: false, presenceTimer: 0, signal: "off",
+    audioBlocked: false, audioNoticeShown: false, audioContext: null, lastError: ""
   };
   function ensurePeerId() {
     let id;
@@ -660,6 +668,61 @@ a{color:var(--gold)}
     if (ws && ws.readyState === WebSocket.OPEN) {
       try { ws.send(JSON.stringify(obj)); } catch (_) {}
     }
+  }
+  function unlockAudio() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        if (!voice.audioContext) voice.audioContext = new Ctx();
+        if (voice.audioContext.state === "suspended") voice.audioContext.resume().catch(() => {});
+        const buffer = voice.audioContext.createBuffer(1, 1, 8000);
+        const source = voice.audioContext.createBufferSource();
+        source.buffer = buffer;
+        source.connect(voice.audioContext.destination);
+        source.start(0);
+      }
+    } catch (_) {}
+    try {
+      if (!window.__msSilent) {
+        const silent = new Audio("data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA");
+        silent.volume = 0.0001;
+        silent.play().catch(() => {});
+        window.__msSilent = silent;
+      }
+    } catch (_) {}
+  }
+  function refreshAudioBlocked() {
+    let blocked = false;
+    for (const audio of voice.audioEls.values()) {
+      if (audio.dataset.blocked === "1") blocked = true;
+    }
+    voice.audioBlocked = blocked;
+    if (blocked && !voice.audioNoticeShown) {
+      voice.audioNoticeShown = true;
+      toast(t("voiceTapToHear"));
+    }
+    updateUI();
+  }
+  async function playRemoteAudios() {
+    unlockAudio();
+    let anyBlocked = false;
+    for (const audio of voice.audioEls.values()) {
+      try {
+        await audio.play();
+        audio.dataset.blocked = "0";
+      } catch (_) {
+        audio.dataset.blocked = "1";
+        anyBlocked = true;
+      }
+    }
+    voice.audioBlocked = anyBlocked;
+    if (!anyBlocked) voice.audioNoticeShown = false;
+    updateUI();
+  }
+  function addLocalVoiceTracks(peer) {
+    if (!voice.stream || peer.localTracks) return;
+    peer.localTracks = true;
+    voice.stream.getTracks().forEach((track) => peer.pc.addTrack(track, voice.stream));
   }
   function removeVoicePeer(peerId) {
     const peer = voice.peers.get(peerId);
@@ -680,7 +743,7 @@ a{color:var(--gold)}
     const existing = voice.peers.get(peerId);
     if (existing) return existing;
     const pc = new RTCPeerConnection({ iceServers: voice.iceServers });
-    const peer = { pc, name: peerName || "Guest", queue: [], remoteSet: false, muted: false };
+    const peer = { pc, name: peerName || "Guest", queue: [], remoteSet: false, muted: false, localTracks: false };
     voice.peers.set(peerId, peer);
     pc.onicecandidate = (e) => {
       if (e.candidate) voiceSend({ type: "ice", to: peerId, candidate: e.candidate });
@@ -689,21 +752,46 @@ a{color:var(--gold)}
       let audio = voice.audioEls.get(peerId);
       if (!audio) {
         audio = document.createElement("audio");
-        audio.autoplay = true; audio.playsInline = true; audio.style.display = "none";
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.setAttribute("playsinline", "");
+        audio.setAttribute("webkit-playsinline", "");
+        audio.style.position = "fixed";
+        audio.style.left = "-9999px";
+        audio.style.bottom = "0";
+        audio.style.width = "1px";
+        audio.style.height = "1px";
+        audio.style.opacity = "0.01";
         audio.dataset.peer = peerId;
-        $("#voiceAudios").appendChild(audio);
+        audio.dataset.blocked = "0";
+        document.body.appendChild(audio);
         voice.audioEls.set(peerId, audio);
       }
       audio.srcObject = e.streams[0] || new MediaStream([e.track]);
-      audio.play().catch(() => {});
+      const tryPlay = () => {
+        const result = audio.play();
+        if (!result || !result.then) return;
+        result.then(() => {
+          audio.dataset.blocked = "0";
+          refreshAudioBlocked();
+        }).catch((err) => {
+          if (err && err.name === "NotAllowedError") {
+            audio.dataset.blocked = "1";
+            refreshAudioBlocked();
+          }
+        });
+      };
+      tryPlay();
+      audio.addEventListener("canplay", tryPlay, { once: true });
+      audio.addEventListener("loadedmetadata", tryPlay, { once: true });
     };
     pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed") voice.lastError = "pc failed: " + peerId.slice(0, 8);
       if (pc.connectionState === "failed" || pc.connectionState === "closed") {
         removeVoicePeer(peerId);
         updateUI();
       }
     };
-    if (voice.stream) voice.stream.getTracks().forEach((track) => pc.addTrack(track, voice.stream));
     return peer;
   }
   function flushVoiceIce(peer) {
@@ -713,28 +801,41 @@ a{color:var(--gold)}
     }
   }
   async function connectToVoicePeer(peerId, name) {
-    if (!voice.stream || voice.peers.has(peerId)) return;
+    if (voice.peers.has(peerId)) return;
     const peer = createVoicePeer(peerId, name);
+    if (voice.stream) {
+      addLocalVoiceTracks(peer);
+    } else {
+      // A listener has no microphone, but still needs an audio m-line to
+      // receive a speaker's track.
+      try { peer.pc.addTransceiver("audio", { direction: "recvonly" }); } catch (_) {}
+    }
     try {
       const offer = await peer.pc.createOffer();
       await peer.pc.setLocalDescription(offer);
       voiceSend({ type: "offer", to: peerId, sdp: offer });
-    } catch (_) {
+    } catch (err) {
+      voice.lastError = "offer create: " + (err && err.message || err);
       removeVoicePeer(peerId);
     }
   }
   async function onVoiceOffer(msg) {
-    if (!voice.speaking || !voice.stream) return;
+    // Listeners answer too: they receive the speaker's track without
+    // attaching a microphone stream.
     removeVoicePeer(msg.from);
     const peer = createVoicePeer(msg.from, msg.name);
     try {
       await peer.pc.setRemoteDescription(msg.sdp);
       peer.remoteSet = true;
+      // Add local audio after the remote description so it attaches to the
+      // offered audio m-line instead of creating an unused transceiver.
+      addLocalVoiceTracks(peer);
       flushVoiceIce(peer);
       const answer = await peer.pc.createAnswer();
       await peer.pc.setLocalDescription(answer);
       voiceSend({ type: "answer", to: msg.from, sdp: answer });
-    } catch (_) {
+    } catch (err) {
+      voice.lastError = "answer create: " + (err && err.message || err);
       removeVoicePeer(msg.from);
       updateUI();
     }
@@ -746,7 +847,8 @@ a{color:var(--gold)}
       await peer.pc.setRemoteDescription(msg.sdp);
       peer.remoteSet = true;
       flushVoiceIce(peer);
-    } catch (_) {
+    } catch (err) {
+      voice.lastError = "answer apply: " + (err && err.message || err);
       removeVoicePeer(msg.from);
       updateUI();
     }
@@ -785,13 +887,17 @@ a{color:var(--gold)}
         state.voiceConnecting = false;
         applyRoster(msg.peers || []);
         if (voice.speaking) {
+          // A speaker offers to everyone present, so listeners hear it too.
+          for (const p of msg.peers || []) connectToVoicePeer(p.id, p.name);
+        } else {
+          // A listener only needs a receive-only connection to each speaker.
           for (const p of msg.peers || []) if (p.speaking) connectToVoicePeer(p.id, p.name);
         }
         break;
       case "peer-joined": {
         if (!msg.id || msg.id === voice.id) break;
         voice.roster.set(msg.id, { id: msg.id, name: msg.name || "Guest", speaking: !!msg.speaking, muted: !!msg.muted, account: msg.account || "" });
-        // A new speaking peer initiates the offer to us; we only wait for it.
+        // The new peer initiates its offers to existing peers; we wait for it.
         updateUI();
         break;
       }
@@ -850,6 +956,13 @@ a{color:var(--gold)}
   }
   function connectVoiceSocket(speaking) {
     cancelVoiceSocket();
+    // Switching between listener and speaker must rebuild the audio mesh:
+    // a receive-only listener connection cannot start sending the microphone.
+    for (const id of Array.from(voice.peers.keys())) removeVoicePeer(id);
+    voice.peers.clear();
+    voice.roster.clear();
+    voice.audioBlocked = false;
+    voice.audioNoticeShown = false;
     const seq = voice.socketSeq;
     return new Promise((resolve, reject) => {
       const endpoints = voiceEndpoints();
@@ -934,43 +1047,68 @@ a{color:var(--gold)}
     connectVoiceSocket(false).catch(() => { state.signal = "off"; updateUI(); schedulePresenceReconnect(); });
   }
 
-  async function startVoice() {
+  async function getMicStream() {
+    const constraints = {
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: false
+    };
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      if (err && (err.name === "OverconstrainedError" || err.name === "TypeError")) {
+        return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+      throw err;
+    }
+  }
+  async function acquireSpeakingLease() {
+    if (state.speakingUntil > nowSec()) return true;
+    if (!requireWallet()) return false;
+    if (txBusy) { toast(t("voiceBusy")); return false; }
+    state.voiceConnecting = true;
+    updateUI();
+    txBusy = true;
+    try {
+      if (state.credit < AE) {
+        toast(t("voiceNeedCredit"));
+        openModal("modal-charge");
+        refreshSheets();
+        return false;
+      }
+      toast(t("confirmTx"));
+      await sendLedgerOp(OP.speak, null, "0.05");
+      const sk = await speakKey(state.room, wallet.raw);
+      const ok = await waitFor(async () => (await ledgerGet("speakingUntil", sk)) > BigInt(nowSec()), 45000, 2500);
+      if (!ok) throw new Error("lease is not active");
+      await refreshRoomState();
+      return state.speakingUntil > nowSec();
+    } catch (_) {
+      toast(t("txFail"));
+      return false;
+    } finally {
+      txBusy = false;
+      state.voiceConnecting = false;
+      updateUI();
+    }
+  }
+  async function joinVoice() {
     if (state.voice || state.voiceConnecting) return;
-    if (txBusy) { toast(t("voiceBusy")); return; }
-    if (!requireWallet()) return;
     if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast(t("voiceUnavailable")); return;
     }
+    if (!wallet) return;
+    unlockAudio();
     state.voiceConnecting = true;
     updateUI();
-    let stream = null;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: false
-      });
+      const stream = await getMicStream();
       voice.stream = stream;
       voice.muted = false;
       await refreshRoomState();
       if (state.speakingUntil <= nowSec()) {
-        if (state.credit < AE) {
-          stopVoice({ silent: true, refund: false, reconnectPresence: true });
-          toast(t("voiceNeedCredit"));
-          openModal("modal-charge");
-          refreshSheets();
-          return;
-        }
-        txBusy = true;
-        try {
-          toast(t("confirmTx"));
-          await sendLedgerOp(OP.speak, null, "0.05");
-          const sk = await speakKey(state.room, wallet.raw);
-          const ok = await waitFor(async () => (await ledgerGet("speakingUntil", sk)) > BigInt(nowSec()), 45000, 2500);
-          if (!ok) throw new Error("lease is not active");
-          await refreshRoomState();
-        } finally {
-          txBusy = false;
-        }
+        stopVoice({ silent: true, refund: false, reconnectPresence: true });
+        toast(t("voiceFuelEmpty"));
+        return;
       }
       voice.speaking = true;
       await connectVoiceSocket(true);
@@ -985,10 +1123,20 @@ a{color:var(--gold)}
     } catch (err) {
       const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
       stopVoice({ silent: true, refund: false, reconnectPresence: true });
-      if (!state.voice) {
-        toast(t(denied ? "voiceMicDenied" : "voiceError"));
-      }
+      toast(t(denied ? "voiceMicDenied" : "voiceError"));
     }
+  }
+  async function startVoice() {
+    if (state.voice || state.voiceConnecting) return;
+    if (txBusy) { toast(t("voiceBusy")); return; }
+    unlockAudio();
+    await refreshRoomState();
+    if (state.speakingUntil > nowSec()) {
+      await joinVoice();
+      return;
+    }
+    const ok = await acquireSpeakingLease();
+    if (ok) toast(t("voiceLeaseReady"));
   }
   function stopVoice(opts) {
     const options = opts || {};
@@ -1003,6 +1151,8 @@ a{color:var(--gold)}
     }
     voice.roster.clear();
     voice.iceServers = [];
+    voice.audioBlocked = false;
+    voice.audioNoticeShown = false;
     cancelVoiceSocket();
     updateUI();
     if (wasOn && options.expired) toast(t("voiceFuelEmpty"));
@@ -1027,13 +1177,23 @@ a{color:var(--gold)}
   function updateUI() {
     const voiceBtn = $("#voiceBtn");
     if (voiceBtn) {
+      const ready = !state.voice && state.speakingUntil > nowSec();
       voiceBtn.classList.toggle("on", state.voice);
       voiceBtn.classList.toggle("loading", state.voiceConnecting);
+      voiceBtn.classList.toggle("ready", ready && !state.voiceConnecting);
       voiceBtn.disabled = state.voiceConnecting;
-      const label = state.voice ? t("voiceStop") : state.voiceConnecting ? t("voiceConnecting") : t("voiceStart");
+      const label = state.voice ? t("voiceStop") : state.voiceConnecting ? t("voiceConnecting") : ready ? t("voiceReady") : t("voiceStart");
       voiceBtn.title = label;
       voiceBtn.setAttribute("aria-label", label);
       voiceBtn.setAttribute("aria-pressed", state.voice ? "true" : "false");
+    }
+    const audioBtn = $("#audioBtn");
+    if (audioBtn) {
+      audioBtn.classList.toggle("hidden", !voice.audioBlocked);
+      audioBtn.classList.toggle("attention", !!voice.audioBlocked);
+      const label = t("voiceEnableSound");
+      audioBtn.title = label;
+      audioBtn.setAttribute("aria-label", label);
     }
     const dot = $("#signalDot");
     if (dot) {
@@ -1423,6 +1583,11 @@ a{color:var(--gold)}
   addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
   $("#infoBtn").addEventListener("click", () => openModal("modal-info"));
   $("#chatBtn").addEventListener("click", openChat);
+  $("#audioBtn").addEventListener("click", playRemoteAudios);
+  addEventListener("pointerdown", () => {
+    unlockAudio();
+    if (voice.audioBlocked) playRemoteAudios();
+  }, { passive: true });
   $("#chargeBtn").addEventListener("click", openCharge);
   $("#donateBtn").addEventListener("click", openDonate);
   $("#createTopBtn").addEventListener("click", () => {

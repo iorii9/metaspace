@@ -15,10 +15,16 @@ speaking with `Æ`.
   mostly shows stars: the canvas is the night sky, and each participant is a
   glowing star (white = listener, gold = speaking). A compact icon dock holds
   the controls; all other text is inside sheets.
-- **Live presence and voice** — every visitor joins the room as a listener.
-  Turning speaking on acquires the microphone, joins the WebRTC mesh (up to 8
-  speakers) with a self-hosted coturn TURN fallback, and turns the star gold.
-  Up to 32 listeners can watch. Signaling is a small Node WebSocket relay.
+- **Live presence and voice** — every visitor joins the room as a listener and
+  hears the speakers without a microphone: a listener builds a receive-only
+  WebRTC connection to every speaker, while a speaker offers audio to everyone
+  present (up to 32 listeners, 8 speakers) with a self-hosted coturn TURN
+  fallback. Speaking is two taps: the first buys the TON lease, the second
+  starts the microphone, so the wallet app switch never happens while the mic
+  is live. Signaling is a small Node WebSocket relay.
+  iOS/WebView may block remote audio autoplay: a speaker icon appears in the
+  dock, and any tap (or that icon) starts playback. This was added after an
+  iPhone could see the room but not hear an Android speaker.
 - **Room ledger on TON** — one `MetaspaceLedger` contract holds prepaid `Æ` per
   room and wallet (mainnet
   `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`). **Charge in** starts from
@@ -174,7 +180,10 @@ Deploy logs: `contracts/deployments/mainnet.json` and
   need encryption with a key held by a gatekeeper.
 - **No timers in TVM.** A contract runs on incoming messages only. A speaking
   lease is an `expiresAt`; the client stops the microphone when it expires.
-- **Voice** — WebRTC P2P mesh (max 8 speakers) with TURN; an SFU is next.
+- **Voice** — WebRTC P2P mesh (max 8 speakers, 32 listeners) with TURN; a
+  listener is receive-only and can join/listen for free. An SFU is next. iOS
+  audio is unlocked on the first tap; a speaker icon appears if playback was
+  initially blocked.
 - **Fallback** — the static app is in TON Storage; the ledger, chat and
   donations do not need the website. Voice signaling and the TON Storage seed
   still need server infrastructure; use a second seed for whole-server
