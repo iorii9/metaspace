@@ -365,6 +365,10 @@ a{color:var(--gold)}
   let tc = null;
   let wallet = null; // { address, raw, jettonWallet, units }
   let txBusy = false;
+  // The action the user asked for before connecting a wallet (for example,
+  // a tap on the microphone). TON Connect only connects here; without this
+  // the payment prompt would never be sent after the wallet is chosen.
+  let pendingWalletCall = null;
 
   function walletUI() {
     const btn = $("#walletBtn");
@@ -373,13 +377,31 @@ a{color:var(--gold)}
     btn.title = wallet ? wallet.address : t("wallet");
   }
   async function refreshWalletBalance() {
-    if (!wallet) { refreshSheets(); return; }
+    if (!wallet) { refreshSheets(); return false; }
     try {
       const j = await getJson(TON.tonapi + "/accounts/" + wallet.raw + "/jettons/" + TON.jetton);
       wallet.units = BigInt(j.balance || "0");
       wallet.jettonWallet = (j.wallet_address && j.wallet_address.address) || null;
     } catch (_) { /* keep the previous balance */ }
     refreshSheets();
+    return !!wallet.jettonWallet;
+  }
+  async function ensureWalletData() {
+    if (!wallet) return false;
+    if (wallet.jettonWallet) return true;
+    for (let i = 0; i < 3 && !wallet.jettonWallet; i++) {
+      await refreshWalletBalance();
+      if (!wallet.jettonWallet) await sleep(1200);
+    }
+    return !!wallet.jettonWallet;
+  }
+  function announcePresenceIdentity() {
+    if (state.voice || state.voiceConnecting) return;
+    if (voice.ws && voice.ws.readyState === WebSocket.OPEN && !voice.speaking) {
+      voiceSend({ type: "state", muted: voice.muted, account: wallet ? wallet.raw : "", name: voiceDisplayName() });
+    } else if (!voice.ws) {
+      connectPresence();
+    }
   }
   function initTonConnect() {
     if (!window.TON_CONNECT_UI || !window.TonCore) return;
@@ -394,24 +416,33 @@ a{color:var(--gold)}
           refreshWalletBalance();
           loadOwnedDomains();
           refreshRoomState();
-          if (!state.voice) connectPresence();
+          if (!state.voice) announcePresenceIdentity();
           if (isOpen("modal-chat")) refreshChat();
+          const pending = pendingWalletCall;
+          pendingWalletCall = null;
+          if (pending) setTimeout(() => { Promise.resolve().then(pending).catch(() => {}); }, 250);
         } else {
           const wasVoice = state.voice;
           wallet = null;
           walletUI();
           state.credit = 0n; state.speakingUntil = 0;
           if (wasVoice) stopVoice({ silent: true, refund: false, reconnectPresence: true });
-          else if (!state.voice) connectPresence();
+          else if (!state.voice) announcePresenceIdentity();
           refreshSheets();
           updateUI();
         }
       });
     } catch (_) { tc = null; }
   }
-  function requireWallet() {
+  function requireWallet(after) {
     if (!tc) { toast(t("walletUnavailable")); return false; }
-    if (!wallet) { toast(t("connectWallet")); tc.openModal(); return false; }
+    if (!wallet) {
+      pendingWalletCall = typeof after === "function" ? after : null;
+      toast(t("connectWallet"));
+      tc.openModal();
+      return false;
+    }
+    pendingWalletCall = null;
     return true;
   }
 
@@ -652,7 +683,8 @@ a{color:var(--gold)}
     ws: null, stream: null, peers: new Map(), audioEls: new Map(),
     iceServers: [], id: "", name: "", muted: false, speaking: false,
     roster: new Map(), socketSeq: 0, connecting: false, presenceTimer: 0, signal: "off",
-    audioBlocked: false, audioNoticeShown: false, audioContext: null, lastError: ""
+    audioBlocked: false, audioNoticeShown: false, audioContext: null, lastError: "",
+    heartbeatTimer: 0, pongTimer: 0, reconnectAttempts: 0
   };
   function ensurePeerId() {
     let id;
@@ -874,7 +906,20 @@ a{color:var(--gold)}
         account: p.account || ""
       });
     }
+    // A peer that disappeared from the roster loses its audio connection.
+    for (const id of Array.from(voice.peers.keys())) {
+      if (!voice.roster.has(id)) removeVoicePeer(id);
+    }
+    for (const id of Array.from(voice.audioEls.keys())) {
+      if (!voice.roster.has(id)) removeVoicePeer(id);
+    }
     updateUI();
+  }
+  // The newcomer initiates the audio offers (existing peers wait for it).
+  function connectVoiceMesh() {
+    for (const p of voice.roster.values()) {
+      if (voice.speaking || p.speaking) connectToVoicePeer(p.id, p.name);
+    }
   }
   function handleVoiceMessage(msg) {
     if (!msg || typeof msg !== "object") return;
@@ -882,17 +927,17 @@ a{color:var(--gold)}
       case "welcome":
         voice.id = msg.id; voice.name = msg.name; voice.iceServers = msg.iceServers || [];
         voice.connecting = false;
+        voice.reconnectAttempts = 0;
         state.signal = "on";
         state.voice = voice.speaking;
         state.voiceConnecting = false;
         applyRoster(msg.peers || []);
-        if (voice.speaking) {
-          // A speaker offers to everyone present, so listeners hear it too.
-          for (const p of msg.peers || []) connectToVoicePeer(p.id, p.name);
-        } else {
-          // A listener only needs a receive-only connection to each speaker.
-          for (const p of msg.peers || []) if (p.speaking) connectToVoicePeer(p.id, p.name);
-        }
+        connectVoiceMesh();
+        startPresenceHeartbeat();
+        break;
+      case "pong":
+        if (voice.pongTimer) { clearTimeout(voice.pongTimer); voice.pongTimer = 0; }
+        if (Array.isArray(msg.peers)) applyRoster(msg.peers);
         break;
       case "peer-joined": {
         if (!msg.id || msg.id === voice.id) break;
@@ -905,6 +950,7 @@ a{color:var(--gold)}
         const p = voice.roster.get(msg.id);
         if (p) {
           p.muted = !!msg.muted;
+          if (msg.name) p.name = msg.name;
           if (typeof msg.speaking === "boolean") {
             const was = p.speaking;
             p.speaking = msg.speaking;
@@ -943,6 +989,9 @@ a{color:var(--gold)}
   }
   function cancelVoiceSocket() {
     voice.socketSeq++;
+    voice.connecting = false;
+    clearTimeout(voice.presenceTimer);
+    stopPresenceHeartbeat();
     const ws = voice.ws; voice.ws = null;
     if (ws) {
       try {
@@ -1021,6 +1070,7 @@ a{color:var(--gold)}
           if (voice.ws !== ws) return;
           voice.ws = null;
           voice.connecting = false;
+          stopPresenceHeartbeat();
           state.signal = "off";
           updateUI();
           if (voice.speaking || state.voice) {
@@ -1035,16 +1085,75 @@ a{color:var(--gold)}
       next();
     });
   }
-  function schedulePresenceReconnect() {
+  function stopPresenceHeartbeat() {
+    clearInterval(voice.heartbeatTimer); voice.heartbeatTimer = 0;
+    clearTimeout(voice.pongTimer); voice.pongTimer = 0;
+  }
+  function schedulePresenceReconnect(delay) {
     clearTimeout(voice.presenceTimer);
+    const wait = delay != null ? delay : Math.min(15000, 1500 * Math.pow(2, Math.min(4, voice.reconnectAttempts)));
+    voice.reconnectAttempts = Math.min(6, voice.reconnectAttempts + 1);
     voice.presenceTimer = setTimeout(() => {
       if (!state.voice && !state.voiceConnecting) connectPresence();
-    }, 6000);
+    }, wait);
   }
   function connectPresence() {
     if (state.voice || state.voiceConnecting) return;
+    if (voice.connecting && !voice.ws) return;
     if (voice.ws && voice.ws.readyState === WebSocket.OPEN && !voice.speaking) return;
     connectVoiceSocket(false).catch(() => { state.signal = "off"; updateUI(); schedulePresenceReconnect(); });
+  }
+  function pingPresence() {
+    if (state.voice || state.voiceConnecting || voice.speaking || voice.connecting) return;
+    const ws = voice.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      clearTimeout(voice.presenceTimer);
+      voice.reconnectAttempts = 0;
+      connectPresence();
+      return;
+    }
+    if (voice.pongTimer) return;
+    voiceSend({ type: "ping" });
+    voice.pongTimer = setTimeout(() => {
+      voice.pongTimer = 0;
+      if (voice.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
+      // Half-open socket: a phone froze it in the background and it never
+      // sent close. Rebuild the presence connection instead of waiting for
+      // a TCP timeout, so the star appears on every device again.
+      cancelVoiceSocket();
+      voice.ws = null;
+      state.signal = "off";
+      updateUI();
+      clearTimeout(voice.presenceTimer);
+      voice.reconnectAttempts = 0;
+      connectPresence();
+    }, 3500);
+  }
+  function startPresenceHeartbeat() {
+    stopPresenceHeartbeat();
+    voice.heartbeatTimer = setInterval(() => {
+      if (voice.speaking) {
+        // A speaker keeps the signaling socket alive but must not tear down
+        // live audio because of a missed presence ping.
+        if (voice.ws && voice.ws.readyState === WebSocket.OPEN) voiceSend({ type: "ping" });
+        return;
+      }
+      pingPresence();
+    }, 12000);
+  }
+  function refreshPresence(force) {
+    if (state.voice || state.voiceConnecting || voice.speaking) return;
+    if (force) {
+      // Coming back from the background or the wallet: open a fresh
+      // connection so the roster is authoritative immediately.
+      if (voice.connecting && !voice.ws) return;
+      if (voice.ws || voice.connecting) cancelVoiceSocket();
+      clearTimeout(voice.presenceTimer);
+      voice.reconnectAttempts = 0;
+      connectPresence();
+      return;
+    }
+    pingPresence();
   }
 
   async function getMicStream() {
@@ -1071,9 +1180,13 @@ a{color:var(--gold)}
     try {
       if (state.credit < AE) {
         toast(t("voiceNeedCredit"));
-        openModal("modal-charge");
-        refreshSheets();
-        return false;
+        // Pressing the microphone is an explicit intent to speak: ask the
+        // wallet for the minimum room charge right away, so the wallet shows
+        // a payment prompt instead of silently doing nothing after connect.
+        const charged = await chargeAe(10n * AE);
+        if (!charged) { openModal("modal-charge"); refreshSheets(); return false; }
+        await refreshRoomState();
+        if (state.credit < AE) { openModal("modal-charge"); refreshSheets(); return false; }
       }
       toast(t("confirmTx"));
       await sendLedgerOp(OP.speak, null, "0.05");
@@ -1130,6 +1243,7 @@ a{color:var(--gold)}
     if (state.voice || state.voiceConnecting) return;
     if (txBusy) { toast(t("voiceBusy")); return; }
     unlockAudio();
+    if (!requireWallet(startVoice)) return;
     await refreshRoomState();
     if (state.speakingUntil > nowSec()) {
       await joinVoice();
@@ -1325,22 +1439,32 @@ a{color:var(--gold)}
     if (input && !input.value) input.value = "10";
     setTimeout(() => input && input.focus(), 60);
   }
+  async function chargeAe(units) {
+    // Requires a connected wallet and an active txBusy guard owned by the caller.
+    // Returns false when the wallet balance is known to be insufficient;
+    // throws when the wallet rejects or the transfer fails.
+    if (!wallet) return false;
+    if (!(await ensureWalletData())) { toast(t("lowAe")); return false; }
+    await refreshWalletBalance();
+    if (!wallet.jettonWallet || (wallet.units != null && wallet.units < units)) { toast(t("lowAe")); return false; }
+    const before = state.credit;
+    toast(t("confirmTx"));
+    const payload = ledgerMessageCell(OP.charge, state.room);
+    const body = jettonTransferWithPayload(units, TON.ledger, wallet.address, "0.05", payload);
+    await sendJettonTx(body, "0.2");
+    const ok = await waitFor(async () => (await queryCredit()) >= before + units, 45000, 2500);
+    await refreshRoomState();
+    await refreshWalletBalance();
+    return ok;
+  }
   async function chargeIn() {
     if (txBusy) { toast(t("txBusy")); return; }
-    if (!requireWallet()) return;
+    if (!requireWallet(chargeIn)) return;
     const amount = parseAe($("#chargeAmount").value);
     if (!amount || amount < 10n * AE) { toast(t("minCharge")); return; }
-    if (!wallet.jettonWallet || (wallet.units != null && wallet.units < amount)) { toast(t("lowAe")); return; }
     txBusy = true;
     try {
-      const before = state.credit;
-      toast(t("confirmTx"));
-      const payload = ledgerMessageCell(OP.charge, state.room);
-      const body = jettonTransferWithPayload(amount, TON.ledger, wallet.address, "0.05", payload);
-      await sendJettonTx(body, "0.2");
-      const ok = await waitFor(async () => (await queryCredit()) >= before + amount, 45000, 2500);
-      await refreshRoomState();
-      await refreshWalletBalance();
+      const ok = await chargeAe(amount);
       closeModals();
       toast(ok ? t("chargeSuccess", { bal: fmtAe(amount) }) : t("txFail"));
     } catch (_) { toast(t("txFail")); }
@@ -1373,6 +1497,7 @@ a{color:var(--gold)}
     if (!requireWallet()) return;
     const amount = parseAe($("#donateAmount").value);
     if (!amount || amount <= 0n) { toast(t("txFail")); return; }
+    await ensureWalletData();
     if (!wallet.jettonWallet || (wallet.units != null && wallet.units < amount)) { toast(t("lowAe")); return; }
     txBusy = true;
     try {
@@ -1520,6 +1645,7 @@ a{color:var(--gold)}
     if (!chosenDomain) { toast(t("chooseDomain")); return; }
     if (chosenDomain === "metaspace.ton") { toast(t("rootDomain")); return; }
     if (!requireWallet()) return;
+    await ensureWalletData();
     if (!wallet.jettonWallet || (wallet.units != null && wallet.units < 300n * AE)) { toast(t("lowAeCreate")); return; }
     txBusy = true;
     try {
@@ -1639,13 +1765,21 @@ a{color:var(--gold)}
   updateUI();
   refreshRoomState();
   connectPresence();
+  // A phone freezes WebSockets in the background and often returns from the
+  // wallet with a half-open socket. On every return to the page, verify the
+  // presence socket and pull the current roster, so both devices see each
+  // other's stars immediately.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshPresence(true); });
+  addEventListener("pageshow", () => refreshPresence(true));
+  addEventListener("focus", () => refreshPresence());
+  addEventListener("online", () => refreshPresence(true));
   setInterval(() => {
     if (wallet) refreshRoomState();
     if (state.voice && state.speakingUntil && state.speakingUntil <= nowSec()) {
       stopVoice({ expired: true, refund: false });
     }
   }, 8000);
-  window.__MS = { state, voice, TON, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, queryCredit, querySpeakingUntil, sendChat };
+  window.__MS = { state, voice, TON, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, queryCredit, querySpeakingUntil, sendChat, refreshPresence };
 })();
 </script>
 </body>

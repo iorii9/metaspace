@@ -142,7 +142,7 @@ wss.on("connection", (ws, _req, url) => {
     room.delete(id);
   }
 
-  const client = { id, name, ws, joinedAt: Date.now(), muted: false, speaking, account };
+  const client = { id, name, ws, joinedAt: Date.now(), muted: false, speaking, account, alive: true };
   room.set(id, client);
   const peers = Array.from(room.values()).filter((p) => p.id !== id).map(publicPeer);
 
@@ -156,10 +156,22 @@ wss.on("connection", (ws, _req, url) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch (_) { return; }
     if (!msg || typeof msg !== "object") return;
+    if (msg.type === "ping" || msg.type === "sync") {
+      // Presence liveness and roster resync. The client sends this on a
+      // timer and every time it returns to the foreground, so both devices
+      // see the current set of stars even after a mobile browser froze one
+      // of the sockets.
+      send(ws, {
+        type: "pong",
+        ts: Date.now(),
+        peers: Array.from(room.values()).filter((p) => p.id !== id).map(publicPeer)
+      });
+      return;
+    }
     if (msg.type === "offer" || msg.type === "answer" || msg.type === "ice") {
       const target = room.get(String(msg.to || ""));
       if (!target || target.id === id) return;
-      const out = Object.assign({}, msg, { from: id, name });
+      const out = Object.assign({}, msg, { from: id, name: client.name });
       send(target.ws, out);
       return;
     }
@@ -173,13 +185,17 @@ wss.on("connection", (ws, _req, url) => {
         }
       }
       if (typeof msg.account === "string") {
-        const nextAccount = cleanAccount(msg.account);
-        if (nextAccount) client.account = nextAccount;
+        client.account = cleanAccount(msg.account);
       }
-      const out = { type: "peer-state", id, name, muted: client.muted, speaking: client.speaking, account: client.account };
+      if (typeof msg.name === "string" && msg.name.trim()) {
+        client.name = cleanName(msg.name, id);
+      }
+      const out = { type: "peer-state", id, name: client.name, muted: client.muted, speaking: client.speaking, account: client.account };
       broadcast(room, out, id);
     }
   });
+
+  ws.on("pong", () => { client.alive = true; });
 
   ws.on("close", () => {
     if (room.get(id) !== client) return;
@@ -190,6 +206,22 @@ wss.on("connection", (ws, _req, url) => {
   });
   ws.on("error", () => {});
 });
+
+// Drop sockets that stopped answering pings (a phone browser frozen in the
+// background never sends a close frame, so the room would keep a ghost peer).
+const livenessTimer = setInterval(() => {
+  for (const room of rooms.values()) {
+    for (const client of room.values()) {
+      if (!client.alive) {
+        try { client.ws.terminate(); } catch (_) {}
+        continue;
+      }
+      client.alive = false;
+      try { client.ws.ping(); } catch (_) {}
+    }
+  }
+}, 30000);
+if (livenessTimer.unref) livenessTimer.unref();
 
 server.listen(PORT, "127.0.0.1", () => {
   log("voice signaling listening on 127.0.0.1:" + PORT, "turn=" + (TURN_SECRET ? PUBLIC_IP + ":3478" : "off"));

@@ -36,6 +36,14 @@ The landing page was updated in place with the new emblem (`assets/emblem/full.w
   not send the flag are treated as speakers. Up to 32 listeners and 8 speakers
   per room. The server relays `peer-joined` / `peer-state` / `peer-left`, so
   the UI can draw white listener stars and gold speaker stars.
+  Liveness: the client sends `{type:"ping"}` every 12 s and receives
+  `{type:"pong", peers:[...]}`; the pong carries the authoritative roster, so a
+  missed `peer-joined` is repaired on the next heartbeat. The server pings the
+  socket every 30 s and terminates connections that stopped answering. On
+  `visibilitychange`/`pageshow`/`online` the client reopens the presence socket
+  (`refreshPresence(true)`) so a phone returning from the background or the
+  wallet immediately sees every star. Wallet connect/disconnect only announces
+  the new name/account over the live socket instead of reconnecting it.
 - **Media**: WebRTC P2P mesh (max 8 speakers) with a TURN fallback. A listener
   opens receive-only peers to speakers; a speaker offers audio to every peer
   present, so listeners hear. Switching between listener and speaker clears and
@@ -61,6 +69,12 @@ The landing page was updated in place with the new emblem (`assets/emblem/full.w
   unused whole minutes. The client stops the microphone when the lease expires.
   The contract records the paid lease; it cannot verify that audio was actually
   sent. An SFU/server-side verification remains a later step.
+  **Microphone flow**: the microphone click is remembered across the wallet
+  connection (`requireWallet(callback)` → `pendingWalletCall`). After the wallet
+  connects the flow resumes: with credit it sends the `Speak` lease transaction
+  immediately; with less than 1 Æ it asks the wallet for the minimum 10 Æ
+  charge first, then sends `Speak` once the credit is visible. The second tap
+  starts the microphone once the lease is ready.
 
 Quick checks:
 
@@ -135,8 +149,8 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   The script rebuilds the scene dir, calls `POST /api/v1/create`, and writes
   the new BagID to `app/space.json` and `deployments/ton-storage.json`.
   The app displays the BagID in the "What is this" sheet.
-- **Current BagID** (19.12.2026, star room + ledger):
-  `bac9070e34be4ac038283da41028cd1f883865eb9724919296cc827ae29fb74b`.
+- **Current BagID** (19.12.2026, microphone payment prompt + presence heartbeat):
+  `4ac508d77f265cce117de7d9f61e468b038fd516f7eac2f5dc37631070d6d095`.
   Confirm with `app/space.json` and `deployments/ton-storage.json` after the
   last `publish-scene.sh` run. The bag is rebuilt by content hash, so every
   publish produces a new BagID and the owner has to update the `.ton`
@@ -161,7 +175,7 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   We do not have that wallet on the server, so the DNS fields are the owner
   step. **Both fields must use the current BagID**; the old 27f05465… bag is
   from the old lobby UI and does not contain the star room / ledger code. The
-  current bag is `bac9070e…` (see above).
+  current bag is `4ac508d7…` (see above).
 
   Diagnosed on 19.12.2026: `storage` record already held the new bag, but
   `site` record still held the old `dns_adnl_address` (ADNL address, old
