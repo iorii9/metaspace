@@ -712,7 +712,7 @@ a{color:var(--gold)}
     audioBlocked: false, audioNoticeShown: false, audioContext: null, lastError: "",
     heartbeatTimer: 0, pongTimer: 0, reconnectAttempts: 0,
     debug: /[?&]debug=1\b/.test(location.search) || location.hash === "#debug",
-    diagLines: [], reconcileTimer: 0, webAudioNodes: new Map(), recovery: new Map()
+    diagLines: [], diagQueue: [], reconcileTimer: 0, webAudioNodes: new Map(), recovery: new Map()
   };
   let voiceDebugEl = null;
   function voiceDiag(ev, extra) {
@@ -725,8 +725,10 @@ a{color:var(--gold)}
       pe: voice.peers.size,
       ab: voice.audioBlocked
     }, extra || {});
-    if (voice.speaking || voice.peers.size) {
+    if (voice.ws && voice.ws.readyState === WebSocket.OPEN) {
       try { voiceSend({ type: "diag", data: info }); } catch (_) {}
+    } else if (voice.diagQueue.length < 40) {
+      voice.diagQueue.push(info);
     }
     const line = JSON.stringify(info);
     voice.diagLines.push(line);
@@ -1237,6 +1239,10 @@ a{color:var(--gold)}
           voice.connecting = false;
           state.signal = "on";
           updateUI();
+          const queued = voice.diagQueue.splice(0);
+          for (const info of queued) {
+            try { ws.send(JSON.stringify({ type: "diag", data: info })); } catch (_) {}
+          }
           resolve(ws);
         };
         ws.onmessage = (ev) => {
@@ -1658,6 +1664,7 @@ a{color:var(--gold)}
     if (gyroAbs && !abs) return;
     if (abs) gyroAbs = true;
     gyroEvents++;
+    if (gyroEvents <= 3) voiceDiag("gyro-ev", { n: gyroEvents, abs: abs ? 1 : 0, a: Math.round(e.alpha || 0), b: Math.round(e.beta || 0), ga: Math.round(e.gamma || 0) });
     const a = e.alpha || 0, b = e.beta || 0, g = e.gamma || 0;
     if (!gyroBase) gyroBase = { a, b, g };
     let dA = a - gyroBase.a;
@@ -1674,6 +1681,7 @@ a{color:var(--gold)}
     gyroHandler = null;
   }
   function disableGyro() {
+    voiceDiag("gyro-off");
     stopGyroListeners();
     clearTimeout(gyroProbeTimer);
     gyroOn = false; gyroStarting = false; gyroPending = false; gyroAbs = false;
@@ -1682,6 +1690,7 @@ a{color:var(--gold)}
   }
   async function enableGyro(fromGesture) {
     if (gyroOn || gyroStarting) return;
+    voiceDiag("gyro-try", { g: fromGesture ? 1 : 0 });
     gyroStarting = true;
     try {
       const rp = typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission;
@@ -1699,14 +1708,17 @@ a{color:var(--gold)}
       addEventListener("deviceorientationabsolute", gyroHandler);
       gyroOn = true; gyroStarting = false; gyroPending = false;
       setGyroButton(true);
+      voiceDiag("gyro-on", { g: fromGesture ? 1 : 0 });
       clearTimeout(gyroProbeTimer);
       gyroProbeTimer = setTimeout(() => {
         if (!gyroOn || gyroEvents > 0) return;
-        // Automatic attempts stay silent: the button goes off, and the first
-        // touch (or the next time the page becomes visible) tries again.
+        // Automatic attempts stay silent and wait longer: Telegram's TON
+        // browser can show the page late (after the gateway fetch), and the
+        // sensors only start delivering once the tab is really visible.
+        voiceDiag("gyro-fail", { g: fromGesture ? 1 : 0, n: gyroEvents });
         if (fromGesture) toast(t("gyroUnavailable"));
         disableGyro();
-      }, 2500);
+      }, fromGesture ? 2500 : 8000);
     } catch (_) {
       gyroStarting = false;
       if (fromGesture) toast(t("gyroUnavailable"));
@@ -1743,9 +1755,13 @@ a{color:var(--gold)}
     addEventListener("pointerdown", firstGesture, { passive: true });
     addEventListener("touchend", firstGesture, { passive: true });
     addEventListener("click", firstGesture, { passive: true });
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && gyroWanted && !gyroOn && !gyroStarting) enableGyro(false);
-    });
+    const retry = () => {
+      if (document.hidden) return;
+      if (gyroWanted && !gyroOn && !gyroStarting) enableGyro(false);
+    };
+    document.addEventListener("visibilitychange", retry, { passive: true });
+    addEventListener("pageshow", retry, { passive: true });
+    addEventListener("focus", retry, { passive: true });
   }
   $("#gyroBtn").addEventListener("click", toggleGyro);
   addEventListener("pointermove", (e) => {
@@ -2151,6 +2167,23 @@ a{color:var(--gold)}
   renderPeople();
   updateUI();
   autoEnableGyro();
+  try {
+    const mq1 = (q) => (typeof matchMedia === "function" && matchMedia(q).matches ? 1 : 0);
+    voiceDiag("boot", {
+      ua: navigator.userAgent,
+      host: location.hostname,
+      sec: window.isSecureContext ? 1 : 0,
+      coarse: mq1("(pointer: coarse)"),
+      anyCoarse: mq1("(any-pointer: coarse)"),
+      touch: navigator.maxTouchPoints || 0,
+      doe: typeof DeviceOrientationEvent !== "undefined" ? 1 : 0,
+      rp: typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function" ? 1 : 0,
+      tg: (window.TelegramWebviewProxy || (window.Telegram && window.Telegram.WebView)) ? 1 : 0,
+      gw: gyroWanted ? 1 : 0,
+      vw: innerWidth, vh: innerHeight,
+      vvh: window.visualViewport ? Math.round(window.visualViewport.height) : 0
+    });
+  } catch (_) {}
   refreshRoomState();
   connectPresence();
   // A phone freezes WebSockets in the background and often returns from the
