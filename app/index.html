@@ -42,10 +42,10 @@ button{color:inherit}
 .signal.off{background:#ff8d6a;box-shadow:0 0 8px rgba(255,141,106,.45)}
 
 .people{position:fixed;inset:0;z-index:6;pointer-events:none;will-change:transform}
-.person{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 7px 2px rgba(255,255,255,.95),0 0 24px 6px rgba(180,200,255,.25);transform:translate(-50%,-50%);transition:left .45s ease,top .45s ease,background .3s,box-shadow .3s,width .3s,height .3s,outline-color .3s;animation:starPulse var(--dur,2.6s) ease-in-out var(--delay,0s) infinite;pointer-events:auto}
-.person.speaking{width:10px;height:10px;background:var(--gold);box-shadow:0 0 13px 3px rgba(255,201,77,.95),0 0 38px 11px rgba(255,180,50,.35)}
-.person.self{outline:1px solid rgba(255,255,255,.4);outline-offset:5px;z-index:2}
-.person.speaking.self{outline-color:rgba(255,201,77,.7)}
+.person{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(255,255,255,.95),0 0 32px 9px rgba(180,200,255,.28);transform:translate(-50%,-50%);transition:background .3s,box-shadow .3s,outline-color .3s;animation:starPulse var(--dur,2.6s) ease-in-out var(--delay,0s) infinite;pointer-events:auto;will-change:left,top,width,height}
+.person.speaking{background:var(--gold);box-shadow:0 0 18px 5px rgba(255,201,77,.95),0 0 46px 14px rgba(255,180,50,.38)}
+.person.self{width:20px;height:20px;outline:1px solid rgba(255,255,255,.4);outline-offset:6px;z-index:2}
+.person.speaking.self{outline-color:rgba(255,201,77,.75)}
 @keyframes starPulse{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(.86)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}}
 
 .dock{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;display:flex;gap:8px;padding:7px;border:1px solid var(--line);border-radius:999px;background:rgba(9,8,22,.62);backdrop-filter:blur(16px);box-shadow:0 12px 44px rgba(0,0,0,.45)}
@@ -58,6 +58,7 @@ button{color:inherit}
 .dock-btn:disabled{cursor:wait}
 .dock-btn svg{width:21px;height:21px;display:block}
 .dock-btn .glyph{font-size:20px;font-weight:700;line-height:1}
+.voice-left{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:rgba(9,8,22,.92);border:1px solid rgba(255,201,77,.45);color:var(--gold);font-size:9px;line-height:1.35;letter-spacing:.02em;white-space:nowrap}
 @keyframes dockPulse{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes audioPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,77,.35)}50%{box-shadow:0 0 0 7px rgba(255,201,77,0)}}
 
@@ -150,6 +151,7 @@ a{color:var(--gold)}
 <div class="dock" id="dock" role="toolbar" data-i18n-aria="toolbar">
   <button class="dock-btn" id="voiceBtn" type="button" data-i18n-title="voiceStart" data-i18n-aria="voiceStart">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></svg>
+    <span class="voice-left hidden" id="voiceLeft"></span>
   </button>
   <button class="dock-btn" id="chargeBtn" type="button" data-i18n-title="chargeTitle" data-i18n-aria="chargeTitle"><span class="glyph">Æ</span></button>
   <button class="dock-btn" id="donateBtn" type="button" data-i18n-title="donateTitle" data-i18n-aria="donateTitle">
@@ -265,14 +267,15 @@ a{color:var(--gold)}
       voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — speaking time is still reserved", voiceReconnecting: "Voice link lost — reconnecting…",
       voiceFuelEmpty: "Speaking time is over", voiceNeedCredit: "Charge the room to speak", voiceRefundConfirm: "Confirm the refund in your wallet", voiceRefundDone: "Unused speaking time returned",
       voiceUnavailable: "Voice is not supported in this browser", voiceBusy: "A wallet transaction is already in progress",
+      voiceMinutesPaid: "Paid speaking time: {min} min", speakingLeftShort: "speaking {time}",
       credit: "Room credit", chargeTitle: "Charge", chargeIn: "Charge in", chargeOut: "Charge out", chargeAmount: "Amount (Æ)",
-      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Speaking costs 1 Æ per minute; each chat message costs 1 Æ. Charge in from 10 Æ. Charge out returns the remaining credit minus a 5% fee.",
+      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Starting speaking converts the whole room credit into whole minutes (1 Æ = 1 min); stopping refunds unused whole minutes. Each chat message costs 1 Æ. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee.",
       withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No room credit yet",
       minCharge: "Minimum charge is 10 Æ", lowAe: "Not enough Æ in the wallet", connectWallet: "Connect a wallet to pay in Æ", walletUnavailable: "Wallet connection is unavailable",
       confirmTx: "Confirm the transaction in your wallet", txFail: "Transaction not confirmed", txBusy: "A wallet transaction is already in progress",
       chargeSuccess: "Charged {bal} Æ into the room", chargeOutSuccess: "Withdrawn {bal} Æ after the 5% fee",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Amount (Æ)", donateP: "Support Metaspace with any amount. The whole donation goes to the project treasury.", donateNote: "The transfer is on-chain and can be made from any wallet connected to the room.", donateSuccess: "Donated {bal} Æ", donateFail: "Donation not confirmed",
-      chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "1 Æ per message. Messages are public and stay on TON.", chatMeta: "Room credit: {bal} Æ · 1 Æ per message", chatNeedCredit: "Charge the room first — 1 Æ per message", chatNoWallet: "Connect a wallet to send a message", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent; the chain is still syncing", chatTooLong: "Message is too long",
+      chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "1 Æ per message. Messages are public and stay on TON.", chatMeta: "Chat as {addr} · room credit {bal} Æ · 1 Æ per message", chatNeedCredit: "Charge the room first — 1 Æ per message", chatNoWallet: "Reading is free · connect a wallet to write", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent; the chain is still syncing", chatTooLong: "Message is too long",
       createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit and chat are separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
       createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held",
       infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry and listening are free. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from prepaid room credit. Chat is 1 Æ per message. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. Chat, room credit and donations are on-chain and keep working. Voice needs the signaling relay; if it is unreachable, the rest of the room still works.", infoLedger: "Room ledger on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
@@ -292,14 +295,15 @@ a{color:var(--gold)}
       voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — оплаченное время осталось", voiceReconnecting: "Связь пропала — переподключаемся…",
       voiceFuelEmpty: "Оплаченное время говорения закончилось", voiceNeedCredit: "Заряди комнату, чтобы говорить", voiceRefundConfirm: "Подтверди возврат в кошельке", voiceRefundDone: "Неиспользованное время вернулось на баланс",
       voiceUnavailable: "Голос не поддерживается этим браузером", voiceBusy: "Платёжная транзакция уже выполняется",
+      voiceMinutesPaid: "Оплачено говорение: {min} мин", speakingLeftShort: "говорение {time}",
       credit: "Баланс комнаты", chargeTitle: "Зарядить", chargeIn: "Зарядить", chargeOut: "Разрядить", chargeAmount: "Сумма (Æ)",
-      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. Говорение — 1 Æ/мин, сообщение в чате — 1 Æ. Зарядить можно от 10 Æ. Разрядить — вернуть остаток за вычетом комиссии 5%.",
+      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. При включении говорения весь баланс комнаты переводится в целые минуты (1 Æ = 1 мин); при остановке неиспользованные целые минуты возвращаются. Сообщение в чате — 1 Æ. Зарядить можно от 10 Æ. Разрядить — вернуть остаток за вычетом комиссии 5%.",
       withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса комнаты пока нет",
       minCharge: "Минимальный заряд — 10 Æ", lowAe: "Недостаточно Æ на кошельке", connectWallet: "Подключи кошелёк, чтобы платить в Æ", walletUnavailable: "Подключение кошелька недоступно",
       confirmTx: "Подтверди транзакцию в кошельке", txFail: "Транзакция не подтверждена", txBusy: "Платёжная транзакция уже выполняется",
       chargeSuccess: "Комната заряжена на {bal} Æ", chargeOutSuccess: "Выведено {bal} Æ после комиссии 5%",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
-      chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "1 Æ за сообщение. Сообщения публичны и остаются в TON.", chatMeta: "Баланс комнаты: {bal} Æ · 1 Æ за сообщение", chatNeedCredit: "Сначала заряди комнату — 1 Æ за сообщение", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено; сеть ещё синхронизируется", chatTooLong: "Сообщение слишком длинное",
+      chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "1 Æ за сообщение. Сообщения публичны и остаются в TON.", chatMeta: "Пишешь как {addr} · баланс комнаты {bal} Æ · 1 Æ за сообщение", chatNeedCredit: "Сначала заряди комнату — 1 Æ за сообщение", chatNoWallet: "Чтение бесплатно · подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено; сеть ещё синхронизируется", chatTooLong: "Сообщение слишком длинное",
       createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты и чат — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
       createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ",
       infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход и прослушивание свободны. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с предоплаченного баланса комнаты. Чат — 1 Æ за сообщение. Зарядить можно от 10 Æ; Разрядить возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Чат, баланс комнаты и донаты ончейн и продолжают работать. Для голоса нужен сигнальный релей; если он недоступен, остальная комната работает.", infoLedger: "Ончейн-касса комнаты: {addr}", infoStorage: "Бэг TON Storage: {bag}",
@@ -673,8 +677,20 @@ a{color:var(--gold)}
       }
       const slot = slotFor(index);
       const h = hashNum(String(p.id));
-      el.style.setProperty("--x", slot.x.toFixed(2) + "%");
-      el.style.setProperty("--y", slot.y.toFixed(2) + "%");
+      if (p.self) {
+        el._dir = null;                      // stays in the centre of the view
+        el.style.left = "50%"; el.style.top = "50%";
+        el.style.opacity = "1";
+      } else {
+        // Place the listener/speaker on the sphere around the viewer.
+        const az = ((slot.x - 50) / 50) * 1.15;
+        const ev = ((50 - slot.y) / 50) * 0.9;
+        el._dir = {
+          x: Math.sin(az) * Math.cos(ev),
+          y: Math.sin(ev),
+          z: Math.cos(az) * Math.cos(ev)
+        };
+      }
       el.style.setProperty("--dur", (2.2 + (h % 9) / 10).toFixed(1) + "s");
       el.style.setProperty("--delay", (-(h % 17) / 10).toFixed(1) + "s");
       el.classList.toggle("speaking", !!p.speaking);
@@ -1409,7 +1425,7 @@ a{color:var(--gold)}
       }
     } catch (err) {
       const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
-      stopVoice({ silent: true, refund: false, reconnectPresence: true });
+      stopVoice({ silent: true, refund: true, reconnectPresence: true });
       toast(t(denied ? "voiceMicDenied" : "voiceError"));
     }
   }
@@ -1424,7 +1440,11 @@ a{color:var(--gold)}
       return;
     }
     const ok = await acquireSpeakingLease();
-    if (ok) toast(t("voiceLeaseReady"));
+    if (ok) {
+      const min = Math.max(1, Math.round((state.speakingUntil - nowSec()) / 60));
+      toast(t("voiceMinutesPaid", { min }));
+      await joinVoice();
+    }
   }
   function stopVoice(opts) {
     const options = opts || {};
@@ -1447,7 +1467,7 @@ a{color:var(--gold)}
     updateUI();
     if (wasOn && options.expired) toast(t("voiceFuelEmpty"));
     else if (wasOn && options.silent !== true) toast(t("voiceStopped"));
-    if (options.refund && wasOn && wallet && state.speakingUntil > nowSec()) refundSpeaking();
+    if (options.refund && wallet && state.speakingUntil > nowSec()) refundSpeaking();
     if (options.reconnectPresence !== false) setTimeout(connectPresence, 350);
   }
   async function refundSpeaking() {
@@ -1464,7 +1484,19 @@ a{color:var(--gold)}
     } catch (_) { /* User may cancel the wallet prompt; the lease stays usable. */ }
     finally { txBusy = false; }
   }
+  function fmtLeft(sec) {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + String(s).padStart(2, "0");
+  }
+  function updateVoiceTimer() {
+    const el = $("#voiceLeft");
+    if (!el) return;
+    const left = state.speakingUntil > nowSec() ? state.speakingUntil - nowSec() : 0;
+    el.classList.toggle("hidden", left <= 0);
+    if (left > 0) el.textContent = fmtLeft(left);
+  }
   function updateUI() {
+    updateVoiceTimer();
     const voiceBtn = $("#voiceBtn");
     if (voiceBtn) {
       const ready = !state.voice && state.speakingUntil > nowSec();
@@ -1497,77 +1529,173 @@ a{color:var(--gold)}
     renderPeople();
   }
 
-  /* ---- starfield / pointer / gyro ---- */
+  /* ---- starfield / people / gyro: inside a 360° star sphere ---- */
   const cv = $("#stars"), ctx = cv.getContext("2d");
-  let stars = [], W = 0, H = 0, dpr = 1, para = { x: 0, y: 0 };
+  let stars = [], W = 0, H = 0, dpr = 1;
+  let yaw = 0, pitch = 0, roll = 0;           // smoothed view angles (radians)
+  let targetYaw = 0, targetPitch = 0, targetRoll = 0;
+  const DEG = Math.PI / 180;
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = innerWidth; H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.min(480, Math.round(W * H / 3500));
-    stars = Array.from({ length: n }, () => ({
-      x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 0.7,
-      s: Math.random() < 0.055 ? 2 : 1, p: Math.random() * 6.28, c: Math.random()
-    }));
+    const n = Math.min(420, Math.round(W * H / 3000));
+    stars = Array.from({ length: n }, () => {
+      const z = Math.random() * 2 - 1, phi = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(1 - z * z);
+      return {
+        x: r * Math.cos(phi), y: r * Math.sin(phi), z,
+        r: 0.62 + Math.random() * 0.55,
+        s: Math.random() < 0.09 ? 2.6 : 1.55,
+        p: Math.random() * 6.28, c: Math.random()
+      };
+    });
+  }
+  // Rotate a unit vector: yaw around Y, then pitch around X, then roll around Z.
+  function rotateVec(x, y, z, cy, sy, cp, sp, cr, sr) {
+    const x1 = x * cy + z * sy;
+    const z1 = -x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    return { x: x1 * cr - y2 * sr, y: x1 * sr + y2 * cr, z: z2 };
+  }
+  function updatePeopleView(cy, sy, cp, sp, cr, sr) {
+    const cx = W / 2, cyv = H / 2;
+    for (const el of personEls.values()) {
+      const dir = el._dir;
+      if (!dir) continue;              // self stays in the centre
+      const p = rotateVec(dir.x, dir.y, dir.z, cy, sy, cp, sp, cr, sr);
+      if (p.z <= 0.08) { el.style.opacity = "0"; el.style.pointerEvents = "none"; continue; }
+      const angX = Math.atan2(p.x, p.z);
+      const angY = Math.atan2(p.y, Math.hypot(p.x, p.z));
+      const sx = cx + (angX / (Math.PI / 2)) * W * 0.42;
+      const sy2 = cyv - (angY / (Math.PI / 2)) * H * 0.36;
+      const depth = clamp(1.05 - Math.abs(angX) / 4.2, 0.62, 1.05);
+      const base = el.classList.contains("speaking") ? 21 : 15;
+      el.style.left = clamp(sx, 16, W - 16) + "px";
+      el.style.top = clamp(sy2, 54, H - 96) + "px";
+      el.style.width = el.style.height = Math.round(base * depth) + "px";
+      el.style.opacity = "1";
+      el.style.pointerEvents = "auto";
+    }
+  }
+  function smoothAngle(cur, target, k) {
+    let d = target - cur;
+    d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    return cur + d * k;
   }
   function draw(t) {
+    yaw = smoothAngle(yaw, targetYaw, 0.14);
+    pitch += (targetPitch - pitch) * 0.14;
+    roll += (targetRoll - roll) * 0.14;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const cr = Math.cos(roll), sr = Math.sin(roll);
     ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cyv = H / 2, focal = Math.min(W, H) * 0.85;
+    // A soft pulsing glow at the centre gives the room a depth core.
+    const pulse = 0.5 + 0.5 * Math.sin(t / 1300);
+    const rad = Math.min(W, H) * (0.10 + 0.035 * pulse);
+    const g = ctx.createRadialGradient(cx, cyv, 0, cx, cyv, rad);
+    g.addColorStop(0, "rgba(255,226,160," + (0.10 + 0.07 * pulse).toFixed(3) + ")");
+    g.addColorStop(0.45, "rgba(255,196,80," + (0.035 + 0.03 * pulse).toFixed(3) + ")");
+    g.addColorStop(1, "rgba(255,180,60,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - rad, cyv - rad, rad * 2, rad * 2);
     for (const st of stars) {
-      const x = (st.x + para.x * 14 * st.z + W) % W;
-      const y = (st.y + para.y * 14 * st.z + H) % H;
-      const tw = 0.5 + 0.45 * Math.sin(t / 1100 + st.p);
-      ctx.globalAlpha = Math.min(1, tw * st.z * 0.95);
+      const p = rotateVec(st.x * st.r, st.y * st.r, st.z * st.r, cy, sy, cp, sp, cr, sr);
+      if (p.z <= 0.10) continue;
+      const sx = cx + (p.x / p.z) * focal;
+      const sy2 = cyv - (p.y / p.z) * focal;
+      if (sx < -30 || sx > W + 30 || sy2 < -30 || sy2 > H + 30) continue;
+      const tw = 0.55 + 0.45 * Math.sin(t / 1000 + st.p);
+      ctx.globalAlpha = Math.min(1, tw * (0.35 + 0.65 * p.z) + 0.08);
       ctx.fillStyle = st.c < 0.2 ? "#b9c8ff" : st.c < 0.32 ? "#ffe9b8" : "#ffffff";
-      ctx.fillRect(x, y, st.s, st.s);
+      const rr = Math.min(4.5, Math.max(0.7, st.s * (0.75 / Math.max(0.28, p.z))));
+      ctx.beginPath();
+      ctx.arc(sx, sy2, rr, 0, 6.2832);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
+    updatePeopleView(cy, sy, cp, sp, cr, sr);
     if (!document.hidden) requestAnimationFrame(draw);
   }
   resize();
   addEventListener("resize", resize);
   requestAnimationFrame(draw);
 
-  let tilt = { x: 0, y: 0 };
-  function applyTilt() {
-    para.x = tilt.x; para.y = tilt.y;
-    peopleEl.style.transform = "translate(" + (-tilt.x * 7).toFixed(1) + "px," + (-tilt.y * 7).toFixed(1) + "px)";
-  }
-  let gyroOn = false;
+  let gyroOn = false, gyroBase = null, gyroHandler = null, gyroEvents = 0;
   function onOrient(e) {
-    if (e.gamma == null && e.beta == null) return;
-    tilt.x = clamp((e.gamma || 0) / 35, -1, 1);
-    tilt.y = clamp(((e.beta || 45) - 45) / 35, -1, 1);
-    applyTilt();
+    if (!e || (e.alpha == null && e.beta == null && e.gamma == null)) return;
+    gyroEvents++;
+    const a = e.alpha || 0, b = e.beta || 0, g = e.gamma || 0;
+    if (!gyroBase) gyroBase = { a, b, g };
+    let dA = a - gyroBase.a;
+    if (dA > 180) dA -= 360; else if (dA < -180) dA += 360;
+    targetYaw = clamp(dA * DEG, -Math.PI, Math.PI);
+    targetPitch = clamp((b - gyroBase.b) * DEG, -Math.PI / 2, Math.PI / 2);
+    targetRoll = clamp((g - gyroBase.g) * DEG, -Math.PI / 2, Math.PI / 2);
+  }
+  function stopGyroListeners() {
+    if (gyroHandler) {
+      removeEventListener("deviceorientation", gyroHandler);
+      removeEventListener("deviceorientationabsolute", gyroHandler);
+    }
+    gyroHandler = null;
   }
   async function toggleGyro() {
     const btn = $("#gyroBtn");
     if (gyroOn) {
-      removeEventListener("deviceorientation", onOrient);
+      stopGyroListeners();
       gyroOn = false;
       btn.classList.remove("on");
       btn.setAttribute("aria-pressed", "false");
       btn.title = t("gyro"); btn.setAttribute("aria-label", t("gyro"));
+      targetYaw = 0; targetPitch = 0; targetRoll = 0;
       return;
     }
     try {
       if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        const p = await DeviceOrientationEvent.requestPermission();
-        if (p !== "granted") { toast(t("gyroDenied")); return; }
+        // iOS returns "granted"/"denied"; Chromium may return "prompt" even
+        // inside a click, so only an explicit denial stops us — the timed
+        // probe below reports if no orientation events ever arrive.
+        try {
+          const p = await DeviceOrientationEvent.requestPermission();
+          if (p === "denied") { toast(t("gyroDenied")); return; }
+        } catch (_) { /* listen anyway; the probe reports failure */ }
       }
-      addEventListener("deviceorientation", onOrient);
+      if (typeof DeviceOrientationEvent === "undefined") { toast(t("gyroUnavailable")); return; }
+      gyroBase = null; gyroEvents = 0;
+      gyroHandler = onOrient;
+      const absolute = "ondeviceorientationabsolute" in window;
+      addEventListener(absolute ? "deviceorientationabsolute" : "deviceorientation", gyroHandler);
       gyroOn = true;
       btn.classList.add("on");
       btn.setAttribute("aria-pressed", "true");
       btn.title = t("gyroOn"); btn.setAttribute("aria-label", t("gyroOn"));
+      // Some Android WebViews only fire the relative event; fall back, then
+      // report if the device exposes no orientation data at all.
+      setTimeout(() => {
+        if (!gyroOn || gyroEvents > 0) return;
+        if (absolute) {
+          removeEventListener("deviceorientationabsolute", gyroHandler);
+          addEventListener("deviceorientation", gyroHandler);
+          setTimeout(() => {
+            if (gyroOn && gyroEvents === 0) toast(t("gyroUnavailable"));
+          }, 1500);
+        } else {
+          toast(t("gyroUnavailable"));
+        }
+      }, 1800);
     } catch (_) { toast(t("gyroUnavailable")); }
   }
   $("#gyroBtn").addEventListener("click", toggleGyro);
   addEventListener("pointermove", (e) => {
     if (gyroOn) return;
-    tilt.x = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1);
-    tilt.y = clamp((e.clientY / innerHeight) * 2 - 1, -1, 1);
-    applyTilt();
+    targetYaw = ((e.clientX / innerWidth) - 0.5) * 1.1;
+    targetPitch = ((e.clientY / innerHeight) - 0.5) * 0.7;
+    targetRoll = 0;
   }, { passive: true });
 
   /* ---- charge / donate ---- */
@@ -1592,7 +1720,11 @@ a{color:var(--gold)}
     const walletBal = wallet && wallet.units != null ? fmtAe(wallet.units) : "—";
     const credit = fmtAe(state.credit);
     const cb = $("#chargeBalance");
-    if (cb) cb.textContent = t("chargeBalance", { credit, wallet: walletBal });
+    if (cb) {
+      let text = t("chargeBalance", { credit, wallet: walletBal });
+      if (state.speakingUntil > nowSec()) text += " · " + t("speakingLeftShort", { time: fmtLeft(state.speakingUntil - nowSec()) });
+      cb.textContent = text;
+    }
     const wi = $("#withdrawInfo");
     if (wi) {
       if (state.credit > 0n) {
@@ -1601,7 +1733,7 @@ a{color:var(--gold)}
       } else wi.textContent = t("noCredit");
     }
     const cm = $("#chatMeta");
-    if (cm) cm.textContent = wallet ? t("chatMeta", { bal: credit }) : t("chatNoWallet");
+    if (cm) cm.textContent = wallet ? t("chatMeta", { bal: credit, addr: shortAddr(wallet.address) }) : t("chatNoWallet");
     const cr = $("#chatRoom");
     if (cr) cr.textContent = state.room;
     const il = $("#infoLedger");
@@ -1706,6 +1838,7 @@ a{color:var(--gold)}
     try {
       const j = await getJson(TON.tonapi + "/blockchain/accounts/" + TON.ledgerRaw + "/transactions?limit=100");
       const out = [];
+      const seen = new Set();
       for (const tx of j.transactions || []) {
         if (!tx.success || tx.aborted) continue;
         const m = tx.in_msg || {};
@@ -1714,7 +1847,12 @@ a{color:var(--gold)}
         if (!decoded || decoded.room !== state.room) continue;
         const source = (m.source && m.source.address) || "";
         if (!source) continue;
-        out.push({ source, text: decoded.text, utime: tx.utime || 0, lt: tx.lt || "0" });
+        // The indexer may return one transaction twice while the chain is
+        // catching up; the transaction hash is the stable message identity.
+        const id = tx.hash || ((tx.lt || "0") + ":" + (tx.utime || 0) + ":" + source);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push({ id, source, text: decoded.text, utime: tx.utime || 0, lt: tx.lt || "0" });
       }
       out.sort((a, b) => (Number(a.lt) - Number(b.lt)) || (a.utime - b.utime));
       state.chatMessages = out.slice(-60);
@@ -1736,13 +1874,11 @@ a{color:var(--gold)}
       for (const m of state.chatMessages) {
         const row = document.createElement("div");
         row.className = "msg" + (wallet && m.source === wallet.raw ? " mine" : "");
-        const who = document.createElement("b");
-        who.textContent = shortAddr(m.source);
         const text = document.createElement("span");
         text.textContent = m.text;
         const time = document.createElement("small");
         time.textContent = new Date((m.utime || 0) * 1000).toLocaleTimeString(lang === "ru" ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" });
-        row.append(who, text, time);
+        row.append(text, time);
         list.appendChild(row);
       }
     }
@@ -1759,22 +1895,29 @@ a{color:var(--gold)}
     clearInterval(chatTimer);
     chatTimer = setInterval(() => { if (isOpen("modal-chat")) refreshChat(); }, 7000);
   }
+  let chatSending = false;
   async function sendChat() {
+    // The guard must be taken before the first await: a double tap on the
+    // send button used to pass both checks and post the message twice.
+    if (chatSending) return;
     if (txBusy) { toast(t("txBusy")); return; }
     if (!requireWallet()) return;
     const input = $("#chatInput");
     const text = input.value.trim();
     if (!text) return;
     if (new TextEncoder().encode(text).length > 400) { toast(t("chatTooLong")); return; }
-    await refreshRoomState();
-    if (state.credit < AE) {
-      toast(t("chatNeedCredit"));
-      openModal("modal-charge");
-      refreshSheets();
-      return;
-    }
+    chatSending = true;
     txBusy = true;
+    const sendBtn = $("#chatSend");
+    if (sendBtn) sendBtn.disabled = true;
     try {
+      await refreshRoomState();
+      if (state.credit < AE) {
+        toast(t("chatNeedCredit"));
+        openModal("modal-charge");
+        refreshSheets();
+        return;
+      }
       const before = state.credit;
       toast(t("chatSending"));
       await sendLedgerOp(OP.chat, text, "0.05");
@@ -1784,7 +1927,11 @@ a{color:var(--gold)}
       await refreshChat();
       toast(ok ? t("chatSent") : t("chatPending"));
     } catch (_) { toast(t("txFail")); }
-    finally { txBusy = false; }
+    finally {
+      txBusy = false;
+      chatSending = false;
+      if (sendBtn) sendBtn.disabled = false;
+    }
   }
 
   /* ---- create a space ---- */
@@ -1973,7 +2120,8 @@ a{color:var(--gold)}
       stopVoice({ expired: true, refund: false });
     }
   }, 8000);
-  window.__MS = { state, voice, TON, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, queryCredit, querySpeakingUntil, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile };
+  setInterval(updateVoiceTimer, 1000);
+  window.__MS = { state, voice, TON, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, querySpeakingUntil, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, view: () => ({ yaw, pitch, roll }) };
 })();
 </script>
 </body>
