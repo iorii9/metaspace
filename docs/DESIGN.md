@@ -66,10 +66,13 @@ quests.
 
 ## 4. Economy (working numbers)
 
-- **Voice:** `1 Æ / min per participant`. Cost of streaming is ~0.0013–0.002
-  Æ/s per participant (snapshot 17.12.2026: `Æ ≈ 0.00142 GRAM`).
-- **Distribution of spent `Æ`:** proposed 88% to the treasury, 12% burned
-  (not final).
+- **Voice:** `1 Æ / min per participant`, prepaid from the room credit. Cost of
+  streaming is ~0.0013–0.002 Æ/s per participant (snapshot 17.12.2026:
+  `Æ ≈ 0.00142 GRAM`).
+- **Room ledger (19.12.2026):** prepaid room credit per wallet; minimum charge
+  in 10 Æ, withdrawal commission 5%, chat `1 Æ` per message, speaking lease
+  `1 Æ/min` (unused whole minutes refunded on stop), donate any amount to the
+  treasury. The earlier 88%/12% split is no longer the active prototype rule.
 - **Create a space:** `300 Æ` = **10 Æ burned** + **290 Æ held** for the
   creator's wallet while they own the domain. On losing the domain or closing
   the room the 290 Æ return to the creator (via a keeper). Voice is a separate
@@ -94,51 +97,50 @@ quests.
 
 ## 6. Prototype scope (what this repo is)
 
-Implemented in `app/index.html`:
+Implemented in `app/index.html` (19.12.2026 redesign):
 
-- starfield + orb scene with pointer/gyroscope tilt;
-- root room `metaspace.ton`: hearth, fuel (1 Æ/min), charge 30 Æ, burn 10 Æ,
-  sparks, **live voice** (WebRTC mesh up to 8 peers, coturn TURN fallback,
-  mute/unmute, participant list; fuel is still client-side);
-- **TON Connect** (vendored TonConnect UI, `tonconnect-manifest.json`),
-  wallet address and **real `Æ` balance** from `tonapi.io`;
-- **real `Æ` deductions**: Charge = TEP-74 transfer of 30 Æ to the treasury
-  (the project ops wallet); Burn = TEP-74 `burn#595f07bc` of 10 Æ. Payloads are
-  built with a vendored `@ton/core` bundle; verified byte-for-byte against the
-  Node library, and the burn opcode was exercised on mainnet (10 Æ burned);
-- gallery: gifts/NFTs change accent and centerpiece;
-- create-space sheet: domains owned by the connected wallet are listed via
-  `tonapi.io` DNS (`/accounts/{wallet}/dns/expiring`); `Create space · 300 Æ`
-  checks the TON DNS owner, sends a TEP-74 transfer of 300 Æ to the
-  `SpaceFactory` with `CreateSpace{domain}` inline, and waits for the deployed
-  `SpaceVault` (address computed client-side from the same code + init data);
-- links and about sheets; EN/RU toggle;
-- **TON Storage scene**: `scripts/publish-scene.sh` builds the scene directory
-  and creates a bag through the local `tonutils-storage` node; the BagID is
-  written to `app/space.json` and shown in the About sheet. The same scene is
-  served from the Webdock cache; the `.ton` `storage` record is the remaining
-  owner-signed step;
-- **voice**: `voice/server.js` relays SDP/ICE over a WebSocket and issues
-  time-limited coturn credentials. The client uses `RTCPeerConnection` mesh
-  with one audio track per peer; signaling is same-origin at `/voice`.
+- **the room is the screen**: a full-screen canvas starfield; the app opens
+  directly into `metaspace.ton` (or `?room=` / a `.ton` host). No hero copy,
+  lobby cards, gallery or fuel panel. A compact top bar and an icon dock are the
+  only chrome.
+- **people are stars**: listeners are white glowing stars, speakers are golden
+  stars; self is at the centre with a ring. Presence comes from the signaling
+  roster (listeners and speakers, up to 32 / 8).
+- **room ledger**: `MetaspaceLedger` in mainnet
+  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`; Charge in / Charge out
+  (5% fee), speaking lease, 1 Æ chat messages and Donate any amount. The client
+  reads `balanceOf` / `speakingUntil` getters through `tonapi.io`.
+- **voice**: every visitor connects to `/voice` as a listener; starting
+  speaking acquires the microphone, pays the lease on-chain, reconnects as a
+  speaker and opens WebRTC peer connections only to other speakers (mesh, max
+  8) with coturn TURN.
+- **chat**: `Chat{room,text}` transactions to the ledger; successful
+  transactions are read back from the public TON history. There is no server
+  chat database and no private message state.
+- **TON Connect**: vendored UI and `@ton/core`; primary manifest on the site,
+  raw-GitHub fallback for TON Site or mirror origins.
+- **TON Storage fallback**: scene includes vendor + manifests and works without
+  `space.json`; `tonsite://metaspace.ton` can open it when the HTTP site is
+  down. Chat/credit/donate still work; voice needs the relay.
+- **create space** is unchanged: owned `.ton` domains via DNS, 300 Æ transfer to
+  `SpaceFactory`, 10 Æ burned, 290 Æ held, vault deployed.
+- EN/RU toggle; all strings in one `STR` dictionary.
 
-Not implemented: SFU, server-side voice billing, real NFT metadata, the
-`.ton` storage record (needs the `advisioner.ton` wallet), close/refund buttons
-in the UI (the contract path is tested), and an on-chain domain-ownership check
-(currently the client verifies the TON DNS owner via `tonapi.io`; a
-keeper/attestation is the next hardening step).
+Not implemented: SFU, server-side verification that a speaking lease is actually
+used, real NFT metadata, the `.ton` `Site`/`Storage` records (owner wallet),
+close/refund UI (contract path tested), and an on-chain domain-ownership check
+(client checks TON DNS via `tonapi.io`).
 
 ## 7. Roadmap
 
 1. ~~TON Connect + real `Æ` balance.~~ Done.
-2. ~~`SpaceVault` contract + sandbox tests + mainnet deploy.~~ Done
-   (`contracts/`, deployed 19.12.2026; testnet was not used because the
-   official testnet faucet is Telegram-only, and creation needs the real Æ
-   jetton; the same contract is deployed on mainnet and QA'd with a
-   create → close → refund cycle).
-3. Scene in TON Storage — **done**; `.ton` `storage` record — owner step.
+2. ~~`SpaceVault` contract + sandbox tests + mainnet deploy.~~ Done.
+3. Scene in TON Storage — **done**; `.ton` `Site`/`Storage` records — owner
+   step.
 4. WebRTC voice transport — **done** (mesh + TURN); SFU — next.
-5. Invites, nested quest bubbles, AR anchors via QR markers.
+5. ~~Room ledger: charge in/out, speaking lease, chat, donate.~~ Done
+   (19.12.2026).
+6. Second TON Storage seed/relay, invites, nested quest bubbles, AR anchors.
 
 ## 8. Contracts (implemented, 19.12.2026)
 
@@ -195,3 +197,26 @@ npx tsx scripts/deploy.ts   # deploys SpaceFactory (uses ~/.config/metaspace/ops
 ```
 
 Deploy artifacts: `contracts/deployments/mainnet.json`.
+
+
+## 9. Room ledger (added 19.12.2026)
+
+Source: [contracts/contracts/ledger.tact](../contracts/contracts/ledger.tact).
+Mainnet: `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
+
+- Credits are keyed by `hash(sha256(room) · wallet)`; `balanceOf(key)` and
+  `speakingUntil(key)` are hash-parameter getters so the browser needs only a
+  number argument.
+- `Charge` is a TEP-74 transfer notification with an inline payload; minimum
+  10 Æ. `Withdraw` sends 95% to the user and 5% to the owner (ops wallet) and
+  removes the credit.
+- `Speak` converts all credit at 1 Æ/min into an `expiresAt`; `StopSpeaking`
+  returns unused whole minutes. This is a prepaid lease, not a per-second
+  streaming check — TVM has no timers and the contract cannot inspect media.
+- `Chat` deducts 1 Æ and leaves the message in the incoming transaction. The
+  contract deliberately stores no chat state; messages are public, and the
+  client reads them from the TON transaction index. A future version could add
+  a ring buffer if the index is not reliable enough.
+- One global ledger is intentional for the fallback mode: when the website is
+  down and the scene is opened from TON Storage, all rooms already have a
+  cashier and chat. It does not verify `.ton` ownership; the UI does.

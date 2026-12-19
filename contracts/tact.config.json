@@ -11,6 +11,12 @@
       "path": "./contracts/mock_jetton.tact",
       "output": "./build",
       "options": { "debug": true }
+    },
+    {
+      "name": "ledger",
+      "path": "./contracts/ledger.tact",
+      "output": "./build",
+      "options": { "debug": true }
     }
   ]
 }

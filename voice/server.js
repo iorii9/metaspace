@@ -28,7 +28,8 @@ const PORT = Number(env.VOICE_PORT || 8795);
 const PUBLIC_IP = env.PUBLIC_IP || "193.182.134.44";
 const TURN_SECRET = env.TURN_SECRET || "";
 const TURN_TTL = 86400;
-const MAX_PEERS = 8;
+const MAX_PEERS = 32;
+const MAX_SPEAKERS = 8;
 const ICE_SERVERS = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" }
@@ -73,13 +74,27 @@ function cleanName(raw, id) {
   const value = String(raw || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 32);
   return value || "Guest-" + id.slice(0, 4);
 }
+function cleanAccount(raw) {
+  const value = String(raw || "").trim();
+  return /^0:[0-9a-fA-F]{64}$/.test(value) ? value : "";
+}
+function publicPeer(p) {
+  return { id: p.id, name: p.name, muted: p.muted, speaking: p.speaking, account: p.account };
+}
+function speakerCount(room) {
+  let n = 0;
+  for (const client of room.values()) if (client.speaking) n++;
+  return n;
+}
 
 const server = http.createServer((req, res) => {
   if (req.url === "/health" || req.url === "/voice/health") {
     let peers = 0;
     for (const room of rooms.values()) peers += room.size;
     res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size, peers, uptime_sec: Math.round((Date.now() - startedAt) / 1000) }));
+    let speakers = 0;
+    for (const room of rooms.values()) speakers += speakerCount(room);
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size, peers, speakers, uptime_sec: Math.round((Date.now() - startedAt) / 1000) }));
     return;
   }
   res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
@@ -100,12 +115,21 @@ wss.on("connection", (ws, _req, url) => {
   let id = String(url.searchParams.get("id") || "").trim();
   if (!/^[a-zA-Z0-9-]{8,64}$/.test(id)) id = crypto.randomUUID();
   const name = cleanName(url.searchParams.get("name"), id);
+  const account = cleanAccount(url.searchParams.get("account"));
+  // Old clients did not send "speaking"; they only connected when speaking.
+  const speakingParam = url.searchParams.get("speaking");
+  const speaking = speakingParam === null ? true : speakingParam !== "0";
 
   let room = rooms.get(roomName);
   if (!room) { room = new Map(); rooms.set(roomName, room); }
   if (room.size >= MAX_PEERS) {
     send(ws, { type: "error", code: "room_full", message: "Room is full" });
     try { ws.close(1013, "room full"); } catch (_) {}
+    return;
+  }
+  if (speaking && speakerCount(room) >= MAX_SPEAKERS) {
+    send(ws, { type: "error", code: "too_many_speakers", message: "Speaking room is full" });
+    try { ws.close(1013, "speaking room full"); } catch (_) {}
     return;
   }
   if (room.has(id)) {
@@ -115,15 +139,15 @@ wss.on("connection", (ws, _req, url) => {
     room.delete(id);
   }
 
-  const client = { id, name, ws, joinedAt: Date.now(), muted: false };
+  const client = { id, name, ws, joinedAt: Date.now(), muted: false, speaking, account };
   room.set(id, client);
-  const peers = Array.from(room.values()).filter((p) => p.id !== id).map((p) => ({ id: p.id, name: p.name, muted: p.muted }));
+  const peers = Array.from(room.values()).filter((p) => p.id !== id).map(publicPeer);
 
   const turn = turnCredential(id);
   const iceServers = turn ? ICE_SERVERS.concat([turn]) : ICE_SERVERS;
   send(ws, { type: "welcome", id, name, room: roomName, peers, iceServers });
-  broadcast(room, { type: "peer-joined", id, name }, id);
-  log("join", roomName, id.slice(0, 8), "peers=" + room.size);
+  broadcast(room, { type: "peer-joined", id, name, muted: client.muted, speaking: client.speaking, account: client.account }, id);
+  log("join", roomName, id.slice(0, 8), "peers=" + room.size + " speaking=" + speakerCount(room));
 
   ws.on("message", (raw) => {
     let msg;
@@ -138,7 +162,18 @@ wss.on("connection", (ws, _req, url) => {
     }
     if (msg.type === "state") {
       client.muted = Boolean(msg.muted);
-      const out = { type: "peer-state", id, name, muted: client.muted };
+      if (typeof msg.speaking === "boolean" && msg.speaking !== client.speaking) {
+        if (msg.speaking && speakerCount(room) >= MAX_SPEAKERS) {
+          send(ws, { type: "error", code: "too_many_speakers", message: "Speaking room is full" });
+        } else {
+          client.speaking = msg.speaking;
+        }
+      }
+      if (typeof msg.account === "string") {
+        const nextAccount = cleanAccount(msg.account);
+        if (nextAccount) client.account = nextAccount;
+      }
+      const out = { type: "peer-state", id, name, muted: client.muted, speaking: client.speaking, account: client.account };
       broadcast(room, out, id);
     }
   });

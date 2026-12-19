@@ -15,7 +15,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 # (required for "Host in TON Storage" TON Site resolution).
 rm -rf "$SCENE"
 mkdir -p "$SCENE"
-cp -a "$APP/index.html" "$APP/assets" "$APP/vendor" "$APP/tonconnect-manifest.json" "$SCENE/"
+cp -a "$APP/index.html" "$APP/assets" "$APP/vendor" "$APP/tonconnect-manifest.json" "$APP/tonconnect-manifest-fallback.json" "$SCENE/"
 
 RESP=$(curl -fsS -X POST -H 'Content-Type: application/json' \
   -d "$(python3 -c 'import json,sys; print(json.dumps({"description":"Metaspace voice bubbles — scene","path":sys.argv[1]}))' "$SCENE")" \

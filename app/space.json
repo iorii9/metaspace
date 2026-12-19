@@ -6,7 +6,11 @@
   "access": "free-view",
   "voice": {
     "currency": "AE",
-    "price_per_minute_per_participant": 1
+    "price_per_minute_per_participant": 1,
+    "min_charge_ae": 10,
+    "withdraw_fee_percent": 5,
+    "settlement": "on-chain",
+    "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA"
   },
   "create": {
     "hold_total_ae": 300,
@@ -17,10 +21,11 @@
     "network": "mainnet"
   },
   "modules": [
-    "gallery",
-    "create",
-    "links",
-    "voice"
+    "charge",
+    "voice",
+    "chat",
+    "donate",
+    "create"
   ],
   "created": "2026-12-18",
   "default_language": "en",
@@ -33,19 +38,33 @@
     "jetton_master": "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH",
     "jetton_decimals": 7,
     "treasury": "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
-    "charge_ae": 30,
-    "burn_ae": 10,
-    "charge_gas_ton": "0.1",
-    "burn_gas_ton": "0.05",
     "factory": "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
     "create_ae": 300,
     "create_gas_ton": "0.35",
-    "create_forward_ton": "0.15"
+    "create_forward_ton": "0.15",
+    "charge_min_ae": 10,
+    "chat_ae": 1,
+    "withdraw_fee_percent": 5,
+    "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
+    "ledger_raw": "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
+    "manifest_fallback": "https://raw.githubusercontent.com/iorii9/metaspace/main/app/tonconnect-manifest-fallback.json",
+    "ledger_jetton_wallet": "UQAD3kvlBSpT5wOUmbMiWP1rTN4sEiSW_OKmT1gqdU4I0plR"
   },
   "storage": {
     "provider": "tonstorage",
-    "bag_id": "27f05465eb0c74b4b2d3e656de16b8a834f5d9bb9f88e4affa581d83ebf86695",
+    "bag_id": "5bb2d491f5244ed737eb675812c427df17b72fd1892eaff417c4d24be0e49722",
     "scene": "index.html",
     "seeded_by": "bogatara (tonutils-storage)"
+  },
+  "chat": {
+    "currency": "AE",
+    "price_per_message": 1,
+    "public": true,
+    "storage": "TON transactions",
+    "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA"
+  },
+  "donate": {
+    "currency": "AE",
+    "treasury": "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT"
   }
 }

@@ -9,211 +9,212 @@
 <link rel="apple-touch-icon" href="assets/icon.png">
 <meta property="og:image" content="assets/avatar.webp">
 <meta property="og:title" content="METASPACE — voice bubbles">
-<meta property="og:description" content="Voice bubbles on TON: enter free, speak for Æ.">
+<meta property="og:description" content="A starry voice room on TON.">
 <style>
-:root{--bg:#05050f;--ink:#efe9da;--dim:#8b85a3;--gold:#FFC94D;--accent:#FFC94D;--line:rgba(255,255,255,.12);--card:rgba(22,18,40,.72)}
+:root{--bg:#05050f;--ink:#efe9da;--dim:#8b85a3;--gold:#FFC94D;--line:rgba(255,255,255,.12);--card:rgba(18,15,34,.82)}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.5 "Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-button{font:inherit;color:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.45 "Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{color:inherit}
 .hidden{display:none!important}
-.bg-emblem{position:fixed;inset:0;z-index:0;pointer-events:none;background:url("assets/avatar.webp") center 44%/cover no-repeat;opacity:.17;filter:saturate(1.15) blur(1px);mix-blend-mode:screen;-webkit-mask-image:radial-gradient(circle at 50% 46%,rgba(0,0,0,.98),transparent 78%);mask-image:radial-gradient(circle at 50% 46%,rgba(0,0,0,.98),transparent 78%)}
-#stars{position:fixed;inset:0;z-index:0;display:block}
-.nebula{position:fixed;inset:-12%;z-index:1;pointer-events:none;filter:blur(10px);background:
- radial-gradient(42% 34% at 70% 20%, rgba(106,0,255,.34), transparent 62%),
- radial-gradient(38% 32% at 24% 80%, rgba(255,201,77,.10), transparent 66%),
- radial-gradient(60% 52% at 50% 52%, rgba(70,30,160,.22), transparent 72%)}
-.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(closest-side, transparent 52%, rgba(0,0,0,.82) 100%)}
-.top{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 0;pointer-events:none}
-.brand{pointer-events:auto;color:var(--ink);text-decoration:none;font-weight:700;font-size:12px;letter-spacing:.34em;text-transform:uppercase;opacity:.92;white-space:nowrap}
-.brand b{color:var(--accent);letter-spacing:.2em}
-.brand-avatar{width:25px;height:25px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;border:1px solid rgba(255,255,255,.2);box-shadow:0 0 18px rgba(150,90,255,.45)}
-.hud{display:flex;align-items:center;gap:8px;pointer-events:auto}
-.chip{font-size:11px;letter-spacing:.08em;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--dim);background:rgba(255,255,255,.04)}
-.btn-ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:11px;letter-spacing:.08em;cursor:pointer;transition:.2s}
-.btn-ghost:hover{background:rgba(255,255,255,.1)}
-.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(255,255,255,.05)}
-.lang-btn{border:0;background:none;padding:6px 10px;font-size:11px;letter-spacing:.08em;color:var(--dim);cursor:pointer;transition:.2s}
-.lang-btn.on{background:var(--accent);color:#0b0a14;font-weight:650}
-.scene{position:fixed;inset:0;z-index:5}
-.view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 18px 30px}
-.world{position:absolute;inset:0;transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s linear;will-change:transform;pointer-events:none}
-.orb-wrap{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(62vw,420px);aspect-ratio:1;display:grid;place-items:center}
-.orb{width:100%;height:100%;border-radius:50%;background:
- radial-gradient(circle at 42% 36%, rgba(255,255,255,.22), transparent 18%),
- radial-gradient(circle at 50% 50%, rgba(106,0,255,.35), transparent 60%),
- radial-gradient(circle at 50% 50%, rgba(255,201,77,.16), transparent 72%);
- box-shadow:0 0 80px rgba(106,0,255,.35), inset 0 0 60px rgba(255,201,77,.12);animation:breath 9s ease-in-out infinite;position:relative}
-.orb::before,.orb::after{content:"";position:absolute;inset:9%;border-radius:50%;border:1px solid rgba(255,201,77,.22)}
-.orb::after{inset:22%;border-color:rgba(140,110,255,.3);transform:rotate(24deg) skewX(-12deg)}
-@keyframes breath{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
-.copy{position:relative;z-index:2;max-width:700px;text-align:center;transform:translateY(4vh)}
-.eyebrow{margin:0 0 12px;color:var(--accent);font-size:11px;letter-spacing:.32em;text-transform:uppercase}
-h1{margin:0 0 14px;font-size:clamp(32px,7vw,58px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
-h1 span{color:var(--accent)}
-.lede{margin:0 auto 24px;max-width:520px;color:var(--dim);font-size:15px}
-.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.btn{cursor:pointer;border-radius:999px;padding:11px 18px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;letter-spacing:.02em;transition:.2s}
+#stars{position:fixed;inset:0;z-index:1;display:block}
+.nebula{position:fixed;inset:-12%;z-index:0;pointer-events:none;filter:blur(10px);background:
+ radial-gradient(42% 34% at 70% 20%, rgba(86,44,220,.30), transparent 62%),
+ radial-gradient(38% 32% at 24% 80%, rgba(90,70,210,.16), transparent 66%),
+ radial-gradient(60% 52% at 50% 50%, rgba(38,20,100,.22), transparent 72%)}
+.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(closest-side, transparent 56%, rgba(0,0,0,.64) 100%)}
+.top{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 0;pointer-events:none}
+.top > *{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:7px;color:var(--ink);text-decoration:none;font-weight:700;font-size:11px;letter-spacing:.26em;text-transform:uppercase;opacity:.86;white-space:nowrap}
+.brand b{color:var(--gold);letter-spacing:.18em}
+.brand-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.2);box-shadow:0 0 18px rgba(150,90,255,.4)}
+.hud{display:flex;align-items:center;gap:6px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(255,255,255,.035)}
+.lang-btn{border:0;background:none;padding:5px 8px;font-size:10px;letter-spacing:.08em;color:var(--dim);cursor:pointer}
+.lang-btn.on{background:var(--gold);color:#0b0a14;font-weight:650}
+.icon-btn{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--dim);font-size:15px;cursor:pointer;line-height:1;padding:0}
+.icon-btn:hover,.wallet-btn:hover{border-color:rgba(255,201,77,.5);color:var(--gold)}
+.icon-btn.on{color:var(--gold);border-color:rgba(255,201,77,.5)}
+.wallet-btn{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--dim);font-size:10px;letter-spacing:.04em;cursor:pointer}
+.signal{width:7px;height:7px;border-radius:50%;background:#6b657f;box-shadow:0 0 0 rgba(0,0,0,0);transition:.25s;flex:0 0 auto}
+.signal.on{background:#7dffad;box-shadow:0 0 8px rgba(125,255,173,.75)}
+.signal.off{background:#ff8d6a;box-shadow:0 0 8px rgba(255,141,106,.45)}
+
+.people{position:fixed;inset:0;z-index:6;pointer-events:none;will-change:transform}
+.person{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 7px 2px rgba(255,255,255,.95),0 0 24px 6px rgba(180,200,255,.25);transform:translate(-50%,-50%);transition:left .45s ease,top .45s ease,background .3s,box-shadow .3s,width .3s,height .3s,outline-color .3s;animation:starPulse var(--dur,2.6s) ease-in-out var(--delay,0s) infinite;pointer-events:auto}
+.person.speaking{width:10px;height:10px;background:var(--gold);box-shadow:0 0 13px 3px rgba(255,201,77,.95),0 0 38px 11px rgba(255,180,50,.35)}
+.person.self{outline:1px solid rgba(255,255,255,.4);outline-offset:5px;z-index:2}
+.person.speaking.self{outline-color:rgba(255,201,77,.7)}
+@keyframes starPulse{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(.86)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}}
+
+.dock{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;display:flex;gap:8px;padding:7px;border:1px solid var(--line);border-radius:999px;background:rgba(9,8,22,.62);backdrop-filter:blur(16px);box-shadow:0 12px 44px rgba(0,0,0,.45)}
+.dock-btn{position:relative;width:46px;height:46px;border-radius:50%;border:1px solid transparent;background:rgba(255,255,255,.04);display:grid;place-items:center;cursor:pointer;color:#d9d4e8;transition:.2s}
+.dock-btn:hover{border-color:rgba(255,201,77,.45);color:var(--gold)}
+.dock-btn.on{color:#0b0a14;background:var(--gold);border-color:transparent;box-shadow:0 0 24px rgba(255,201,77,.35)}
+.dock-btn.loading{animation:dockPulse 1.2s ease-in-out infinite}
+.dock-btn:disabled{cursor:wait}
+.dock-btn svg{width:21px;height:21px;display:block}
+.dock-btn .glyph{font-size:20px;font-weight:700;line-height:1}
+@keyframes dockPulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+.modal{position:fixed;inset:0;z-index:60;background:rgba(3,2,10,.72);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{position:relative;width:min(92vw,520px);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:20px;background:var(--card);padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.sheet h2{margin:0 0 6px;font-size:18px;letter-spacing:-.01em;font-weight:650}
+.sheet p{margin:0 0 12px;color:var(--dim);font-size:13px}
+.sheet .room-tag{color:var(--gold);font-size:12px;font-weight:500;margin-left:6px}
+.close{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--dim);font-size:24px;line-height:1;cursor:pointer;padding:2px 6px}
+.balance-line{margin:0 0 14px;color:var(--ink)!important;font-size:13px}
+.field{display:grid;gap:6px;margin:10px 0 14px;color:var(--dim);font-size:12px}
+.field input{width:100%;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);color:var(--ink);padding:11px 12px;font-size:16px;outline:none}
+.field input:focus{border-color:rgba(255,201,77,.55);box-shadow:0 0 0 2px rgba(255,201,77,.1)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{cursor:pointer;border-radius:999px;padding:10px 16px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;transition:.2s}
 .btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.1)}
-.btn.primary{background:var(--accent);color:#0b0a14;border-color:transparent;font-weight:650}
+.btn.primary{background:var(--gold);color:#0b0a14;border-color:transparent;font-weight:650}
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.float{position:absolute;z-index:4;pointer-events:auto;display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(9,8,22,.72);backdrop-filter:blur(8px);font-size:12px;letter-spacing:.04em;cursor:pointer;box-shadow:0 10px 40px rgba(0,0,0,.35);transition:.2s}
-.float:hover{border-color:rgba(255,201,77,.5);color:var(--accent)}
-.float.f1{left:8%;top:30%}.float.f2{right:7%;top:26%}.float.f3{left:12%;bottom:22%}.float.f4{right:10%;bottom:24%}
-.room-head{position:relative;z-index:6;display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:13px;letter-spacing:.08em}
-.pill{font-size:10px;letter-spacing:.08em;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
-.hearth{position:relative;width:min(56vw,300px);aspect-ratio:1;display:grid;place-items:center;margin:2vh 0}
-.hearth .ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,201,77,.2);box-shadow:0 0 80px rgba(255,120,40,.12) inset}
-.flame{width:58%;height:58%;border-radius:50%;background:radial-gradient(circle at 50% 62%, #fff2c4 0 8%, var(--accent) 24%, #ff7a1a 46%, rgba(255,60,20,.25) 66%, transparent 72%);filter:blur(1px);animation:flicker 2.4s ease-in-out infinite}
-@keyframes flicker{0%,100%{transform:scale(1)}35%{transform:scale(1.05,.96) rotate(-2deg)}70%{transform:scale(.97,1.04) rotate(2deg)}}
-.sparks{position:absolute;inset:0;pointer-events:none}
-.spark{position:absolute;left:50%;top:52%;width:3px;height:3px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:spark .85s ease-out forwards}
-@keyframes spark{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2)}}
-.fuel-card{position:relative;z-index:6;width:min(92vw,420px);padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);backdrop-filter:blur(14px)}
-.fuel-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim);letter-spacing:.04em}
-.fuel-row strong{color:var(--ink);font-size:18px;letter-spacing:0}
-.bar{height:6px;margin:10px 0;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
-.bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#fff0b8);transition:width .3s}
-.meta{margin:0 0 12px;font-size:12px;color:var(--dim)}
-.room-nav{position:relative;z-index:6;display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:center}
-.hint{position:relative;z-index:6;margin-top:10px;color:var(--dim);font-size:11px;text-align:center;max-width:420px}
-.modal{position:fixed;inset:0;z-index:60;background:rgba(3,2,10,.72);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px}
-.sheet{width:min(92vw,560px);max-height:84vh;overflow:auto;border:1px solid var(--line);border-radius:20px;background:#0d0b1c;padding:20px}
-.sheet h2{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
-.sheet p{margin:0 0 14px;color:var(--dim);font-size:13px}
-.close{float:right;background:none;border:0;color:var(--dim);font-size:20px;cursor:pointer;line-height:1}
-.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.gift{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04);padding:10px;text-align:center;cursor:pointer;transition:.2s}
-.gift:hover{border-color:var(--accent);transform:translateY(-2px)}
-.gift img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
-.gift b{display:block;font-size:12px;margin-top:8px;font-weight:600}
-.choices{display:grid;gap:8px;margin:12px 0}
-.choice{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);cursor:pointer}
-.choice.on{border-color:var(--accent);background:rgba(255,201,77,.08)}
-.choice b{font-size:14px}.choice small{color:var(--dim);font-size:11px}
-.terms{font-size:12px;color:var(--dim);line-height:1.6;margin:12px 0}
+.terms{font-size:12px;color:var(--dim);line-height:1.55;margin:12px 0 0}
 .terms b{color:var(--ink)}
-a{color:var(--accent)}
-#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:70;padding:10px 16px;border-radius:999px;background:rgba(15,12,30,.94);border:1px solid var(--line);font-size:12px;opacity:0;transition:.25s;pointer-events:none}
+a{color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:80;max-width:calc(100vw - 32px);padding:9px 14px;border-radius:999px;background:rgba(15,12,30,.96);border:1px solid var(--line);font-size:12px;text-align:center;opacity:0;transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-@media (max-width:640px){
- .float.f1{left:4%;top:24%}.float.f2{right:4%;top:22%}.float.f3{left:6%;bottom:17%}.float.f4{right:6%;bottom:19%}
- .float{padding:9px 11px;font-size:11px}
- .copy{transform:translateY(2vh)}
- .gal{grid-template-columns:repeat(2,1fr)}
- .hud .chip{display:none}
+
+/* chat */
+.chat-sheet{display:flex;flex-direction:column;gap:8px;width:min(94vw,560px)}
+.chat-meta{color:var(--dim);font-size:12px;margin:0 0 4px}
+.chat-list{min-height:180px;max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:10px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.chat-empty{color:var(--dim);font-size:12px;margin:auto;text-align:center}
+.msg{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05)}
+.msg.mine{background:rgba(255,201,77,.07);border-color:rgba(255,201,77,.18)}
+.msg b{font-size:10px;color:var(--dim);font-weight:500;letter-spacing:.04em}
+.msg span{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg small{font-size:9px;color:rgba(139,133,163,.65);justify-self:end}
+.chat-form{display:flex;gap:8px;margin-top:4px}
+.chat-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);color:var(--ink);padding:10px 14px;font-size:13px;outline:none}
+.chat-form input:focus{border-color:rgba(255,201,77,.55)}
+.chat-form .btn{padding:10px 15px}
+
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.choice{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);cursor:pointer;color:var(--ink);text-align:left;width:100%}
+.choice.on{border-color:var(--gold);background:rgba(255,201,77,.08)}
+.choice b{font-size:13px}.choice small{color:var(--dim);font-size:11px}
+.choices{display:grid;gap:8px;margin:10px 0}
+.info-body p{color:var(--dim);font-size:13px;line-height:1.6}
+.info-body b{color:var(--ink)}
+.about-ledger{color:var(--dim);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+
+@media (max-width:560px){
+  .brand-name{display:none}
+  .brand-avatar{width:20px;height:20px}
+  .icon-btn{width:30px;height:30px}
+  .wallet-btn{max-width:86px;height:30px;padding:0 9px;font-size:9px}
+  .sheet{padding:18px;border-radius:18px}
+  .chat-list{max-height:42vh}
+}
+@media (max-width:380px){
+  .wallet-btn{max-width:66px}
+  .signal{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="bg-emblem" aria-hidden="true"></div>
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="nebula" aria-hidden="true"></div>
 <div class="vignette" aria-hidden="true"></div>
 
 <header class="top">
-  <a class="brand" href="#" aria-label="Metaspace"><img class="brand-avatar" src="assets/avatar.webp" alt="" aria-hidden="true">Metaspace&nbsp;<b>TON</b></a>
+  <a class="brand" href="#" aria-label="Metaspace"><img class="brand-avatar" src="assets/avatar.webp" alt="" aria-hidden="true"><span class="brand-name">Metaspace&nbsp;<b>TON</b></span></a>
   <div class="hud">
-    <span class="chip" id="domainChip">metaspace.ton</span>
+    <span class="signal" id="signalDot" role="status" aria-live="polite"></span>
     <div class="lang" role="group" aria-label="Language">
       <button type="button" class="lang-btn on" data-lang="en">EN</button>
       <button type="button" class="lang-btn" data-lang="ru">RU</button>
     </div>
-    <button class="btn-ghost" id="gyroBtn" type="button" data-i18n="gyro">Gyroscope</button>
-    <button class="btn-ghost" id="walletBtn" type="button">Wallet</button>
+    <button class="icon-btn" id="gyroBtn" type="button" data-i18n-title="gyro" data-i18n-aria="gyro" aria-pressed="false">◎</button>
+    <button class="icon-btn" id="infoBtn" type="button" data-i18n-title="info" data-i18n-aria="info">ⓘ</button>
+    <button class="icon-btn" id="createTopBtn" type="button" data-i18n-title="create" data-i18n-aria="create">＋</button>
+    <button class="wallet-btn" id="walletBtn" type="button" data-i18n="wallet">Wallet</button>
   </div>
 </header>
 
-<main class="scene">
-  <section class="view" id="lobby">
-    <div class="world">
-      <div class="orb-wrap"><div class="orb"></div></div>
-    </div>
-    <div class="copy">
-      <p class="eyebrow" data-i18n="eyebrow">Metaspace · voice bubbles</p>
-      <h1 data-i18n-html="h1">Voice bubble<br>on your <span>.ton</span></h1>
-      <p class="lede" data-i18n="lede">Anyone can walk in and watch. Speaking runs on Æ: fuel burns right inside the room.</p>
-      <div class="row">
-        <button class="btn primary" id="enterBtn" type="button" data-i18n="enter">Enter metaspace.ton</button>
-        <button class="btn" id="createBtn" type="button" data-i18n="create">Create a space</button>
-      </div>
-    </div>
-    <button class="float f1" data-open="gallery" type="button" data-i18n="floatGallery">✦ Gallery</button>
-    <button class="float f2" data-open="create" type="button" data-i18n="floatSpace">＋ Space</button>
-    <button class="float f3" data-open="about" type="button" data-i18n="floatAbout">◇ What is this</button>
-    <button class="float f4" data-open="links" type="button" data-i18n="floatLinks">↗ Links</button>
-  </section>
+<div class="people" id="people"></div>
 
-  <section class="view hidden" id="room">
-    <div class="room-head"><span id="roomName">metaspace.ton</span><span class="pill" data-i18n="pillFree">free entry</span></div>
-    <div class="hearth">
-      <div class="ring"></div>
-      <div class="flame"></div>
-      <div class="sparks" id="sparks"></div>
-    </div>
-    <div class="fuel-card">
-      <div class="fuel-row"><span data-i18n="fuelLabel">Fuel · 1 Æ/min per participant</span><strong id="fuelText">0 Æ</strong></div>
-      <div class="bar"><i id="fuelBar"></i></div>
-      <div class="meta" id="voiceState">Voice off · watching is free</div>
-      <div class="meta hidden" id="voicePeers"></div>
-      <div class="meta" id="walletLine"></div>
-      <div class="row">
-        <button class="btn primary" id="chargeBtn" type="button" data-i18n="charge">Charge 30 Æ</button>
-        <button class="btn" id="voiceBtn" type="button" data-i18n="voiceStart">Turn voice on</button>
-        <button class="btn hidden" id="muteBtn" type="button" data-i18n="voiceMute">Mute</button>
-        <button class="btn" id="burnBtn" type="button" data-i18n="burn">Burn 10 Æ</button>
-      </div>
-    </div>
-    <div class="room-nav">
-      <button class="btn-ghost" id="backBtn" type="button" data-i18n="back">← Leave</button>
-      <button class="btn-ghost" data-open="gallery" type="button" data-i18n="navGallery">Gallery</button>
-      <button class="btn-ghost" data-open="links" type="button" data-i18n="navLinks">Links</button>
-    </div>
-    <div class="hint" data-i18n="hint">Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice runs over WebRTC with our TURN relay; fuel is still tracked client-side in this prototype.</div>
-  </section>
-</main>
+<div class="dock" id="dock" role="toolbar" data-i18n-aria="toolbar">
+  <button class="dock-btn" id="voiceBtn" type="button" data-i18n-title="voiceStart" data-i18n-aria="voiceStart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8.5 21h7"/></svg>
+  </button>
+  <button class="dock-btn" id="chargeBtn" type="button" data-i18n-title="chargeTitle" data-i18n-aria="chargeTitle"><span class="glyph">Æ</span></button>
+  <button class="dock-btn" id="donateBtn" type="button" data-i18n-title="donateTitle" data-i18n-aria="donateTitle">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+  </button>
+  <button class="dock-btn" id="chatBtn" type="button" data-i18n-title="chatTitle" data-i18n-aria="chatTitle">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-4-.9L3 21l1.7-4.5A8.2 8.2 0 0 1 3.6 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg>
+  </button>
+</div>
 
-<div class="modal hidden" id="modal-gallery" role="dialog" aria-modal="true" aria-labelledby="galTitle">
+<div class="modal hidden" id="modal-charge" role="dialog" aria-modal="true" aria-labelledby="chargeTitle">
   <div class="sheet">
-    <button class="close" data-close type="button" aria-label="Close" data-i18n-aria="close">×</button>
-    <h2 id="galTitle" data-i18n="galTitle">Gallery</h2>
-    <p data-i18n="galP">A gift or NFT becomes the room's centerpiece and sets its palette.</p>
-    <div class="gal" id="gal"></div>
-    <div class="terms" id="galNote" data-i18n="galNoteEmpty">Pick a gift or NFT to change the room's centerpiece and palette.</div>
+    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
+    <h2 id="chargeTitle" data-i18n="chargeTitle">Charge</h2>
+    <p class="balance-line" id="chargeBalance"></p>
+    <label class="field"><span data-i18n="chargeAmount">Amount (Æ)</span>
+      <input id="chargeAmount" inputmode="decimal" autocomplete="off" value="10" aria-label="Amount in Æ"></label>
+    <div class="row">
+      <button class="btn primary" id="chargeInBtn" type="button" data-i18n="chargeIn">Charge in</button>
+      <button class="btn" id="chargeOutBtn" type="button" data-i18n="chargeOut">Charge out</button>
+    </div>
+    <p class="terms" id="withdrawInfo"></p>
+    <p class="terms" data-i18n="chargeNote"></p>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-donate" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
+  <div class="sheet">
+    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
+    <h2 id="donateTitle" data-i18n="donateTitle">Donate</h2>
+    <p data-i18n="donateP"></p>
+    <label class="field"><span data-i18n="donateAmount">Amount (Æ)</span>
+      <input id="donateAmount" inputmode="decimal" autocomplete="off" value="10" aria-label="Donation amount in Æ"></label>
+    <div class="row"><button class="btn primary" id="doDonate" type="button" data-i18n="donate">Donate</button></div>
+    <p class="terms" data-i18n="donateNote"></p>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-chat" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+  <div class="sheet chat-sheet">
+    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
+    <h2 id="chatTitle"><span data-i18n="chatTitle">Room chat</span><span class="room-tag" id="chatRoom"></span></h2>
+    <p class="chat-meta" id="chatMeta"></p>
+    <div class="chat-list" id="chatList" aria-live="polite"></div>
+    <form class="chat-form" id="chatForm">
+      <input id="chatInput" maxlength="200" autocomplete="off" data-i18n-placeholder="chatPlaceholder" aria-label="Message">
+      <button type="submit" class="btn primary" id="chatSend" data-i18n="chatSend">Send</button>
+    </form>
+    <p class="terms" data-i18n="chatNote"></p>
   </div>
 </div>
 
 <div class="modal hidden" id="modal-create" role="dialog" aria-modal="true" aria-labelledby="createTitle">
   <div class="sheet">
-    <button class="close" data-close type="button" aria-label="Close" data-i18n-aria="close">×</button>
+    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
     <h2 id="createTitle" data-i18n="createTitle">Create a space</h2>
-    <p data-i18n="createP">Pick your .ton domain. The space and its SpaceVault are bound to it.</p>
-    <div class="choices" id="domainChoices">
-      <button class="choice" data-domain="sunclock.ton" type="button"><span><b>sunclock.ton</b><br><small data-i18n="pilot">pilot domain</small></span><span>›</span></button>
-      <button class="choice" data-domain="metaspace.ton" type="button"><span><b>metaspace.ton</b><br><small data-i18n="root">protocol root</small></span><span>›</span></button>
-    </div>
-    <div class="terms" data-i18n-html="createTerms">On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Voice is a separate Æ balance.</div>
+    <p data-i18n="createP"></p>
+    <div class="choices" id="domainChoices"></div>
+    <p class="terms" data-i18n-html="createTerms"></p>
     <div class="row"><button class="btn primary" id="doCreate" type="button" data-i18n="createBtn">Create space · 300 Æ</button></div>
   </div>
 </div>
 
-<div class="modal hidden" id="modal-links" role="dialog" aria-modal="true" aria-labelledby="linksTitle">
-  <div class="sheet">
-    <button class="close" data-close type="button" aria-label="Close" data-i18n-aria="close">×</button>
-    <h2 id="linksTitle" data-i18n="linksTitle">Links from the room</h2>
-    <p data-i18n="linksP">Pin links to Telegram chats and channels here; guests see them right inside the space.</p>
-    <div class="terms" data-i18n-html="linksTerms">Demo: <a href="https://t.me/YakOwLlion" target="_blank" rel="noopener">channel</a> · <a href="#" data-close>room invite</a></div>
-  </div>
-</div>
-
-<div class="modal hidden" id="modal-about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-  <div class="sheet">
-    <button class="close" data-close type="button" aria-label="Close" data-i18n-aria="close">×</button>
-    <h2 id="aboutTitle" data-i18n="aboutTitle">What is Metaspace</h2>
-    <p data-i18n="aboutP">A bubble room is bound to a .ton domain. Entry and viewing are free. Voice runs on Æ: 1 Æ per minute per participant. Creation costs 300 Æ (10 burned, 290 held). Voice runs on WebRTC/SFU, content lives in TON Storage, and the interface is lightweight HTML.</p>
-    <div class="terms" data-i18n="aboutNote">Prototype: TON Connect, the 30 Æ charge, the 10 Æ burn, space creation (300 Æ = 10 burned + 290 held) and voice transport are live. The scene is stored in TON Storage; billing is still client-side, and the .ton DNS record is next.</div>
-    <div class="terms" id="storageNote" hidden></div>
+<div class="modal hidden" id="modal-info" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="sheet info-body">
+    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
+    <h2 id="infoTitle" data-i18n="infoTitle">How it works</h2>
+    <p data-i18n="infoP1"></p>
+    <p data-i18n="infoP2"></p>
+    <p data-i18n="infoP3"></p>
+    <p class="about-ledger" id="infoLedger"></p>
+    <p class="about-ledger" id="infoStorage" hidden></p>
   </div>
 </div>
 
@@ -228,7 +229,12 @@ a{color:var(--accent)}
   "use strict";
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const nowSec = () => Math.floor(Date.now() / 1000);
+  const AE = 10n ** 7n;
+  const FALLBACK_ROOM = "metaspace.ton";
+  const FALLBACK_MANIFEST = "https://raw.githubusercontent.com/iorii9/metaspace/main/app/tonconnect-manifest-fallback.json";
 
   /* ---- i18n ---- */
   const STR = {
@@ -236,119 +242,53 @@ a{color:var(--accent)}
       pageTitle: "METASPACE — voice bubbles",
       langLabel: "Language",
       gyro: "Gyroscope", gyroOn: "Gyroscope on", gyroDenied: "Gyroscope permission denied", gyroUnavailable: "Gyroscope unavailable — using pointer",
-      wallet: "Wallet",
-      walletLine: "{bal} Æ in wallet", walletNoJetton: "No Æ wallet yet",
-      eyebrow: "Metaspace · voice bubbles",
-      h1: "Voice bubble<br>on your <span>.ton</span>",
-      lede: "Anyone can walk in and watch. Speaking runs on Æ: fuel burns right inside the room.",
-      enter: "Enter metaspace.ton", create: "Create a space",
-      floatGallery: "✦ Gallery", floatSpace: "＋ Space", floatAbout: "◇ What is this", floatLinks: "↗ Links",
-      pillFree: "free entry",
-      fuelLabel: "Fuel · 1 Æ/min per participant",
-      voiceOff: "Voice off · watching is free",
-      voiceOn: "Voice on · {min} min left",
-      charge: "Charge 30 Æ", voiceStart: "Turn voice on", voiceStop: "Turn voice off", burn: "Burn 10 Æ",
-      back: "← Leave", navGallery: "Gallery", navLinks: "Links",
-      hint: "Voice costs 1 Æ/min per participant. Charging sends 30 Æ from your wallet to the treasury; burning destroys 10 Æ on-chain. Voice runs over WebRTC with our TURN relay; fuel is still tracked client-side in this prototype.",
-      close: "Close",
-      galTitle: "Gallery",
-      galP: "A gift or NFT becomes the room's centerpiece and sets its palette.",
-      galNoteEmpty: "Pick a gift or NFT to change the room's centerpiece and palette.",
-      galNote: "Centerpiece: <b>{name}</b>. Room palette updated. In the demo the model is a stand-in; a real 3D asset is plugged in via sprites / lightweight GLB.",
-      createTitle: "Create a space",
-      createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.",
-      pilot: "pilot domain", root: "protocol root",
-      createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Voice is a separate Æ balance.",
-      createBtn: "Create space · 300 Æ",
-      linksTitle: "Links from the room",
-      linksP: "Pin links to Telegram chats and channels here; guests see them right inside the space.",
-      linksTerms: 'Demo: <a href="https://t.me/YakOwLlion" target="_blank" rel="noopener">channel</a> · <a href="#" data-close>room invite</a>',
-      aboutTitle: "What is Metaspace",
-      aboutP: "A bubble room is bound to a .ton domain. Entry and viewing are free. Voice runs on Æ: 1 Æ per minute per participant. Creation costs 300 Æ (10 burned, 290 held). Voice runs on WebRTC (P2P mesh with a TURN relay; an SFU is next), the scene lives in TON Storage, and the interface is lightweight HTML.",
-      aboutNote: "Prototype: TON Connect, the 30 Æ charge, the 10 Æ burn, space creation (300 Æ = 10 burned + 290 held) and voice transport are live. The scene is stored in TON Storage; billing is still client-side, and the .ton DNS record is next.",
-      tCenter: "Centerpiece: {name}",
-      tTxCharged: "+30 Æ → treasury · 30 minutes of voice",
-      tTxBurned: "10 Æ burned on-chain",
-      tConnectWallet: "Connect a wallet to pay in Æ",
-      tLowAe: "Not enough Æ on the wallet",
-      tConfirmTx: "Confirm the transfer in your wallet",
-      tTxFail: "Transfer not confirmed",
-      tWalletUnavailable: "Wallet connection is unavailable",
-      tChargeFirst: "Charge the room first",
-      tChooseDomain: "Pick a .ton domain",
-      tRootDomain: "metaspace.ton is the root room; pick the pilot domain",
-      tCreated: "Space “{domain}” created on-chain · 290 Æ held",
-      tLowAeCreate: "Creating a space needs 300 Æ on the wallet",
-      tDomainNotOwned: "This wallet does not own {domain}",
-      tCreatePending: "Transfer sent — deploying the SpaceVault…",
-      tCreateTimeout: "Transfer sent; the vault is not visible yet — check again in a minute",
-      tNoDomains: "No .ton domains found on this wallet",
-      voiceConnecting: "Connecting voice…", voiceConnectingShort: "Connecting…",
-      voiceMute: "Mute", voiceUnmute: "Unmute",
-      voicePeersN: "{n} in room", voiceInRoom: "In room ({n}): {names}",
-      voiceStopped: "Voice off", voiceMicDenied: "Microphone permission denied",
-      voiceError: "Voice connection failed", voiceDisconnected: "Voice disconnected",
-      voiceUnsupported: "Voice is not supported in this browser", voiceFuelEmpty: "Fuel is empty — voice turned off",
-      aboutStorage: "TON Storage bag: {bag}. The same scene is served from the Webdock cache for fast loading."
+      info: "How it works", create: "Create a space", close: "Close",
+      wallet: "Wallet", walletShort: "Wallet",
+      toolbar: "Room controls",
+      signalOn: "Voice relay online", signalOff: "Voice relay unavailable — chat and Æ still work on TON",
+      voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off",
+      voiceMicDenied: "Microphone permission denied", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — speaking time is still reserved",
+      voiceFuelEmpty: "Speaking time is over", voiceNeedCredit: "Charge the room to speak", voiceRefundConfirm: "Confirm the refund in your wallet", voiceRefundDone: "Unused speaking time returned",
+      voiceUnavailable: "Voice is not supported in this browser", voiceBusy: "A wallet transaction is already in progress",
+      credit: "Room credit", chargeTitle: "Charge", chargeIn: "Charge in", chargeOut: "Charge out", chargeAmount: "Amount (Æ)",
+      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Speaking costs 1 Æ per minute; each chat message costs 1 Æ. Charge in from 10 Æ. Charge out returns the remaining credit minus a 5% fee.",
+      withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No room credit yet",
+      minCharge: "Minimum charge is 10 Æ", lowAe: "Not enough Æ in the wallet", connectWallet: "Connect a wallet to pay in Æ", walletUnavailable: "Wallet connection is unavailable",
+      confirmTx: "Confirm the transaction in your wallet", txFail: "Transaction not confirmed", txBusy: "A wallet transaction is already in progress",
+      chargeSuccess: "Charged {bal} Æ into the room", chargeOutSuccess: "Withdrawn {bal} Æ after the 5% fee",
+      donateTitle: "Donate", donate: "Donate", donateAmount: "Amount (Æ)", donateP: "Support Metaspace with any amount. The whole donation goes to the project treasury.", donateNote: "The transfer is on-chain and can be made from any wallet connected to the room.", donateSuccess: "Donated {bal} Æ", donateFail: "Donation not confirmed",
+      chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "1 Æ per message. Messages are public and stay on TON.", chatMeta: "Room credit: {bal} Æ · 1 Æ per message", chatNeedCredit: "Charge the room first — 1 Æ per message", chatNoWallet: "Connect a wallet to send a message", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent; the chain is still syncing", chatTooLong: "Message is too long",
+      createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit and chat are separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
+      createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held",
+      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry and listening are free. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from prepaid room credit. Chat is 1 Æ per message. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. Chat, room credit and donations are on-chain and keep working. Voice needs the signaling relay; if it is unreachable, the rest of the room still works.", infoLedger: "Room ledger on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
+      you: "you", guest: "Guest",
+      aboutStorage: "TON Storage bag: {bag}"
     },
     ru: {
       pageTitle: "METASPACE — голосовые пузыри",
       langLabel: "Язык",
       gyro: "Гироскоп", gyroOn: "Гироскоп вкл", gyroDenied: "Гироскоп не разрешён", gyroUnavailable: "Гироскоп недоступен — работает мышь",
-      wallet: "Кошелёк",
-      walletLine: "На кошельке {bal} Æ", walletNoJetton: "Æ-кошелька пока нет",
-      eyebrow: "Metaspace · голосовые пузыри",
-      h1: "Голосовой пузырь<br>на твоём <span>.ton</span>",
-      lede: "Вход свободный. Смотреть можно всем. Говорить — за Æ: топливо сгорает прямо в комнате.",
-      enter: "Войти в metaspace.ton", create: "Создать пространство",
-      floatGallery: "✦ Галерея", floatSpace: "＋ Пространство", floatAbout: "◇ Что это", floatLinks: "↗ Ссылки",
-      pillFree: "вход свободный",
-      fuelLabel: "Топливо · 1 Æ / мин на участника",
-      voiceOff: "Голос выключен · смотреть можно бесплатно",
-      voiceOn: "Голос включён · осталось {min} мин",
-      charge: "Зарядить 30 Æ", voiceStart: "Включить голос", voiceStop: "Выключить голос", burn: "Сжечь 10 Æ",
-      back: "← Выйти", navGallery: "Галерея", navLinks: "Ссылки",
-      hint: "Голос — 1 Æ/мин с участника. Заряд отправляет 30 Æ с кошелька в казну; сжигание уничтожает 10 Æ ончейн. Голос идёт по WebRTC через наш TURN-релей; топливо пока считается на клиенте.",
-      close: "Закрыть",
-      galTitle: "Галерея",
-      galP: "Подарок или NFT становится главным объектом комнаты и задаёт её палитру.",
-      galNoteEmpty: "Выбери подарок или NFT, чтобы сменить главный объект и палитру комнаты.",
-      galNote: "Главный объект: <b>{name}</b>. Палитра комнаты обновлена. В демо модель — заглушка; настоящий 3D-ассет подключается спрайтами / лёгким GLB.",
-      createTitle: "Создать пространство",
-      createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.",
-      pilot: "пилотный домен", root: "корень протокола",
-      createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Голос — отдельный Æ-баланс.",
-      createBtn: "Создать пространство · 300 Æ",
-      linksTitle: "Ссылки из комнаты",
-      linksP: "Сюда можно повесить ссылки на Telegram-чаты и каналы, а гости увидят их прямо в пространстве.",
-      linksTerms: 'Демо: <a href="https://t.me/YakOwLlion" target="_blank" rel="noopener">канал</a> · <a href="#" data-close>приглашение в комнату</a>',
-      aboutTitle: "Что такое Metaspace",
-      aboutP: "Комната-пузырь привязана к .ton-домену. Вход и просмотр — свободные. Голос — за Æ: 1 Æ / минута на участника. Создание — 300 Æ (10 сжигается, 290 в холд). Голос идёт по WebRTC (P2P mesh с TURN-релеем; SFU — следующий шаг), сцена хранится в TON Storage, интерфейс — лёгкий HTML.",
-      aboutNote: "Прототип: TON Connect, заряд 30 Æ, сжигание 10 Æ, создание пространства (300 Æ = 10 burn + 290 холд) и голосовой транспорт уже работают. Сцена лежит в TON Storage; биллинг пока на клиенте, DNS-запись .ton — следующий шаг.",
-      tCenter: "Главный объект: {name}",
-      tTxCharged: "+30 Æ в казну · 30 минут голоса",
-      tTxBurned: "10 Æ сожжено ончейн",
-      tConnectWallet: "Подключи кошелёк, чтобы платить в Æ",
-      tLowAe: "Недостаточно Æ на кошельке",
-      tConfirmTx: "Подтверди перевод в кошельке",
-      tTxFail: "Перевод не подтверждён",
-      tWalletUnavailable: "Подключение кошелька недоступно",
-      tChargeFirst: "Сначала заряди комнату",
-      tChooseDomain: "Выбери .ton-домен",
-      tRootDomain: "metaspace.ton — корневая комната; выбери пилотный домен",
-      tCreated: "Пространство «{domain}» создано ончейн · холд 290 Æ",
-      tLowAeCreate: "Для создания нужно 300 Æ на кошельке",
-      tDomainNotOwned: "Этот кошелёк не владеет доменом {domain}",
-      tCreatePending: "Перевод отправлен — разворачиваем SpaceVault…",
-      tCreateTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту",
-      tNoDomains: "На этом кошельке нет .ton-доменов",
-      voiceConnecting: "Подключаем голос…", voiceConnectingShort: "Подключение…",
-      voiceMute: "Микрофон выкл", voiceUnmute: "Микрофон вкл",
-      voicePeersN: "в комнате: {n}", voiceInRoom: "В комнате ({n}): {names}",
-      voiceStopped: "Голос выключен", voiceMicDenied: "Доступ к микрофону запрещён",
-      voiceError: "Не удалось подключить голос", voiceDisconnected: "Голос отключился",
-      voiceUnsupported: "Голос не поддерживается этим браузером", voiceFuelEmpty: "Топливо закончилось — голос выключен",
-      aboutStorage: "Бэг TON Storage: {bag}. Та же сцена раздаётся с кэша Webdock для быстрой загрузки."
+      info: "Как это работает", create: "Создать пространство", close: "Закрыть",
+      wallet: "Кошелёк", walletShort: "Кошелёк",
+      toolbar: "Управление комнатой",
+      signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — чат и Æ всё равно работают в TON",
+      voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено",
+      voiceMicDenied: "Доступ к микрофону запрещён", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — оплаченное время осталось",
+      voiceFuelEmpty: "Оплаченное время говорения закончилось", voiceNeedCredit: "Заряди комнату, чтобы говорить", voiceRefundConfirm: "Подтверди возврат в кошельке", voiceRefundDone: "Неиспользованное время вернулось на баланс",
+      voiceUnavailable: "Голос не поддерживается этим браузером", voiceBusy: "Платёжная транзакция уже выполняется",
+      credit: "Баланс комнаты", chargeTitle: "Зарядить", chargeIn: "Зарядить", chargeOut: "Разрядить", chargeAmount: "Сумма (Æ)",
+      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. Говорение — 1 Æ/мин, сообщение в чате — 1 Æ. Зарядить можно от 10 Æ. Разрядить — вернуть остаток за вычетом комиссии 5%.",
+      withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса комнаты пока нет",
+      minCharge: "Минимальный заряд — 10 Æ", lowAe: "Недостаточно Æ на кошельке", connectWallet: "Подключи кошелёк, чтобы платить в Æ", walletUnavailable: "Подключение кошелька недоступно",
+      confirmTx: "Подтверди транзакцию в кошельке", txFail: "Транзакция не подтверждена", txBusy: "Платёжная транзакция уже выполняется",
+      chargeSuccess: "Комната заряжена на {bal} Æ", chargeOutSuccess: "Выведено {bal} Æ после комиссии 5%",
+      donateTitle: "Donate", donate: "Donate", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
+      chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "1 Æ за сообщение. Сообщения публичны и остаются в TON.", chatMeta: "Баланс комнаты: {bal} Æ · 1 Æ за сообщение", chatNeedCredit: "Сначала заряди комнату — 1 Æ за сообщение", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено; сеть ещё синхронизируется", chatTooLong: "Сообщение слишком длинное",
+      createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты и чат — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
+      createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ",
+      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход и прослушивание свободны. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с предоплаченного баланса комнаты. Чат — 1 Æ за сообщение. Зарядить можно от 10 Æ; Разрядить возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Чат, баланс комнаты и донаты ончейн и продолжают работать. Для голоса нужен сигнальный релей; если он недоступен, остальная комната работает.", infoLedger: "Ончейн-касса комнаты: {addr}", infoStorage: "Бэг TON Storage: {bag}",
+      you: "ты", guest: "Гость",
+      aboutStorage: "Бэг TON Storage: {bag}"
     }
   };
   let lang = "en";
@@ -357,55 +297,82 @@ a{color:var(--accent)}
     if (vars) for (const k in vars) s = s.replaceAll("{" + k + "}", vars[k]);
     return s;
   }
-  function fmt(v) {
-    return (Math.round(v * 100) / 100).toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
+  function fmt(v) { return (Math.round(v * 100) / 100).toLocaleString(lang === "ru" ? "ru-RU" : "en-US"); }
+  function fmtAe(units) {
+    if (units == null) return "—";
+    return (Number(units) / 1e7).toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
   }
+  function hexToBigInt(hex) { return BigInt(hex.startsWith("0x") ? hex : "0x" + hex); }
+  function shortAddr(addr) { return addr.slice(0, 4) + "…" + addr.slice(-4); }
 
-  /* ---- TON Connect + Æ jetton ---- */
+  /* ---- page constants ---- */
+  function normalizeRoom(raw) {
+    const value = String(raw || "").trim().toLowerCase();
+    return /^[a-z0-9][a-z0-9.-]{0,79}$/.test(value) ? value : FALLBACK_ROOM;
+  }
+  const ROOM = normalizeRoom(
+    new URLSearchParams(location.search).get("room") ||
+    (location.hostname.endsWith(".ton") ? location.hostname : FALLBACK_ROOM)
+  );
+  function manifestUrlForPage() {
+    const host = location.hostname;
+    if (location.protocol === "https:" && (host === "metaspace.bogatara.ru" || host === "metaspace.su")) {
+      return location.origin + "/tonconnect-manifest.json";
+    }
+    return FALLBACK_MANIFEST;
+  }
   const TON = {
-    manifestUrl: "https://metaspace.bogatara.ru/tonconnect-manifest.json",
+    manifestUrl: manifestUrlForPage(),
     jetton: "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH",
     decimals: 7,
     treasury: "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
     factory: "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
+    ledger: "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
+    ledgerRaw: "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
     vaultCode: "te6ccgECBwEAAXMAAij/AI6I9KQT9LzyyAvtUyDjA+1D2QECAWemRYK7UTQ0gABjhD6QNP/1AHQAfpA0gBVQGwVjhH6QNP/1AHQAfpAVTAE0VUCf+LbPGxVgAwLiMAHQctch0gDSAPpAIRA0UGZvBPhhAvhi7UTQ0gABjhD6QNP/1AHQAfpA0gBVQGwVjhH6QNP/1AHQAfpAVTAE0VUCf+IGkl8G4HAl10kgwh+VMQXTHzCRNuIgghBTVkNMuuMCwAAFwSEVsOMCXwXywIIEBQAKVHQyU0MB4jA0gWIL+EIkxwWRf5X4QiXHBeLy9IIAmahQBfL0cIIJycOAcFM0yFmCEFNWUkZQA8sfy//OySZVIFptbUADf8jPhYDKAM+EQM4B+gKAac9AAlxuAW6wk1vPgZ1Yz4aAz4SA9AD0AM+B4vQAyQH7AEQwBgAyQDTIfwHKAFVAUEXOEsv/AcjOzc7KAMntVAAuyH8BygBVQFBFzhLL/wHIzs3OygDJ7VQ=",
     tonapi: "https://tonapi.io/v2"
   };
-  const AE = 10n ** BigInt(TON.decimals);
+
+  /* ---- api helper ---- */
+  async function getJson(url, opts) {
+    let lastError = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const res = await fetch(url, opts || { cache: "no-store" });
+        if (res.status === 429 || res.status >= 500) {
+          lastError = new Error("HTTP " + res.status);
+          await sleep(1200 * (attempt + 1));
+          continue;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.json();
+      } catch (e) {
+        lastError = e;
+        await sleep(700 * (attempt + 1));
+      }
+    }
+    throw lastError || new Error("request failed");
+  }
+
+  /* ---- TON Connect + Æ wallet ---- */
   let tc = null;
   let wallet = null; // { address, raw, jettonWallet, units }
   let txBusy = false;
 
-  function fmtAe(units) {
-    return (Number(units) / 1e7).toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
-  }
-  function shortAddr(addr) { return addr.slice(0, 4) + "…" + addr.slice(-4); }
   function walletUI() {
     const btn = $("#walletBtn");
-    const line = $("#walletLine");
     if (!btn) return;
-    if (wallet) {
-      btn.textContent = shortAddr(wallet.address);
-      if (line) line.textContent = wallet.units === null ? t("walletLine", { bal: "…" })
-        : wallet.jettonWallet ? t("walletLine", { bal: fmtAe(wallet.units) }) : t("walletNoJetton");
-    } else {
-      btn.textContent = t("wallet");
-      if (line) line.textContent = "";
-    }
+    btn.textContent = wallet ? shortAddr(wallet.address) : t("wallet");
+    btn.title = wallet ? wallet.address : t("wallet");
   }
-  async function refreshBalance() {
-    if (!wallet) return;
+  async function refreshWalletBalance() {
+    if (!wallet) { refreshSheets(); return; }
     try {
-      const res = await fetch(TON.tonapi + "/accounts/" + wallet.raw + "/jettons/" + TON.jetton);
-      if (res.ok) {
-        const j = await res.json();
-        wallet.units = BigInt(j.balance || "0");
-        wallet.jettonWallet = (j.wallet_address && j.wallet_address.address) || null;
-      } else {
-        wallet.units = 0n; wallet.jettonWallet = null;
-      }
+      const j = await getJson(TON.tonapi + "/accounts/" + wallet.raw + "/jettons/" + TON.jetton);
+      wallet.units = BigInt(j.balance || "0");
+      wallet.jettonWallet = (j.wallet_address && j.wallet_address.address) || null;
     } catch (_) { /* keep the previous balance */ }
-    walletUI();
+    refreshSheets();
   }
   function initTonConnect() {
     if (!window.TON_CONNECT_UI || !window.TonCore) return;
@@ -417,14 +384,30 @@ a{color:var(--accent)}
           try { raw = window.TonCore.Address.parse(w.account.address).toRawString(); } catch (_) {}
           wallet = { address: w.account.address, raw, jettonWallet: null, units: null };
           walletUI();
-          refreshBalance();
+          refreshWalletBalance();
           loadOwnedDomains();
+          refreshRoomState();
+          if (!state.voice) connectPresence();
+          if (isOpen("modal-chat")) refreshChat();
         } else {
-          wallet = null; walletUI();
+          const wasVoice = state.voice;
+          wallet = null;
+          walletUI();
+          state.credit = 0n; state.speakingUntil = 0;
+          if (wasVoice) stopVoice({ silent: true, refund: false, reconnectPresence: true });
+          else if (!state.voice) connectPresence();
+          refreshSheets();
+          updateUI();
         }
       });
     } catch (_) { tc = null; }
   }
+  function requireWallet() {
+    if (!tc) { toast(t("walletUnavailable")); return false; }
+    if (!wallet) { toast(t("connectWallet")); tc.openModal(); return false; }
+    return true;
+  }
+
   function jettonTransferBody(units, destination, response) {
     const { beginCell, Address } = window.TonCore;
     return beginCell()
@@ -437,20 +420,6 @@ a{color:var(--accent)}
       .storeCoins(0)
       .storeUint(0, 1)
       .endCell();
-  }
-  function jettonBurnBody(units, response) {
-    const { beginCell, Address } = window.TonCore;
-    return beginCell()
-      .storeUint(0x595f07bc, 32)
-      .storeUint(0, 64)
-      .storeCoins(units)
-      .storeAddress(Address.parse(response))
-      .storeUint(0, 1)
-      .endCell();
-  }
-  function createSpaceCell(domain) {
-    const { beginCell } = window.TonCore;
-    return beginCell().storeUint(0x53504352, 32).storeStringRefTail(domain).endCell();
   }
   function jettonTransferWithPayload(units, destination, response, forwardTon, payload) {
     const { beginCell, Address, toNano } = window.TonCore;
@@ -465,6 +434,10 @@ a{color:var(--accent)}
       .storeBit(0)
       .storeSlice(payload.beginParse())
       .endCell();
+  }
+  function createSpaceCell(domain) {
+    const { beginCell } = window.TonCore;
+    return beginCell().storeUint(0x53504352, 32).storeStringRefTail(domain).endCell();
   }
   async function domainHashOf(domain) {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(domain));
@@ -487,39 +460,12 @@ a{color:var(--accent)}
   async function waitVaultActive(addr) {
     for (let i = 0; i < 24; i++) {
       try {
-        const res = await fetch(TON.tonapi + "/blockchain/accounts/" + addr.toRawString());
-        if (res.ok) {
-          const j = await res.json();
-          if (j.status === "active") return true;
-        }
+        const j = await getJson(TON.tonapi + "/blockchain/accounts/" + addr.toRawString());
+        if (j.status === "active") return true;
       } catch (_) {}
-      await new Promise((r) => setTimeout(r, 1500));
+      await sleep(1500);
     }
     return false;
-  }
-  async function loadOwnedDomains() {
-    const box = $("#domainChoices");
-    if (!box || !wallet) return;
-    try {
-      const res = await fetch(TON.tonapi + "/accounts/" + wallet.raw + "/dns/expiring");
-      if (!res.ok) return;
-      const j = await res.json();
-      const names = (j.items || []).map((it) => it.name).filter(Boolean);
-      if (!names.length) { box.innerHTML = '<div class="terms" data-i18n="tNoDomains">' + t("tNoDomains") + "</div>"; return; }
-      names.sort((a, b) => (a === "sunclock.ton" ? -1 : b === "sunclock.ton" ? 1 : a.localeCompare(b)));
-      box.innerHTML = "";
-      for (const name of names) {
-        const b = document.createElement("button");
-        b.className = "choice"; b.type = "button"; b.dataset.domain = name;
-        b.innerHTML = "<span><b>" + name + "</b></span><span>›</span>";
-        if (chosenDomain === name) b.classList.add("on");
-        b.addEventListener("click", () => {
-          $$("#domainChoices .choice").forEach((x) => x.classList.remove("on"));
-          b.classList.add("on"); chosenDomain = name;
-        });
-        box.appendChild(b);
-      }
-    } catch (_) {}
   }
   async function sendJettonTx(body, gasTon) {
     const { Address, toNano } = window.TonCore;
@@ -529,21 +475,176 @@ a{color:var(--accent)}
       messages: [{ address: target, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
     });
   }
-  const state = { fuel: 0, voice: false, voiceConnecting: false, rateMin: 1, current: "metaspace.ton", palette: 0 };
-  let toastTimer = 0;
-  function toast(text) {
-    const el = $("#toast"); el.textContent = text; el.classList.add("on");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 2600);
+  function ledgerMessageCell(op, room, text) {
+    const { beginCell } = window.TonCore;
+    let b = beginCell().storeUint(op, 32).storeStringRefTail(room);
+    if (text != null) b = b.storeStringRefTail(text);
+    return b.endCell();
   }
-  function setAccent(hex, name) {
-    document.documentElement.style.setProperty("--accent", hex);
-    if (name) toast(t("tCenter", { name }));
+  const OP = { charge: 0x53504347, withdraw: 0x53505744, chat: 0x53504348, speak: 0x53505350, stopSpeaking: 0x53505354 };
+  async function sendToLedger(body, gasTon) {
+    const { toNano } = window.TonCore;
+    return tc.sendTransaction({
+      validUntil: Math.floor(Date.now() / 1000) + 300,
+      messages: [{ address: TON.ledger, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
+    });
+  }
+  async function sendLedgerOp(op, text, gasTon) {
+    return sendToLedger(ledgerMessageCell(op, state.room, text), gasTon);
   }
 
-  /* ---- voice: WebRTC mesh + TURN, signaling over /voice ---- */
+  /* ---- ledger: prepaid Æ, chat and speaking lease ---- */
+  const roomHashes = new Map();
+  async function roomHash(room) {
+    if (!roomHashes.has(room)) roomHashes.set(room, await domainHashOf(room));
+    return roomHashes.get(room);
+  }
+  async function creditKey(room, raw) {
+    const { beginCell, Address } = window.TonCore;
+    return beginCell().storeUint(await roomHash(room), 256).storeAddress(Address.parse(raw)).endCell().hash();
+  }
+  async function speakKey(room, raw) {
+    const { beginCell, Address } = window.TonCore;
+    return beginCell().storeUint(1, 8).storeUint(await roomHash(room), 256).storeAddress(Address.parse(raw)).endCell().hash();
+  }
+  async function ledgerGet(method, keyBuffer) {
+    const url = TON.tonapi + "/blockchain/accounts/" + TON.ledgerRaw + "/methods/" + method +
+      "?args=" + encodeURIComponent("0x" + keyBuffer.toString("hex"));
+    const j = await getJson(url);
+    if (!j.success || !j.stack || !j.stack[0]) throw new Error("getter failed: " + method);
+    return hexToBigInt(j.stack[0].num || "0x0");
+  }
+  async function queryCredit() {
+    if (!wallet) return 0n;
+    return ledgerGet("balanceOf", await creditKey(state.room, wallet.raw));
+  }
+  async function querySpeakingUntil() {
+    if (!wallet) return 0;
+    return Number(await ledgerGet("speakingUntil", await speakKey(state.room, wallet.raw)));
+  }
+  async function waitFor(predicate, timeoutMs = 45000, intervalMs = 2500) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      try { if (await predicate()) return true; } catch (_) {}
+      await sleep(intervalMs);
+    }
+    return false;
+  }
+
+  const state = {
+    room: ROOM,
+    credit: 0n,
+    speakingUntil: 0,
+    voice: false,
+    voiceConnecting: false,
+    signal: "off",
+    chatMessages: [],
+    chatLoaded: false,
+    ownedDomains: [],
+    catalogBag: ""
+  };
+  let leaseTimer = 0;
+  function scheduleLeaseExpiry() {
+    clearTimeout(leaseTimer);
+    if (!state.voice || !state.speakingUntil) return;
+    const ms = (state.speakingUntil - nowSec()) * 1000 + 200;
+    if (ms <= 0) { stopVoice({ expired: true, refund: false }); return; }
+    leaseTimer = setTimeout(() => {
+      if (state.voice && state.speakingUntil && state.speakingUntil <= nowSec()) {
+        stopVoice({ expired: true, refund: false });
+      }
+    }, Math.min(ms, 2147480000));
+  }
+  let roomRefresh = null;
+  function refreshRoomState() {
+    if (roomRefresh) return roomRefresh;
+    roomRefresh = (async () => {
+      try {
+        if (!wallet) {
+          state.credit = 0n; state.speakingUntil = 0;
+        } else {
+          const [credit, until] = await Promise.all([queryCredit(), querySpeakingUntil()]);
+          state.credit = credit;
+          state.speakingUntil = until;
+        }
+      } catch (_) { /* keep the last known value */ }
+      updateUI();
+      refreshSheets();
+      scheduleLeaseExpiry();
+    })().finally(() => { roomRefresh = null; });
+    return roomRefresh;
+  }
+
+  /* ---- star helpers ---- */
+  const peopleEl = $("#people");
+  const personEls = new Map();
+  function hashNum(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = ((h * 31) + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function slotFor(index) {
+    if (index === 0) return { x: 50, y: 50 };
+    const ring = Math.floor((index - 1) / 8);
+    const n = index - 1;
+    const angle = (n % 8) * (Math.PI / 4) + ring * 0.38 + Math.PI / 8;
+    const rx = Math.min(44, 18 + ring * 10);
+    const ry = Math.min(34, 15 + ring * 8);
+    return {
+      x: clamp(50 + Math.cos(angle) * rx, 8, 92),
+      y: clamp(50 + Math.sin(angle) * ry, 18, 80)
+    };
+  }
+  function voiceDisplayName() {
+    if (wallet) return shortAddr(wallet.address);
+    return (t("guest") || "Guest") + "-" + ensurePeerId().slice(0, 4);
+  }
+  function peopleList() {
+    const selfId = voice.id || ensurePeerId();
+    const list = [{ id: selfId, name: voiceDisplayName(), speaking: state.voice, self: true }];
+    for (const p of voice.roster.values()) {
+      if (p.id !== selfId) list.push({ id: p.id, name: p.name, speaking: !!p.speaking, self: false });
+    }
+    list.sort((a, b) => {
+      if (a.self !== b.self) return a.self ? -1 : 1;
+      return String(a.id).localeCompare(String(b.id));
+    });
+    return list;
+  }
+  function renderPeople() {
+    const list = peopleList();
+    const live = new Set();
+    list.forEach((p, index) => {
+      live.add(p.id);
+      let el = personEls.get(p.id);
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "person";
+        el.setAttribute("role", "img");
+        peopleEl.appendChild(el);
+        personEls.set(p.id, el);
+      }
+      const slot = slotFor(index);
+      const h = hashNum(String(p.id));
+      el.style.setProperty("--x", slot.x.toFixed(2) + "%");
+      el.style.setProperty("--y", slot.y.toFixed(2) + "%");
+      el.style.setProperty("--dur", (2.2 + (h % 9) / 10).toFixed(1) + "s");
+      el.style.setProperty("--delay", (-(h % 17) / 10).toFixed(1) + "s");
+      el.classList.toggle("speaking", !!p.speaking);
+      el.classList.toggle("self", !!p.self);
+      el.title = p.name + (p.self ? " · " + t("you") : "") + (p.speaking ? " · Æ" : "");
+      el.setAttribute("aria-label", el.title);
+    });
+    for (const [id, el] of personEls) {
+      if (!live.has(id)) { el.remove(); personEls.delete(id); }
+    }
+  }
+
+  /* ---- voice: signaling + WebRTC mesh + TURN ---- */
   const voice = {
     ws: null, stream: null, peers: new Map(), audioEls: new Map(),
-    iceServers: [], id: "", name: "", room: "", muted: false
+    iceServers: [], id: "", name: "", muted: false, speaking: false,
+    roster: new Map(), socketSeq: 0, connecting: false, presenceTimer: 0, signal: "off"
   };
   function ensurePeerId() {
     let id;
@@ -553,10 +654,6 @@ a{color:var(--accent)}
       try { localStorage.setItem("metaspace.pid", id); } catch (_) {}
     }
     return id;
-  }
-  function voiceDisplayName() {
-    if (wallet) return shortAddr(wallet.address);
-    return "Guest-" + ensurePeerId().slice(0, 4);
   }
   function voiceSend(obj) {
     const ws = voice.ws;
@@ -603,7 +700,7 @@ a{color:var(--accent)}
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "failed" || pc.connectionState === "closed") {
         removeVoicePeer(peerId);
-        updateFuel();
+        updateUI();
       }
     };
     if (voice.stream) voice.stream.getTracks().forEach((track) => pc.addTrack(track, voice.stream));
@@ -627,6 +724,7 @@ a{color:var(--accent)}
     }
   }
   async function onVoiceOffer(msg) {
+    if (!voice.speaking || !voice.stream) return;
     removeVoicePeer(msg.from);
     const peer = createVoicePeer(msg.from, msg.name);
     try {
@@ -638,7 +736,7 @@ a{color:var(--accent)}
       voiceSend({ type: "answer", to: msg.from, sdp: answer });
     } catch (_) {
       removeVoicePeer(msg.from);
-      updateFuel();
+      updateUI();
     }
   }
   async function onVoiceAnswer(msg) {
@@ -650,7 +748,7 @@ a{color:var(--accent)}
       flushVoiceIce(peer);
     } catch (_) {
       removeVoicePeer(msg.from);
-      updateFuel();
+      updateUI();
     }
   }
   function onVoiceIce(msg) {
@@ -662,89 +760,292 @@ a{color:var(--accent)}
       peer.queue.push(msg.candidate);
     }
   }
+  function applyRoster(peers) {
+    voice.roster.clear();
+    for (const p of peers || []) {
+      if (!p || !p.id || p.id === voice.id) continue;
+      voice.roster.set(p.id, {
+        id: p.id,
+        name: p.name || "Guest",
+        speaking: !!p.speaking,
+        muted: !!p.muted,
+        account: p.account || ""
+      });
+    }
+    updateUI();
+  }
   function handleVoiceMessage(msg) {
     if (!msg || typeof msg !== "object") return;
     switch (msg.type) {
       case "welcome":
         voice.id = msg.id; voice.name = msg.name; voice.iceServers = msg.iceServers || [];
-        state.voiceConnecting = false; state.voice = true;
-        updateFuel();
-        for (const peer of msg.peers || []) connectToVoicePeer(peer.id, peer.name);
+        voice.connecting = false;
+        state.signal = "on";
+        state.voice = voice.speaking;
+        state.voiceConnecting = false;
+        applyRoster(msg.peers || []);
+        if (voice.speaking) {
+          for (const p of msg.peers || []) if (p.speaking) connectToVoicePeer(p.id, p.name);
+        }
         break;
-      case "peer-joined":
+      case "peer-joined": {
+        if (!msg.id || msg.id === voice.id) break;
+        voice.roster.set(msg.id, { id: msg.id, name: msg.name || "Guest", speaking: !!msg.speaking, muted: !!msg.muted, account: msg.account || "" });
+        // A new speaking peer initiates the offer to us; we only wait for it.
+        updateUI();
         break;
+      }
       case "peer-state": {
-        const peer = voice.peers.get(msg.id);
-        if (peer) { peer.muted = !!msg.muted; updateFuel(); }
+        const p = voice.roster.get(msg.id);
+        if (p) {
+          p.muted = !!msg.muted;
+          if (typeof msg.speaking === "boolean") {
+            const was = p.speaking;
+            p.speaking = msg.speaking;
+            if (!was && p.speaking && voice.speaking && !voice.peers.has(msg.id)) connectToVoicePeer(msg.id, p.name);
+          }
+          updateUI();
+        }
         break;
       }
       case "offer": onVoiceOffer(msg); break;
       case "answer": onVoiceAnswer(msg); break;
       case "ice": onVoiceIce(msg); break;
-      case "peer-left": removeVoicePeer(msg.id); updateFuel(); break;
+      case "peer-left":
+        voice.roster.delete(msg.id);
+        removeVoicePeer(msg.id);
+        updateUI();
+        break;
       case "error":
         toast(msg.message || t("voiceError"));
-        stopVoice({ silent: true });
+        if (msg.code === "room_full" || msg.code === "too_many_speakers") {
+          if (state.voice) stopVoice({ silent: true, refund: false, reconnectPresence: true });
+          else { voice.connecting = false; schedulePresenceReconnect(); }
+        }
         break;
     }
   }
+
+  function voiceEndpoints() {
+    const list = [];
+    if (location.protocol === "https:" && /(^|\.)metaspace\.(bogatara\.ru|su)$/.test(location.hostname)) {
+      list.push("wss://" + location.host + "/voice");
+    }
+    list.push("wss://metaspace.bogatara.ru/voice");
+    list.push("wss://metaspace.su/voice");
+    return Array.from(new Set(list));
+  }
+  function cancelVoiceSocket() {
+    voice.socketSeq++;
+    const ws = voice.ws; voice.ws = null;
+    if (ws) {
+      try {
+        ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+        ws.close();
+      } catch (_) {}
+    }
+  }
+  function newSessionId() {
+    return (crypto.randomUUID && crypto.randomUUID()) || ("ms-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10));
+  }
+  function connectVoiceSocket(speaking) {
+    cancelVoiceSocket();
+    const seq = voice.socketSeq;
+    return new Promise((resolve, reject) => {
+      const endpoints = voiceEndpoints();
+      const id = speaking ? newSessionId() : ensurePeerId();
+      const name = voiceDisplayName();
+      const account = wallet ? wallet.raw : "";
+      const params = new URLSearchParams({ room: state.room, id, name, speaking: speaking ? "1" : "0", account });
+      let index = 0;
+      let settled = false;
+      voice.connecting = true;
+      function fail() {
+        if (settled || seq !== voice.socketSeq) return;
+        settled = true;
+        voice.connecting = false;
+        state.signal = "off";
+        updateUI();
+        reject(new Error("signaling unavailable"));
+      }
+      function next() {
+        if (settled || seq !== voice.socketSeq) return;
+        if (index >= endpoints.length) { fail(); return; }
+        const url = endpoints[index++] + "?" + params.toString();
+        let ws;
+        try { ws = new WebSocket(url); } catch (_) { next(); return; }
+        let opened = false;
+        const timer = setTimeout(() => {
+          if (opened || settled || seq !== voice.socketSeq) return;
+          try { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; ws.close(); } catch (_) {}
+          next();
+        }, 7000);
+        ws.onopen = () => {
+          if (seq !== voice.socketSeq) { try { ws.close(); } catch (_) {} return; }
+          if (opened) return;
+          opened = true;
+          clearTimeout(timer);
+          voice.ws = ws;
+          voice.id = id;
+          voice.name = name;
+          voice.speaking = speaking;
+          voice.connecting = false;
+          state.signal = "on";
+          updateUI();
+          resolve(ws);
+        };
+        ws.onmessage = (ev) => {
+          if (voice.ws !== ws) return;
+          let msg; try { msg = JSON.parse(ev.data); } catch (_) { return; }
+          handleVoiceMessage(msg);
+        };
+        ws.onclose = () => {
+          clearTimeout(timer);
+          if (!opened) {
+            if (!settled && seq === voice.socketSeq) next();
+            return;
+          }
+          if (voice.ws !== ws) return;
+          voice.ws = null;
+          voice.connecting = false;
+          state.signal = "off";
+          updateUI();
+          if (voice.speaking || state.voice) {
+            stopVoice({ silent: true, refund: false, reconnectPresence: true });
+            toast(t("voiceDisconnected"));
+          } else if (seq === voice.socketSeq) {
+            schedulePresenceReconnect();
+          }
+        };
+        ws.onerror = () => {};
+      }
+      next();
+    });
+  }
+  function schedulePresenceReconnect() {
+    clearTimeout(voice.presenceTimer);
+    voice.presenceTimer = setTimeout(() => {
+      if (!state.voice && !state.voiceConnecting) connectPresence();
+    }, 6000);
+  }
+  function connectPresence() {
+    if (state.voice || state.voiceConnecting) return;
+    if (voice.ws && voice.ws.readyState === WebSocket.OPEN && !voice.speaking) return;
+    connectVoiceSocket(false).catch(() => { state.signal = "off"; updateUI(); schedulePresenceReconnect(); });
+  }
+
   async function startVoice() {
     if (state.voice || state.voiceConnecting) return;
-    if (state.fuel <= 0) { toast(t("tChargeFirst")); return; }
+    if (txBusy) { toast(t("voiceBusy")); return; }
+    if (!requireWallet()) return;
     if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast(t("voiceUnsupported")); return;
+      toast(t("voiceUnavailable")); return;
     }
-    state.voiceConnecting = true; updateFuel();
+    state.voiceConnecting = true;
+    updateUI();
+    let stream = null;
     try {
-      voice.stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: false
       });
+      voice.stream = stream;
       voice.muted = false;
-      const id = ensurePeerId();
-      const name = voiceDisplayName();
-      voice.id = id; voice.name = name; voice.room = state.current;
-      const proto = location.protocol === "https:" ? "wss://" : "ws://";
-      const ws = new WebSocket(proto + location.host + "/voice?room=" + encodeURIComponent(voice.room) +
-        "&name=" + encodeURIComponent(name) + "&id=" + encodeURIComponent(id));
-      voice.ws = ws;
-      ws.onmessage = (ev) => {
-        let msg; try { msg = JSON.parse(ev.data); } catch (_) { return; }
-        handleVoiceMessage(msg);
-      };
-      ws.onclose = () => {
-        if (voice.ws !== ws) return;
-        voice.ws = null;
-        const wasOn = state.voice;
-        stopVoice({ silent: true });
-        toast(t(wasOn ? "voiceDisconnected" : "voiceError"));
-      };
-      ws.onerror = () => {};
+      await refreshRoomState();
+      if (state.speakingUntil <= nowSec()) {
+        if (state.credit < AE) {
+          stopVoice({ silent: true, refund: false, reconnectPresence: true });
+          toast(t("voiceNeedCredit"));
+          openModal("modal-charge");
+          refreshSheets();
+          return;
+        }
+        txBusy = true;
+        try {
+          toast(t("confirmTx"));
+          await sendLedgerOp(OP.speak, null, "0.05");
+          const sk = await speakKey(state.room, wallet.raw);
+          const ok = await waitFor(async () => (await ledgerGet("speakingUntil", sk)) > BigInt(nowSec()), 45000, 2500);
+          if (!ok) throw new Error("lease is not active");
+          await refreshRoomState();
+        } finally {
+          txBusy = false;
+        }
+      }
+      voice.speaking = true;
+      await connectVoiceSocket(true);
+      state.voice = true;
+      state.voiceConnecting = false;
+      updateUI();
+      scheduleLeaseExpiry();
+      if (voice.muted) {
+        voice.muted = false;
+        voiceSend({ type: "state", muted: false });
+      }
     } catch (err) {
-      stopVoice({ silent: true });
       const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
-      toast(t(denied ? "voiceMicDenied" : "voiceError"));
+      stopVoice({ silent: true, refund: false, reconnectPresence: true });
+      if (!state.voice) {
+        toast(t(denied ? "voiceMicDenied" : "voiceError"));
+      }
     }
   }
   function stopVoice(opts) {
+    const options = opts || {};
     const wasOn = state.voice;
     state.voice = false; state.voiceConnecting = false;
-    const ws = voice.ws; voice.ws = null;
-    if (ws) {
-      try { ws.onclose = null; ws.onmessage = null; ws.onerror = null; ws.close(); } catch (_) {}
-    }
-    for (const peerId of Array.from(voice.peers.keys())) removeVoicePeer(peerId);
+    voice.speaking = false; voice.muted = false;
+    voice.peers.forEach((_, id) => removeVoicePeer(id));
     voice.peers.clear();
     if (voice.stream) {
       voice.stream.getTracks().forEach((track) => { try { track.stop(); } catch (_) {} });
       voice.stream = null;
     }
-    voice.iceServers = []; voice.muted = false; voice.room = "";
-    updateFuel();
-    if (wasOn && opts && !opts.silent) toast(t("voiceStopped"));
+    voice.roster.clear();
+    voice.iceServers = [];
+    cancelVoiceSocket();
+    updateUI();
+    if (wasOn && options.expired) toast(t("voiceFuelEmpty"));
+    else if (wasOn && options.silent !== true) toast(t("voiceStopped"));
+    if (options.refund && wasOn && wallet && state.speakingUntil > nowSec()) refundSpeaking();
+    if (options.reconnectPresence !== false) setTimeout(connectPresence, 350);
+  }
+  async function refundSpeaking() {
+    if (txBusy || !tc || !wallet) return;
+    if (state.speakingUntil <= nowSec()) return;
+    txBusy = true;
+    try {
+      toast(t("voiceRefundConfirm"));
+      await sendLedgerOp(OP.stopSpeaking, null, "0.05");
+      const sk = await speakKey(state.room, wallet.raw);
+      const cleared = await waitFor(async () => (await ledgerGet("speakingUntil", sk)) === 0n, 12000, 2000);
+      await refreshRoomState();
+      if (cleared) toast(t("voiceRefundDone"));
+    } catch (_) { /* User may cancel the wallet prompt; the lease stays usable. */ }
+    finally { txBusy = false; }
+  }
+  function updateUI() {
+    const voiceBtn = $("#voiceBtn");
+    if (voiceBtn) {
+      voiceBtn.classList.toggle("on", state.voice);
+      voiceBtn.classList.toggle("loading", state.voiceConnecting);
+      voiceBtn.disabled = state.voiceConnecting;
+      const label = state.voice ? t("voiceStop") : state.voiceConnecting ? t("voiceConnecting") : t("voiceStart");
+      voiceBtn.title = label;
+      voiceBtn.setAttribute("aria-label", label);
+      voiceBtn.setAttribute("aria-pressed", state.voice ? "true" : "false");
+    }
+    const dot = $("#signalDot");
+    if (dot) {
+      dot.classList.toggle("on", state.signal === "on");
+      dot.classList.toggle("off", state.signal !== "on");
+      dot.title = state.signal === "on" ? t("signalOn") : t("signalOff");
+      dot.setAttribute("aria-label", dot.title);
+    }
+    renderPeople();
   }
 
-  /* ---- starfield ---- */
+  /* ---- starfield / pointer / gyro ---- */
   const cv = $("#stars"), ctx = cv.getContext("2d");
   let stars = [], W = 0, H = 0, dpr = 1, para = { x: 0, y: 0 };
   function resize() {
@@ -752,10 +1053,10 @@ a{color:var(--accent)}
     W = innerWidth; H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.min(180, Math.round(W * H / 9000));
+    const n = Math.min(480, Math.round(W * H / 3500));
     stars = Array.from({ length: n }, () => ({
       x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 0.7,
-      s: Math.random() < 0.08 ? 2 : 1, p: Math.random() * 6.28, c: Math.random()
+      s: Math.random() < 0.055 ? 2 : 1, p: Math.random() * 6.28, c: Math.random()
     }));
   }
   function draw(t) {
@@ -763,23 +1064,22 @@ a{color:var(--accent)}
     for (const st of stars) {
       const x = (st.x + para.x * 14 * st.z + W) % W;
       const y = (st.y + para.y * 14 * st.z + H) % H;
-      const tw = 0.55 + 0.45 * Math.sin(t / 900 + st.p);
-      ctx.globalAlpha = tw * st.z;
-      ctx.fillStyle = st.c < 0.14 ? "#FFC94D" : st.c < 0.22 ? "#b58cff" : "#e9e6ff";
+      const tw = 0.5 + 0.45 * Math.sin(t / 1100 + st.p);
+      ctx.globalAlpha = Math.min(1, tw * st.z * 0.95);
+      ctx.fillStyle = st.c < 0.2 ? "#b9c8ff" : st.c < 0.32 ? "#ffe9b8" : "#ffffff";
       ctx.fillRect(x, y, st.s, st.s);
     }
     ctx.globalAlpha = 1;
     if (!document.hidden) requestAnimationFrame(draw);
   }
-  resize(); addEventListener("resize", resize); requestAnimationFrame(draw);
+  resize();
+  addEventListener("resize", resize);
+  requestAnimationFrame(draw);
 
-  /* ---- gyro / pointer tilt ---- */
-  const world = $(".world");
   let tilt = { x: 0, y: 0 };
   function applyTilt() {
-    world.style.setProperty("--rx", (-tilt.y * 22).toFixed(2) + "deg");
-    world.style.setProperty("--ry", (tilt.x * 22).toFixed(2) + "deg");
     para.x = tilt.x; para.y = tilt.y;
+    peopleEl.style.transform = "translate(" + (-tilt.x * 7).toFixed(1) + "px," + (-tilt.y * 7).toFixed(1) + "px)";
   }
   let gyroOn = false;
   function onOrient(e) {
@@ -789,15 +1089,26 @@ a{color:var(--accent)}
     applyTilt();
   }
   async function toggleGyro() {
-    if (gyroOn) { removeEventListener("deviceorientation", onOrient); gyroOn = false; $("#gyroBtn").textContent = t("gyro"); return; }
+    const btn = $("#gyroBtn");
+    if (gyroOn) {
+      removeEventListener("deviceorientation", onOrient);
+      gyroOn = false;
+      btn.classList.remove("on");
+      btn.setAttribute("aria-pressed", "false");
+      btn.title = t("gyro"); btn.setAttribute("aria-label", t("gyro"));
+      return;
+    }
     try {
       if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
         const p = await DeviceOrientationEvent.requestPermission();
         if (p !== "granted") { toast(t("gyroDenied")); return; }
       }
       addEventListener("deviceorientation", onOrient);
-      gyroOn = true; $("#gyroBtn").textContent = t("gyroOn");
-    } catch { toast(t("gyroUnavailable")); }
+      gyroOn = true;
+      btn.classList.add("on");
+      btn.setAttribute("aria-pressed", "true");
+      btn.title = t("gyroOn"); btn.setAttribute("aria-label", t("gyroOn"));
+    } catch (_) { toast(t("gyroUnavailable")); }
   }
   $("#gyroBtn").addEventListener("click", toggleGyro);
   addEventListener("pointermove", (e) => {
@@ -807,226 +1118,369 @@ a{color:var(--accent)}
     applyTilt();
   }, { passive: true });
 
-  /* ---- views ---- */
-  function view(name) {
-    $("#lobby").classList.toggle("hidden", name !== "lobby");
-    $("#room").classList.toggle("hidden", name !== "room");
+  /* ---- charge / donate ---- */
+  function parseAe(text) {
+    let s = String(text || "").trim().replace(/\s+/g, "").replace(",", ".");
+    if (!/^\d+(\.\d{0,7})?$/.test(s)) return null;
+    if (s.startsWith(".")) s = "0" + s;
+    const [whole, frac = ""] = s.split(".");
+    try {
+      return BigInt(whole) * AE + BigInt((frac + "0000000").slice(0, 7));
+    } catch (_) { return null; }
   }
-  function updateFuel() {
-    const pct = clamp(state.fuel / 30 * 100, 0, 100);
-    $("#fuelText").textContent = fmt(state.fuel) + " Æ";
-    $("#fuelBar").style.width = pct + "%";
-    const voiceState = $("#voiceState");
-    if (voiceState) {
-      if (state.voiceConnecting) voiceState.textContent = t("voiceConnecting");
-      else if (state.voice) {
-        const names = [voiceDisplayName()].concat(Array.from(voice.peers.values()).map((p) => (p.name || "Guest") + (p.muted ? " (muted)" : "")));
-        voiceState.textContent = t("voiceOn", { min: fmt(state.fuel * state.rateMin) }) + " · " + t("voicePeersN", { n: names.length });
-      } else voiceState.textContent = t("voiceOff");
+  function toast(text) {
+    const el = $("#toast");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add("on");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => el.classList.remove("on"), 2800);
+  }
+  function refreshSheets() {
+    const walletBal = wallet && wallet.units != null ? fmtAe(wallet.units) : "—";
+    const credit = fmtAe(state.credit);
+    const cb = $("#chargeBalance");
+    if (cb) cb.textContent = t("chargeBalance", { credit, wallet: walletBal });
+    const wi = $("#withdrawInfo");
+    if (wi) {
+      if (state.credit > 0n) {
+        const net = state.credit * 9500n / 10000n;
+        wi.textContent = t("withdrawInfo", { bal: credit, net: fmtAe(net) });
+      } else wi.textContent = t("noCredit");
     }
-    const voiceBtn = $("#voiceBtn");
-    if (voiceBtn) {
-      voiceBtn.textContent = state.voiceConnecting ? t("voiceConnectingShort") : state.voice ? t("voiceStop") : t("voiceStart");
-      voiceBtn.disabled = state.voiceConnecting;
-    }
-    const mute = $("#muteBtn");
-    if (mute) {
-      mute.classList.toggle("hidden", !state.voice);
-      mute.textContent = voice.muted ? t("voiceUnmute") : t("voiceMute");
-    }
-    const peersLine = $("#voicePeers");
-    if (peersLine) {
-      if (state.voice) {
-        const names = [voiceDisplayName()].concat(Array.from(voice.peers.values()).map((p) => (p.name || "Guest") + (p.muted ? " (muted)" : "")));
-        peersLine.textContent = t("voiceInRoom", { n: names.length, names: names.join(" · ") });
-        peersLine.classList.remove("hidden");
-      } else {
-        peersLine.textContent = ""; peersLine.classList.add("hidden");
+    const cm = $("#chatMeta");
+    if (cm) cm.textContent = wallet ? t("chatMeta", { bal: credit }) : t("chatNoWallet");
+    const cr = $("#chatRoom");
+    if (cr) cr.textContent = state.room;
+    const il = $("#infoLedger");
+    if (il) il.textContent = t("infoLedger", { addr: TON.ledger });
+    const is = $("#infoStorage");
+    if (is) { is.textContent = state.catalogBag ? t("infoStorage", { bag: state.catalogBag }) : ""; is.hidden = !state.catalogBag; }
+  }
+  function openCharge() {
+    if (!requireWallet()) return;
+    openModal("modal-charge");
+    refreshSheets();
+    const input = $("#chargeAmount");
+    if (input && !input.value) input.value = "10";
+    setTimeout(() => input && input.focus(), 60);
+  }
+  async function chargeIn() {
+    if (txBusy) { toast(t("txBusy")); return; }
+    if (!requireWallet()) return;
+    const amount = parseAe($("#chargeAmount").value);
+    if (!amount || amount < 10n * AE) { toast(t("minCharge")); return; }
+    if (!wallet.jettonWallet || (wallet.units != null && wallet.units < amount)) { toast(t("lowAe")); return; }
+    txBusy = true;
+    try {
+      const before = state.credit;
+      toast(t("confirmTx"));
+      const payload = ledgerMessageCell(OP.charge, state.room);
+      const body = jettonTransferWithPayload(amount, TON.ledger, wallet.address, "0.05", payload);
+      await sendJettonTx(body, "0.2");
+      const ok = await waitFor(async () => (await queryCredit()) >= before + amount, 45000, 2500);
+      await refreshRoomState();
+      await refreshWalletBalance();
+      closeModals();
+      toast(ok ? t("chargeSuccess", { bal: fmtAe(amount) }) : t("txFail"));
+    } catch (_) { toast(t("txFail")); }
+    finally { txBusy = false; }
+  }
+  async function chargeOut() {
+    if (txBusy) { toast(t("txBusy")); return; }
+    if (!requireWallet()) return;
+    if (state.credit <= 0n) { toast(t("noCredit")); return; }
+    txBusy = true;
+    try {
+      const net = state.credit * 9500n / 10000n;
+      toast(t("confirmTx"));
+      await sendLedgerOp(OP.withdraw, null, "0.25");
+      const ok = await waitFor(async () => (await queryCredit()) === 0n, 45000, 2500);
+      await refreshRoomState();
+      await refreshWalletBalance();
+      closeModals();
+      toast(ok ? t("chargeOutSuccess", { bal: fmtAe(net) }) : t("txFail"));
+    } catch (_) { toast(t("txFail")); }
+    finally { txBusy = false; }
+  }
+  function openDonate() {
+    if (!requireWallet()) return;
+    openModal("modal-donate");
+    setTimeout(() => $("#donateAmount").focus(), 60);
+  }
+  async function donate() {
+    if (txBusy) { toast(t("txBusy")); return; }
+    if (!requireWallet()) return;
+    const amount = parseAe($("#donateAmount").value);
+    if (!amount || amount <= 0n) { toast(t("txFail")); return; }
+    if (!wallet.jettonWallet || (wallet.units != null && wallet.units < amount)) { toast(t("lowAe")); return; }
+    txBusy = true;
+    try {
+      toast(t("confirmTx"));
+      const body = jettonTransferBody(amount, TON.treasury, wallet.address);
+      await sendJettonTx(body, "0.1");
+      closeModals();
+      toast(t("donateSuccess", { bal: fmtAe(amount) }));
+      setTimeout(refreshWalletBalance, 2500);
+    } catch (_) { toast(t("donateFail")); }
+    finally { txBusy = false; }
+  }
+
+  /* ---- chat: successful Chat transactions stored on TON ---- */
+  function decodeChatBody(raw) {
+    try {
+      const hex = /^[0-9a-f]+$/i.test(raw || "");
+      const bytes = hex ? Buffer.from(raw, "hex") : Buffer.from(raw || "", "base64");
+      const cell = window.TonCore.Cell.fromBoc(bytes)[0];
+      const s = cell.beginParse();
+      if (s.loadUint(32) !== OP.chat) return null;
+      const room = s.loadStringRefTail();
+      const text = s.loadStringRefTail();
+      return { room, text };
+    } catch (_) { return null; }
+  }
+  async function refreshChat() {
+    try {
+      const j = await getJson(TON.tonapi + "/blockchain/accounts/" + TON.ledgerRaw + "/transactions?limit=100");
+      const out = [];
+      for (const tx of j.transactions || []) {
+        if (!tx.success || tx.aborted) continue;
+        const m = tx.in_msg || {};
+        if (m.op_code !== "0x53504348") continue;
+        const decoded = decodeChatBody(m.raw_body);
+        if (!decoded || decoded.room !== state.room) continue;
+        const source = (m.source && m.source.address) || "";
+        if (!source) continue;
+        out.push({ source, text: decoded.text, utime: tx.utime || 0, lt: tx.lt || "0" });
+      }
+      out.sort((a, b) => (Number(a.lt) - Number(b.lt)) || (a.utime - b.utime));
+      state.chatMessages = out.slice(-60);
+      state.chatLoaded = true;
+      renderChat();
+    } catch (_) { /* keep the previous messages */ }
+  }
+  function renderChat() {
+    const list = $("#chatList");
+    if (!list) return;
+    const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+    list.innerHTML = "";
+    if (!state.chatMessages.length) {
+      const empty = document.createElement("div");
+      empty.className = "chat-empty";
+      empty.textContent = t("chatEmpty");
+      list.appendChild(empty);
+    } else {
+      for (const m of state.chatMessages) {
+        const row = document.createElement("div");
+        row.className = "msg" + (wallet && m.source === wallet.raw ? " mine" : "");
+        const who = document.createElement("b");
+        who.textContent = shortAddr(m.source);
+        const text = document.createElement("span");
+        text.textContent = m.text;
+        const time = document.createElement("small");
+        time.textContent = new Date((m.utime || 0) * 1000).toLocaleTimeString(lang === "ru" ? "ru-RU" : "en-US", { hour: "2-digit", minute: "2-digit" });
+        row.append(who, text, time);
+        list.appendChild(row);
       }
     }
+    if (stick) list.scrollTop = list.scrollHeight;
   }
-  function sparks(n = 8) {
-    const box = $("#sparks");
-    for (let i = 0; i < n; i++) {
-      const s = document.createElement("span"); s.className = "spark";
-      const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 70;
-      s.style.setProperty("--dx", (Math.cos(a) * r).toFixed(0) + "px");
-      s.style.setProperty("--dy", (-40 + Math.sin(a) * r).toFixed(0) + "px");
-      s.style.animationDelay = (Math.random() * 0.12) + "s";
-      box.appendChild(s); setTimeout(() => s.remove(), 900);
+  let chatTimer = 0;
+  function openChat() {
+    openModal("modal-chat");
+    const roomEl = $("#chatRoom");
+    if (roomEl) roomEl.textContent = state.room;
+    refreshChat();
+    refreshSheets();
+    setTimeout(() => $("#chatInput").focus(), 60);
+    clearInterval(chatTimer);
+    chatTimer = setInterval(() => { if (isOpen("modal-chat")) refreshChat(); }, 7000);
+  }
+  async function sendChat() {
+    if (txBusy) { toast(t("txBusy")); return; }
+    if (!requireWallet()) return;
+    const input = $("#chatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    if (new TextEncoder().encode(text).length > 400) { toast(t("chatTooLong")); return; }
+    await refreshRoomState();
+    if (state.credit < AE) {
+      toast(t("chatNeedCredit"));
+      openModal("modal-charge");
+      refreshSheets();
+      return;
     }
-  }
-  $("#enterBtn").addEventListener("click", () => { state.current = "metaspace.ton"; $("#roomName").textContent = state.current; view("room"); updateFuel(); });
-  $("#createBtn").addEventListener("click", () => openModal("modal-create"));
-  $("#backBtn").addEventListener("click", () => { stopVoice({ silent: true }); view("lobby"); });
-  async function chargeFuel() {
-    if (txBusy) return;
-    if (!tc) { toast(t("tWalletUnavailable")); return; }
-    if (!wallet) { toast(t("tConnectWallet")); tc.openModal(); return; }
-    if (!wallet.jettonWallet || (wallet.units ?? 0n) < 30n * AE) { toast(t("tLowAe")); return; }
     txBusy = true;
     try {
-      toast(t("tConfirmTx"));
-      const body = jettonTransferBody(30n * AE, TON.treasury, wallet.address);
-      await sendJettonTx(body, "0.1");
-      state.fuel += 30; sparks(12); updateFuel(); toast(t("tTxCharged"));
-      setTimeout(refreshBalance, 2500);
-    } catch (_) { toast(t("tTxFail")); }
+      const before = state.credit;
+      toast(t("chatSending"));
+      await sendLedgerOp(OP.chat, text, "0.05");
+      const ok = await waitFor(async () => (await queryCredit()) <= before - AE, 45000, 2500);
+      await refreshRoomState();
+      input.value = "";
+      await refreshChat();
+      toast(ok ? t("chatSent") : t("chatPending"));
+    } catch (_) { toast(t("txFail")); }
     finally { txBusy = false; }
   }
-  async function burnAe() {
-    if (txBusy) return;
-    if (!tc) { toast(t("tWalletUnavailable")); return; }
-    if (!wallet) { toast(t("tConnectWallet")); tc.openModal(); return; }
-    if (!wallet.jettonWallet || (wallet.units ?? 0n) < 10n * AE) { toast(t("tLowAe")); return; }
-    txBusy = true;
-    try {
-      toast(t("tConfirmTx"));
-      const body = jettonBurnBody(10n * AE, wallet.address);
-      await sendJettonTx(body, "0.05");
-      sparks(16); updateFuel(); toast(t("tTxBurned"));
-      setTimeout(refreshBalance, 2500);
-    } catch (_) { toast(t("tTxFail")); }
-    finally { txBusy = false; }
-  }
-  $("#chargeBtn").addEventListener("click", chargeFuel);
-  $("#burnBtn").addEventListener("click", burnAe);
-  $("#voiceBtn").addEventListener("click", async () => {
-    if (state.voice || state.voiceConnecting) { stopVoice(); return; }
-    await startVoice();
-  });
-  $("#muteBtn").addEventListener("click", () => {
-    if (!voice.stream) return;
-    voice.muted = !voice.muted;
-    voice.stream.getAudioTracks().forEach((track) => { track.enabled = !voice.muted; });
-    voiceSend({ type: "state", muted: voice.muted });
-    updateFuel();
-  });
-  setInterval(() => {
-    if (state.voice && state.fuel > 0) {
-      state.fuel = Math.max(0, state.fuel - 1 / 60 / state.rateMin);
-      if (state.fuel === 0) { stopVoice({ silent: true }); toast(t("voiceFuelEmpty")); }
-      if (Math.random() < 0.5) sparks(1);
-      updateFuel();
-    }
-  }, 1000);
-  addEventListener("beforeunload", () => stopVoice({ silent: true }));
-  updateFuel();
 
-  /* ---- TON Storage catalog ---- */
-  let storageBag = "";
-  function renderStorageNote() {
-    const el = $("#storageNote");
-    if (!el) return;
-    if (storageBag) { el.textContent = t("aboutStorage", { bag: storageBag }); el.hidden = false; }
-    else { el.textContent = ""; el.hidden = true; }
+  /* ---- create a space ---- */
+  let chosenDomain = null;
+  function showDomainsMessage(key) {
+    const box = $("#domainChoices");
+    if (!box) return;
+    box.innerHTML = '<div class="terms">' + t(key) + "</div>";
   }
+  async function loadOwnedDomains() {
+    const box = $("#domainChoices");
+    if (!box) return;
+    if (!wallet) { showDomainsMessage("connectToCreate"); return; }
+    try {
+      const j = await getJson(TON.tonapi + "/accounts/" + wallet.raw + "/dns/expiring");
+      const names = (j.items || []).map((it) => it.name).filter(Boolean);
+      state.ownedDomains = names;
+      if (!names.length) { showDomainsMessage("noDomains"); return; }
+      names.sort((a, b) => (a === "sunclock.ton" ? -1 : b === "sunclock.ton" ? 1 : a.localeCompare(b)));
+      box.innerHTML = "";
+      for (const name of names) {
+        const b = document.createElement("button");
+        b.className = "choice"; b.type = "button"; b.dataset.domain = name;
+        b.innerHTML = "<span><b>" + name.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c])) + "</b></span><span>›</span>";
+        if (chosenDomain === name) b.classList.add("on");
+        b.addEventListener("click", () => {
+          $$("#domainChoices .choice").forEach((x) => x.classList.remove("on"));
+          b.classList.add("on"); chosenDomain = name;
+        });
+        box.appendChild(b);
+      }
+    } catch (_) { showDomainsMessage("noDomains"); }
+  }
+  async function createSpace() {
+    if (txBusy) { toast(t("txBusy")); return; }
+    if (!chosenDomain) { toast(t("chooseDomain")); return; }
+    if (chosenDomain === "metaspace.ton") { toast(t("rootDomain")); return; }
+    if (!requireWallet()) return;
+    if (!wallet.jettonWallet || (wallet.units != null && wallet.units < 300n * AE)) { toast(t("lowAeCreate")); return; }
+    txBusy = true;
+    try {
+      const dns = await getJson(TON.tonapi + "/dns/" + encodeURIComponent(chosenDomain));
+      const owner = dns && dns.item && dns.item.owner && dns.item.owner.address;
+      if (!owner || owner !== wallet.raw) { toast(t("domainNotOwned", { domain: chosenDomain })); return; }
+      toast(t("confirmTx"));
+      const payload = createSpaceCell(chosenDomain);
+      const body = jettonTransferWithPayload(300n * AE, TON.factory, wallet.address, "0.15", payload);
+      await sendJettonTx(body, "0.35");
+      toast(t("createPending"));
+      const vault = await computeVault(chosenDomain);
+      closeModals();
+      const room = chosenDomain;
+      state.room = normalizeRoom(room);
+      state.credit = 0n; state.speakingUntil = 0; state.chatMessages = []; state.chatLoaded = false;
+      connectPresence();
+      refreshRoomState();
+      const ok = await waitVaultActive(vault);
+      toast(ok ? t("created", { domain: chosenDomain }) : t("createTimeout"));
+      setTimeout(refreshWalletBalance, 2500);
+    } catch (_) { toast(t("txFail")); }
+    finally { txBusy = false; }
+  }
+
+  /* ---- language ---- */
+  function applyLang(next) {
+    lang = next === "ru" ? "ru" : "en";
+    try { localStorage.setItem("metaspace.lang", lang); } catch (_) {}
+    document.documentElement.lang = lang;
+    document.title = t("pageTitle");
+    $$(".lang-btn").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+    const langBox = document.querySelector(".lang");
+    if (langBox) langBox.setAttribute("aria-label", t("langLabel"));
+    $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+    $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+    $$("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    $$("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    walletUI();
+    refreshSheets();
+    renderChat();
+    if (gyroOn) { $("#gyroBtn").title = t("gyroOn"); $("#gyroBtn").setAttribute("aria-label", t("gyroOn")); }
+    if (!wallet) showDomainsMessage("connectToCreate");
+    else loadOwnedDomains();
+    updateUI();
+  }
+  $$(".lang-btn").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
+
+  /* ---- modals / controls ---- */
+  function isOpen(id) { return !$("#" + id).classList.contains("hidden"); }
+  function openModal(id) {
+    $$(".modal").forEach((m) => m.classList.add("hidden"));
+    const el = $("#" + id);
+    if (el) el.classList.remove("hidden");
+    if (id === "modal-info" || id === "modal-create") refreshSheets();
+  }
+  function closeModals() { $$(".modal").forEach((m) => m.classList.add("hidden")); }
+  $$("[data-close]").forEach((b) => b.addEventListener("click", closeModals));
+  $$(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) closeModals(); }));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
+  $("#infoBtn").addEventListener("click", () => openModal("modal-info"));
+  $("#chatBtn").addEventListener("click", openChat);
+  $("#chargeBtn").addEventListener("click", openCharge);
+  $("#donateBtn").addEventListener("click", openDonate);
+  $("#createTopBtn").addEventListener("click", () => {
+    openModal("modal-create");
+    if (wallet) loadOwnedDomains(); else showDomainsMessage("connectToCreate");
+  });
+  $("#walletBtn").addEventListener("click", () => {
+    if (!tc) { toast(t("walletUnavailable")); return; }
+    tc.openModal();
+  });
+  $("#chargeInBtn").addEventListener("click", chargeIn);
+  $("#chargeOutBtn").addEventListener("click", chargeOut);
+  $("#doDonate").addEventListener("click", donate);
+  $("#doCreate").addEventListener("click", createSpace);
+  $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
+  $("#voiceBtn").addEventListener("click", async () => {
+    if (state.voice || state.voiceConnecting) {
+      if (state.voiceConnecting) return;
+      stopVoice({ refund: true, reconnectPresence: true });
+    } else {
+      await startVoice();
+    }
+  });
+  addEventListener("beforeunload", () => {
+    try { cancelVoiceSocket(); } catch (_) {}
+    if (voice.stream) voice.stream.getTracks().forEach((track) => { try { track.stop(); } catch (_) {} });
+  });
+
+  /* ---- TON Storage catalog (optional; the app works without it) ---- */
   async function loadSpaceCatalog() {
     try {
       const res = await fetch("space.json", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       if (data && data.storage && data.storage.bag_id) {
-        storageBag = data.storage.bag_id;
-        renderStorageNote();
+        state.catalogBag = data.storage.bag_id;
+        refreshSheets();
       }
     } catch (_) {}
   }
 
-  /* ---- modals ---- */
-  function openModal(id) { $("#" + id).classList.remove("hidden"); }
-  function closeModals() { $$(".modal").forEach(m => m.classList.add("hidden")); }
-  $$("[data-open]").forEach(b => b.addEventListener("click", () => openModal("modal-" + b.dataset.open)));
-  $$("[data-close]").forEach(b => b.addEventListener("click", closeModals));
-  $$(".modal").forEach(m => m.addEventListener("click", (e) => { if (e.target === m) closeModals(); }));
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
-
-  /* ---- gallery ---- */
-  const gifts = [
-    { name: "Pepe", img: "assets/facets/iran.webp", color: "#7dffad" },
-    { name: "Redo", img: "assets/facets/africa.webp", color: "#ff6a6a" },
-    { name: "Sunclock", img: "assets/facets/core.webp", color: "#FFC94D" },
-    { name: "StÆ", img: "assets/facets/russia.webp", color: "#b58cff" },
-    { name: "Combs", img: "assets/facets/america.webp", color: "#6eb2ff" },
-    { name: "Academy", img: "assets/facets/india.webp", color: "#ff9a4d" }
-  ];
-  const gal = $("#gal");
-  let activeGift = null;
-  for (const g of gifts) {
-    const b = document.createElement("button"); b.className = "gift"; b.type = "button";
-    b.innerHTML = `<img src="${g.img}" alt="${g.name}" loading="lazy" decoding="async"><b>${g.name}</b>`;
-    b.addEventListener("click", () => { activeGift = g; setAccent(g.color, g.name); $("#galNote").innerHTML = t("galNote", { name: g.name }); });
-    gal.appendChild(b);
-  }
-  $("#galNote").textContent = t("galNoteEmpty");
-
-  /* ---- create ---- */
-  let chosenDomain = null;
-  $$("#domainChoices .choice").forEach(c => c.addEventListener("click", () => {
-    $$("#domainChoices .choice").forEach(x => x.classList.remove("on"));
-    c.classList.add("on"); chosenDomain = c.dataset.domain;
-  }));
-  $("#doCreate").addEventListener("click", async () => {
-    if (txBusy) return;
-    if (!chosenDomain) { toast(t("tChooseDomain")); return; }
-    if (chosenDomain === "metaspace.ton") { toast(t("tRootDomain")); return; }
-    if (!tc) { toast(t("tWalletUnavailable")); return; }
-    if (!wallet) { toast(t("tConnectWallet")); tc.openModal(); return; }
-    if (!wallet.jettonWallet || (wallet.units ?? 0n) < 300n * AE) { toast(t("tLowAeCreate")); return; }
-    txBusy = true;
-    try {
-      const dnsRes = await fetch(TON.tonapi + "/dns/" + encodeURIComponent(chosenDomain));
-      const dns = dnsRes.ok ? await dnsRes.json() : null;
-      const owner = dns && dns.item && dns.item.owner && dns.item.owner.address;
-      if (!owner || owner !== wallet.raw) { toast(t("tDomainNotOwned", { domain: chosenDomain })); return; }
-      toast(t("tConfirmTx"));
-      const payload = createSpaceCell(chosenDomain);
-      const body = jettonTransferWithPayload(300n * AE, TON.factory, wallet.address, "0.15", payload);
-      await sendJettonTx(body, "0.35");
-      toast(t("tCreatePending"));
-      const vault = await computeVault(chosenDomain);
-      closeModals(); stopVoice({ silent: true }); state.current = chosenDomain; $("#roomName").textContent = chosenDomain;
-      view("room"); updateFuel();
-      const ok = await waitVaultActive(vault);
-      toast(ok ? t("tCreated", { domain: chosenDomain }) : t("tCreateTimeout"));
-      setTimeout(refreshBalance, 2500);
-    } catch (_) { toast(t("tTxFail")); }
-    finally { txBusy = false; }
-  });
-  $("#walletBtn").addEventListener("click", () => {
-    if (!tc) { toast(t("tWalletUnavailable")); return; }
-    tc.openModal();
-  });
-
-  /* ---- language ---- */
-  function applyLang(next) {
-    lang = next === "ru" ? "ru" : "en";
-    try { localStorage.setItem("metaspace.lang", lang); } catch {}
-    document.documentElement.lang = lang;
-    document.title = t("pageTitle");
-    $$(".lang-btn").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
-    const langBox = document.querySelector(".lang");
-    if (langBox) langBox.setAttribute("aria-label", t("langLabel"));
-    $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
-    $$("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
-    $$("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
-    if (gyroOn) $("#gyroBtn").textContent = t("gyroOn");
-    updateFuel();
-    walletUI();
-    const note = $("#galNote");
-    if (note) note.innerHTML = activeGift ? t("galNote", { name: activeGift.name }) : t("galNoteEmpty");
-    renderStorageNote();
-  }
-  $$(".lang-btn").forEach(b => b.addEventListener("click", () => applyLang(b.dataset.lang)));
+  /* ---- boot ---- */
   initTonConnect();
   let savedLang = "en";
-  try { savedLang = localStorage.getItem("metaspace.lang") || "en"; } catch {}
+  try { savedLang = localStorage.getItem("metaspace.lang") || "en"; } catch (_) {}
   applyLang(savedLang);
   loadSpaceCatalog();
-
-  /* initial accent */
-  document.documentElement.style.setProperty("--accent", "#FFC94D");
-  window.__MS = { state, voice, startVoice, stopVoice, updateFuel };
+  renderPeople();
+  updateUI();
+  refreshRoomState();
+  connectPresence();
+  setInterval(() => {
+    if (wallet) refreshRoomState();
+    if (state.voice && state.speakingUntil && state.speakingUntil <= nowSec()) {
+      stopVoice({ expired: true, refund: false });
+    }
+  }, 8000);
+  window.__MS = { state, voice, TON, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, queryCredit, querySpeakingUntil, sendChat };
 })();
 </script>
 </body>

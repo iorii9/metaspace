@@ -1,8 +1,9 @@
 # Metaspace Bubbles
 
 A voice bubble on TON: a lightweight, framework-free HTML/Canvas prototype of a
-room bound to a `.ton` domain. Entry and viewing are free; speaking runs on
-`Æ` fuel that burns right inside the room.
+starry room bound to a `.ton` domain. Entry and listening are free; speaking is
+paid in `Æ`. White stars are listeners, golden stars are speakers who turned on
+speaking with `Æ`.
 
 **Live demo:** <https://metaspace.bogatara.ru/> (mirror: <https://metaspace.su/app/>)
 
@@ -10,47 +11,55 @@ room bound to a `.ton` domain. Entry and viewing are free; speaking runs on
 
 ## What works in the prototype
 
-- **Space lobby** — starfield on `<canvas>`, a glowing orb, and floating
-  shortcuts. The scene tilts with the pointer, or with the gyroscope on mobile
-  (`DeviceOrientationEvent`), plus a parallax starfield.
-- **Root room `metaspace.ton`** — hearth with flickering flame and sparks.
-  Fuel: `1 Æ / min per participant`; **Charge 30 Æ** sends 30 Æ from your
-  wallet to the treasury, **Burn 10 Æ** burns 10 Æ on-chain. Viewing is free;
-  **Turn voice on** requests the microphone, joins the room and starts the
-  fuel burn. **Voice transport is live**: WebRTC P2P mesh (up to 8 peers) with
-  a self-hosted coturn TURN fallback. Mute/unmute and the participant list are
-  in the room; voice stops when you leave or fuel reaches zero.
-- **Gallery** — six gifts/NFTs (Pepe, Redo, Sunclock, StÆ, Combs, Academy).
-  Picking one changes the room accent and becomes the room's centerpiece
-  (placeholder art for now).
-- **Create a space** — domains owned by the connected wallet are listed via
-  TON DNS (`tonapi.io`). **Create space · 300 Æ** checks the domain owner,
-  sends a TEP-74 transfer of 300 Æ to `SpaceFactory`, and the factory burns
-  10 Æ, holds 290 Æ and deploys a `SpaceVault` bound to the creator wallet and
-  the domain. The vault address is computed client-side from the same init
-  data and confirmed on chain (`active`).
-- **TON Storage scene** — the runnable scene (`index.html`, assets, vendor,
-  TON Connect manifest) is published as a seed bag on the Metaspace TON
-  Storage node; the BagID is stored in `app/space.json` and shown in the
-  "What is this" sheet. The Webdock copy is a fast cache of the same scene.
-  The `.ton` `storage` record is the remaining owner-signed step.
-- **Links & About** sheets — what the room can show and the protocol's rules
-  in one paragraph.
-- **Language** — **English by default**, with an **EN / RU** switch in the
-  header. The choice is stored in `localStorage` (`metaspace.lang`); all
-  strings live in one `STR` dictionary.
-- Zero frontend dependencies, no build step, ~50 KB of HTML (plus the vendored
-  TON Connect / `@ton/core` bundles).
+- **Starry room, not a text page.** The app opens directly into the room and
+  mostly shows stars: the canvas is the night sky, and each participant is a
+  glowing star (white = listener, gold = speaking). A compact icon dock holds
+  the controls; all other text is inside sheets.
+- **Live presence and voice** — every visitor joins the room as a listener.
+  Turning speaking on acquires the microphone, joins the WebRTC mesh (up to 8
+  speakers) with a self-hosted coturn TURN fallback, and turns the star gold.
+  Up to 32 listeners can watch. Signaling is a small Node WebSocket relay.
+- **Room ledger on TON** — one `MetaspaceLedger` contract holds prepaid `Æ` per
+  room and wallet (mainnet
+  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`). **Charge in** starts from
+  10 Æ; **Charge out** returns the remaining room credit minus a 5% commission.
+  The same balance pays for speaking and chat, so it survives a browser reload.
+- **Speaking** — turning speaking on converts the current room credit into a
+  lease of whole minutes at `1 Æ/min`. **Turn speaking off** sends
+  `StopSpeaking` and refunds unused whole minutes. The app stops the microphone
+  when the lease expires. Voice itself is still WebRTC; the contract records
+  who paid for a lease, the relay carries the media.
+- **Chat** — any wallet-connected participant with room credit can send a
+  message for `1 Æ`. The message is a successful `Chat` transaction; the client
+  reads the public TON history via `tonapi.io`. Messages are not stored in the
+  contract state and stay public on TON.
+- **Donate** — any amount can be sent to the Metaspace treasury with a normal
+  TEP-74 jetton transfer. There is no fixed amount and no burn action in the UI.
+- **Create a space** — domains owned by the connected wallet are listed via TON
+  DNS; **Create space · 300 Æ** checks the owner, sends 300 Æ to `SpaceFactory`,
+  burns 10 Æ, holds 290 Æ and deploys a `SpaceVault`. The app then enters the
+  new room (the RoomLedger is global and already works for any `.ton` name).
+- **TON Storage fallback** — the scene (`index.html`, assets, vendor,
+  manifests) is published as a TON Storage bag and can be opened as
+  `tonsite://metaspace.ton`. The app has no dependency on `space.json` for its
+  core flow. Room credit, chat and donations are on TON, so they keep working
+  if the website is down. The TON Connect manifest falls back to a copy on
+  `raw.githubusercontent.com` for TON Site sessions. Voice still needs the
+  signaling relay, which runs on the same server: if only the web endpoint
+  fails, voice also needs another relay; if the whole server is down, a second
+  TON Storage seed is needed.
+- **Language** — English by default, EN / RU switch in the header
+  (`localStorage` `metaspace.lang`).
+- Zero frontend dependencies, no build step, one HTML file plus vendored TON
+  Connect / `@ton/core` bundles.
 
-Live on-chain: **TON Connect** wallet connection, the **30 Æ charge** to the
-treasury, the **10 Æ burn** (TEP-74 burn on the Æ jetton
-`EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH`, 7 decimals), **space
-creation** through `SpaceFactory` (mainnet
-`UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`): 300 Æ → 10 Æ burned,
-290 Æ held, `SpaceVault` deployed, and **voice transport** (WebRTC mesh +
-TURN). Not real yet: an SFU, server-side voice billing, the `.ton` storage
-record, quest contracts and the close/refund button in the UI (contract close
-is implemented and tested).
+Live on-chain: TON Connect, the room ledger (charge-in, charge-out, speaking
+leases, 1 Æ chat), the treasury donation transfer, space creation through
+`SpaceFactory` (mainnet
+`UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`), and voice transport
+(WebRTC mesh + TURN). Not real yet: an SFU, server-side voice verification, the
+`.ton` storage/site records (owner-signed step), quest contracts, and the UI
+for closing a SpaceVault and returning its 290 Æ hold.
 
 ## Run locally
 
@@ -69,17 +78,19 @@ Pages, TON Site — anything).
 
 | Path | What |
 | --- | --- |
-| `app/index.html` | The whole client: markup, styles, i18n (`STR`), scene, state |
-| `app/space.json` | Room metadata (`domain`, palette, voice price, creation terms, languages) |
-| `app/assets/facets/*.webp` | Gallery images |
-| `app/assets/icon.png` | Icon for TON Connect manifest |
-| `app/assets/avatar.webp` | New Metaspace emblem (also the app background) |
-| `app/tonconnect-manifest.json` | TON Connect dApp manifest |
-| `app/vendor/` | Self-hosted TonConnect UI, `@ton/core` bundle and a Buffer polyfill |
-| `voice/` | WebRTC signaling + TURN credential server (`ws`, Node) |
-| `scripts/publish-scene.sh` | Rebuilds the scene dir, publishes to TON Storage, writes the BagID |
-| `contracts/` | `SpaceFactory` / `SpaceVault` (Tact), sandbox tests, deploy scripts |
-| `contracts/deployments/` | Deployed contract addresses (mainnet) |
+| `app/index.html` | The whole client: starfield, voice, ledger calls, chat, i18n |
+| `app/space.json` | Catalog metadata (ledger, fees, creation terms, storage bag) |
+| `app/assets/avatar.webp` | Metaspace emblem / icon |
+| `app/assets/avatar-192.png`, `app/assets/icon.png` | Icons for TON Connect |
+| `app/tonconnect-manifest.json` | Primary TON Connect dApp manifest |
+| `app/tonconnect-manifest-fallback.json` | Manifest for TON Site / mirror sessions |
+| `app/vendor/` | Self-hosted TonConnect UI, `@ton/core` and Buffer polyfill |
+| `voice/` | Signaling + TURN credential server (`ws`, Node) |
+| `scripts/publish-scene.sh` | Republish the scene bag, write the new BagID |
+| `contracts/contracts/ledger.tact` | `MetaspaceLedger`: credit, chat, speaking lease |
+| `contracts/contracts/space.tact` | `SpaceFactory` / `SpaceVault` (creation and hold) |
+| `contracts/tests/` | Sandbox tests (space + ledger) |
+| `contracts/deployments/` | Mainnet addresses (factory, ledger) |
 | `deployments/ton-storage.json` | Current TON Storage BagID and source path |
 | `docs/DESIGN.md` | Design decisions behind the prototype |
 | `docs/OPS.md` | Services, ports, deploy and verification commands |
@@ -87,105 +98,120 @@ Pages, TON Site — anything).
 ## Wallet & Æ payments
 
 The header **Wallet** button opens the TON Connect modal (Telegram, Gram Wallet,
-Walt, …). After connecting, the app shows the truncated address and the wallet's
-`Æ` balance (via `tonapi.io`). TON Connect UI and `@ton/core` are vendored in
-`app/vendor/`, so the page has no external JS dependency; the manifest is
-`app/tonconnect-manifest.json`.
+Walt, …). After connecting, the app shows the truncated address and reads the
+wallet's `Æ` balance via `tonapi.io`. TON Connect UI and `@ton/core` are
+vendored in `app/vendor/`, so the page has no external JS dependency.
 
 | Action | Message | Target |
 | --- | --- | --- |
-| Charge 30 Æ | TEP-74 `transfer#0f8a7ea5`, destination = treasury | sender's Æ jetton wallet, 0.1 TON gas |
-| Burn 10 Æ | TEP-74 `burn#595f07bc` | sender's Æ jetton wallet, 0.05 TON gas |
+| Charge in (≥10 Æ) | TEP-74 `transfer#0f8a7ea5` + `Charge{room}` | sender's Æ jetton wallet → ledger's Æ wallet |
+| Charge out | `Withdraw{room}` on the ledger | ledger's Æ wallet → user (95%) and owner (5%) |
+| Chat (1 Æ) | `Chat{room, text}` on the ledger | ledger contract; message lives in the transaction |
+| Speak | `Speak{room}` on the ledger | ledger contract; converts room credit to 1 Æ/min lease |
+| Stop speaking | `StopSpeaking{room}` on the ledger | ledger contract; refunds unused whole minutes |
+| Donate (any amount) | TEP-74 `transfer#0f8a7ea5` | project ops wallet |
+| Create space (300 Æ) | TEP-74 transfer + `CreateSpace{domain}` | `SpaceFactory` |
 
-Treasury is the project ops wallet (`UQDYwXMk…5PXWT`), set in `TON.treasury`
-in `app/index.html` and in `app/space.json` → `tonconnect`. To point at another
-treasury, change both. The manifest URL is pinned to the main domain
-(`https://metaspace.bogatara.ru/tonconnect-manifest.json`) and works for the
-mirror too.
+- `Æ` jetton master:
+  `EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH` (7 decimals).
+- Ledger mainnet:
+  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
+- Treasury/owner:
+  `UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT`.
+- Withdrawal commission: `5%` in `contracts/contracts/ledger.tact`
+  (`WITHDRAW_FEE_BPS`) and in the client `chargeNote`.
 
-Verified on mainnet: the burn opcode is supported by the Æ jetton wallet — a
-10 Æ burn moved the balance by exactly 10 Æ; the transfer body matches
-`@ton/core` byte-for-byte. For a local run on `localhost`, the manifest URL
-still points to the public domain (fine for testing the modal; wallets check the
-manifest over the network).
-
-## Design in one page
-
-- **Space = `.ton` domain + SpaceVault.** A `.ton` domain (TEP-81 NFT) is the
-  entry point. The domain's `storage` record points to a TON Storage bag with
-  the scene manifest (`space.json` + HTML), and the manifest references the
-  `SpaceVault` contract. Any NFT can theme/decorate a space, but the `.ton`
-  domain is mandatory.
-- **Rules on-chain, content as a hash.** Ownership, entry rules, payment,
-  quest state and prizes live in TON contracts. Scenes, images and audio live
-  in TON Storage as a `BagID` — referenced, not stored in the chain.
-- **TON Storage is public.** Anyone with a `BagID` can fetch it. Private zones
-  are therefore encrypted: the key is handed out by a key-holder service after
-  the SpaceVault check. Never store secrets unencrypted in TON Storage.
-- **No timers in TVM.** A contract only runs on an incoming message. "Paid for
-  an hour" is an `expiresAt` in SpaceVault checked on entry; per-second burning
-  is an optional keeper/client-driven mode.
-- **Voice** — WebRTC. v1 uses a P2P mesh (max 8) with TURN; an SFU
-  (LiveKit / mediasoup style) is the next step for larger rooms. VK calls are
-  not embeddable, only linked.
-- **Voice signaling** — small Node WebSocket relay (`voice/server.js`) that
-  only forwards SDP/ICE and issues coturn REST credentials; media stays
-  peer-to-peer / relayed by TURN and never passes through the signaling
-  process.
-- **Client** — small HTML/CSS/SVG/Canvas modules, gyroscope, sprites and
-  lightweight GLB. No heavy web SDK.
-
-## Roadmap
-
-1. ~~TON Connect wallet connection and real `Æ` balance.~~ Done.
-2. ~~`SpaceVault` contract (creation: 10 Æ burn + 290 Æ hold) + deploy.~~ Done
-   (mainnet; sandbox-tested; QA create → close → refund passed).
-3. Scene in TON Storage — **done** (BagID in `app/space.json`). `.ton`
-   storage record — manual owner step.
-4. WebRTC voice transport — **done** (mesh + TURN); SFU for larger rooms —
-   next.
-5. Invite links, nested quest bubbles, AR anchors via QR markers.
+Verified on mainnet on 19.12.2026: ledger deploy, 10 Æ charge, one `Chat`
+message, and a `Withdraw` that returned the remaining credit minus the 5% fee.
+The on-chain smoke script is `contracts/scripts/smoke-ledger.ts` (it spends real
+Æ; use it deliberately).
 
 ## Contracts
 
-`contracts/contracts/space.tact` (Tact 1.6.13):
+`contracts/contracts/ledger.tact` (Tact 1.6.13, mainnet):
 
-- **SpaceFactory** — mainnet
-  `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`, owner = ops wallet.
-  Receives the 300 Æ TEP-74 transfer with `CreateSpace{domain}`, burns 10 Æ,
-  holds 290 Æ in its own Æ wallet, deploys `SpaceVault` and stores a
-  `VaultRecord` keyed by `(creator, sha256(domain))`. Refunds on wrong amount,
-  duplicate and on close.
-- **SpaceVault** — `init(creator, domainHash, domain, factory)`; `CloseVault`
-  (creator or factory) → factory refunds 290 Æ to the creator. Address is
-  deterministic from the init data.
-- Domain ownership is verified client-side through TON DNS (`tonapi.io`); an
-  on-chain keeper attestation is the next hardening step (TVM contracts cannot
-  call another contract's getters synchronously).
+- **MetaspaceLedger** — global room cashier. `SetJettonWallet` (owner only) binds
+  its own Æ wallet; `Charge` notifications credit `(room, sender)`, `Chat`
+  debits 1 Æ, `Speak` converts the room credit into minutes, `StopSpeaking`
+  refunds unused whole minutes, and `Withdraw` sends the remainder (95%) plus
+  the fee (5%) to the owner. Chat and spent speaking minutes accumulate as
+  tracked revenue; the owner-only `Sweep` message sends it to the owner without
+  touching user credit. `balanceOf(key)` and `speakingUntil(key)` getters take a
+  hash of `room + wallet`.
+
+`contracts/contracts/space.tact`:
+
+- **SpaceFactory** (mainnet
+  `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`) receives 300 Æ with
+  `CreateSpace{domain}`, burns 10 Æ, holds 290 Æ, deploys `SpaceVault` and
+  stores a record keyed by `(creator, sha256(domain))`.
+- **SpaceVault** — `CloseVault` by creator or factory triggers a 290 Æ refund.
+  Domain ownership is verified client-side via TON DNS; a keeper attestation is
+  still the next hardening step.
 
 ```bash
 cd contracts
 npm install
-npm run build   # tact compile → build/
-npm test        # sandbox lifecycle tests
-npx tsx scripts/deploy.ts   # deploy SpaceFactory from ~/.config/metaspace/ops.seed
+npm run build          # tact compile
+npm test               # SpaceVault + MetaspaceLedger sandbox tests
+npm run deploy         # SpaceFactory
+npm run deploy:ledger  # MetaspaceLedger
+npm run sweep:ledger   # owner-only: send tracked chat/speaking revenue to owner
 ```
 
-Deploy log: `contracts/deployments/mainnet.json`. Verified on mainnet: vault
-created for `qa-ops.ton`, 10 Æ burned, 290 Æ refunded on close.
+Deploy logs: `contracts/deployments/mainnet.json` and
+`contracts/deployments/mainnet-ledger.json`.
+
+## Design in one page
+
+- **Space = `.ton` domain + SpaceVault.** The domain's `storage` record points
+  to a TON Storage bag with the scene. The RoomLedger is global and keyed by
+  room name in its storage.
+- **Rules on-chain, content as a hash.** Ownership, prepaid credit, speaking
+  leases and chat receipts live on TON. Scenes, images and audio live in TON
+  Storage as a `BagID`.
+- **TON Storage is public.** Anyone with a `BagID` can fetch it. Private zones
+  need encryption with a key held by a gatekeeper.
+- **No timers in TVM.** A contract runs on incoming messages only. A speaking
+  lease is an `expiresAt`; the client stops the microphone when it expires.
+- **Voice** — WebRTC P2P mesh (max 8 speakers) with TURN; an SFU is next.
+- **Fallback** — the static app is in TON Storage; the ledger, chat and
+  donations do not need the website. Voice signaling and the TON Storage seed
+  still need server infrastructure; use a second seed for whole-server
+  resilience.
+- **Client** — small HTML/CSS/SVG/Canvas modules, no heavy web SDK.
+
+## Roadmap
+
+1. ~~TON Connect wallet connection and real `Æ` balance.~~ Done.
+2. ~~`SpaceVault` contract + deploy.~~ Done.
+3. ~~Scene in TON Storage.~~ Done; `.ton` `Site`/`Storage` records are the owner
+   step.
+4. ~~WebRTC voice transport.~~ Done; SFU next.
+5. ~~On-chain room ledger: charge in/out, chat, speaking lease, donate.~~ Done.
+6. Second TON Storage seed / second signaling relay; invitation links; nested
+   quest bubbles; AR anchors via markers.
 
 ## О проекте
 
 Голосовой пузырь на TON: лёгкий HTML-прототип комнаты, привязанной к
-`.ton`-домену. Вход и просмотр бесплатны, речь — за `Æ`, топливо сгорает прямо
-в комнате. Интерфейс — английский по умолчанию, переключатель **EN / RU** в
-шапке. Уже ончейн: TON Connect, заряд 30 Æ в казну и сжигание 10 Æ, создание
-пространства с холдом SpaceVault. Голос — живой WebRTC-mesh через собственный
-TURN. Сцена опубликована в TON Storage (BagID в `app/space.json` и на экране
-«Что это»). Осталось: SFU, серверный биллинг голоса, DNS-запись `storage`
-домена `metaspace.ton` (подписывает владелец `advisioner.ton`).
+`.ton`-домену. Вход и прослушивание бесплатны. Белые звёзды — слушатели,
+золотые — те, кто включил говорение за `Æ`. На экране почти нет текста:
+звёздное пространство и компактный док с иконками.
+
+Ончейн-касса комнаты (mainnet
+`UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`): **Зарядить** от 10 Æ,
+**Разрядить** с комиссией 5%, говорение `1 Æ/мин`, чат `1 Æ` за сообщение.
+**Donate** — любая сумма в казну. Чат и баланс комнаты остаются рабочими,
+если сайт недоступен, потому что живут в TON; сцена лежит в TON Storage.
+Для голоса нужен сигнальный релей, для TON Storage — сид. Интерфейс —
+английский по умолчанию, переключатель **EN / RU** в шапке. Создание
+пространства — 300 Æ через `SpaceFactory` (10 burn + 290 hold). Осталось:
+SFU, второй сид TON Storage/релей, DNS-записи `Site`/`Storage` для
+`metaspace.ton`, keeper-attestation домена и квесты.
 
 ## License
 
 MIT — see [LICENSE](LICENSE). Contributions and issues are welcome: run it
-locally, try it on a phone (gyroscope, small screen), and tell us what breaks.
+locally, try it on a phone (microphone, gyroscope, small screen), and tell us
+what breaks.
