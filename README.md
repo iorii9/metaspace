@@ -19,26 +19,28 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   visitor joins as a listener and hears the speakers without a microphone: a listener builds a receive-only
   WebRTC connection to every speaker, while a speaker offers audio to everyone
   present (up to 32 listeners, 8 speakers) with a self-hosted coturn TURN
-  fallback. Tapping the microphone buys the TON lease when needed and starts the
-  microphone in the same flow. Tapping it again turns the microphone off
-  immediately and never opens the wallet or sends a transaction. Signaling is a
-  small Node WebSocket relay.
+  fallback. Tapping the microphone connects it to the room immediately and
+  never opens the wallet. The relay meters 1 Æ/min from the room balance only
+  while a speaking WebSocket is alive; tapping again turns the microphone off
+  and stops the meter. Signaling is a small Node WebSocket relay.
   iOS/WebView may block remote audio autoplay: a speaker icon appears in the
   dock, and any tap (or that icon) starts playback. This was added after an
   iPhone could see the room but not hear an Android speaker.
-- **Room ledger on TON** — one `MetaspaceLedger` contract holds prepaid `Æ` per
-  room and wallet (mainnet
-  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`). **Charge in** starts from
-  10 Æ; **Charge out** returns the remaining room credit minus a 5% commission.
-  The credit pays for speaking and survives a browser reload; chat is free.
-- **Speaking** — turning speaking on converts the current room credit into a
-  lease of whole minutes at `1 Æ/min`. Turning the microphone off stops only the
-  microphone: the wallet stays closed and no transaction is sent. The prepaid
-  lease keeps its on-chain expiry, and the mic-button countdown is hidden while
-  the microphone is off. Unused whole minutes are returned from **Account** with
-  one `StopSpeaking` signature. The app stops the microphone when the lease
-  expires. Voice itself is still WebRTC; the contract records who paid for a
-  lease, the relay carries the media.
+- **Voice balance on TON** — one `MetaspaceMeter` contract holds prepaid `Æ`
+  per room and wallet (mainnet
+  `UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U`). **Charge in** starts from
+  10 Æ; **Charge out** returns the remaining balance minus a 5% commission.
+  Chat is free. The old `MetaspaceLedger` (`UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`)
+  remains as a legacy contract; its balances were migrated to the meter.
+- **Speaking** — while a microphone session is live, the voice relay debits
+  `1 Æ/min` from the account balance. With no balance the microphone button is
+  inactive; after a top-up it becomes active again. The microphone toggle never
+  signs a transaction. Turning it off closes the speaking WebSocket, the relay
+  settles the used seconds on-chain and stops. Nothing is spent while the
+  microphone is off. A hidden tab keeps the voice session (and the meter) alive
+  so the user can switch tabs; closing the tab/page, losing the socket, or the
+  120-second relay liveness timeout stops it. The contract stores the balance
+  and accepts idempotent operator `Debit` messages; the relay is the operator.
 - **Chat (free)** — inside the 1000 `Æ` gate, any participant can send a message
   without an `Æ` transaction. Messages go over the room WebSocket to the relay
   and are stored in its SQLite database (the last 500 per room are kept, 200 are
@@ -73,12 +75,12 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
 - Zero frontend dependencies, no build step, one HTML file plus vendored TON
   Connect / `@ton/core` bundles.
 
-Live on-chain: TON Connect, the room ledger (charge-in, charge-out, speaking
-leases), the treasury donation transfer, space creation through `SpaceFactory`
+Live on-chain: TON Connect, the voice meter (charge-in, charge-out, metered
+speaking), the treasury donation transfer, space creation through `SpaceFactory`
 (mainnet `UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2`; legacy v1
 `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`), voice transport
 (WebRTC mesh + TURN) and broadcast recording to TON Storage. The free room chat
-is off-chain on the relay. Not real yet: an SFU, server-side voice verification,
+is off-chain on the relay. Not real yet: an SFU, media-level verification that the microphone carries audio,
 cryptographic wallet-ownership proof for the 1000 `Æ` gate (the current server
 checks the balance of the supplied account), encrypted / `.ton`-gated
 recordings, quest contracts, and the UI for closing a SpaceVault and returning
@@ -108,12 +110,13 @@ Pages, TON Site — anything).
 | `app/tonconnect-manifest.json` | Primary TON Connect dApp manifest |
 | `app/tonconnect-manifest-fallback.json` | Manifest for TON Site / mirror sessions |
 | `app/vendor/` | Self-hosted TonConnect UI, `@ton/core` and Buffer polyfill |
-| `voice/` | Signaling + TURN credentials + 1000 `Æ` gate + free room chat (SQLite) (`ws`, Node) |
+| `voice/` | Signaling + TURN credentials + 1000 `Æ` gate + free room chat + voice meter (`ws`, Node) |
 | `scripts/publish-scene.sh` | Republish the scene bag, write the new BagID |
-| `contracts/contracts/ledger.tact` | `MetaspaceLedger`: credit, chat, speaking lease |
+| `contracts/contracts/meter.tact` | `MetaspaceMeter`: balance + operator Debit + Withdraw |
+| `contracts/contracts/ledger.tact` | Legacy `MetaspaceLedger`: old credit, chat and speaking lease |
 | `contracts/contracts/space.tact` | `SpaceFactory` / `SpaceVault` (creation and hold) |
-| `contracts/tests/` | Sandbox tests (space + ledger) |
-| `contracts/deployments/` | Mainnet addresses (factory, ledger) |
+| `contracts/tests/` | Sandbox tests (space + ledger + meter) |
+| `contracts/deployments/` | Mainnet addresses (factory, meter, legacy ledger) |
 | `deployments/ton-storage.json` | Current TON Storage BagID and source path |
 | `docs/DESIGN.md` | Design decisions behind the prototype |
 | `docs/OPS.md` | Services, ports, deploy and verification commands |
@@ -127,42 +130,47 @@ vendored in `app/vendor/`, so the page has no external JS dependency.
 
 | Action | Message | Target |
 | --- | --- | --- |
-| Charge in (≥10 Æ) | TEP-74 `transfer#0f8a7ea5` + `Charge{room}` | sender's Æ jetton wallet → ledger's Æ wallet |
-| Charge out | `Withdraw{room}` on the ledger | ledger's Æ wallet → user (95%) and owner (5%) |
-| Chat (free) | WebSocket `chat` to the room relay | relay SQLite; no `Æ` transaction (the legacy ledger `Chat` op remains unused) |
-| Speak | `Speak{room}` on the ledger | ledger contract; converts room credit to 1 Æ/min lease |
-| Microphone off | none | only the local microphone; the wallet is not opened |
-| Return unused minutes (Account) | `StopSpeaking{room}` on the ledger | ledger contract; refunds unused whole minutes |
+| Charge in (≥10 Æ) | TEP-74 `transfer#0f8a7ea5` + `Charge{room}` | sender's Æ jetton wallet → meter's Æ wallet |
+| Charge out | `Withdraw{room}` on the meter | meter's Æ wallet → user (95%) and owner (5%) |
+| Chat (free) | WebSocket `chat` to the room relay | relay SQLite; no `Æ` transaction |
+| Microphone on/off | none | client toggles; the relay meters the live speaking WebSocket at 1 Æ/min |
+| Meter settle | `Debit{room,user,amount,nonce}` | voice relay → meter contract (operator only, idempotent) |
 | Donate (any amount) | TEP-74 `transfer#0f8a7ea5` | project ops wallet |
 | Create space (300 Æ) | TEP-74 transfer + `CreateSpace{domain}` | `SpaceFactory` |
 
 - `Æ` jetton master:
   `EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH` (7 decimals).
-- Ledger mainnet:
+- Meter mainnet:
+  `UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U` (Æ wallet
+  `UQAkdUd9sUB_xYKUi38qqLZPhPpml0RvWcD44TN-JlcOrOfE`).
+- Legacy ledger mainnet:
   `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
-- Treasury/owner:
+- Treasury/owner (also the meter operator):
   `UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT`.
-- Withdrawal commission: `5%` in `contracts/contracts/ledger.tact`
+- Withdrawal commission: `5%` in `contracts/contracts/meter.tact`
   (`WITHDRAW_FEE_BPS`) and in the client `chargeNote`.
 
-Verified on mainnet on 19.12.2026: ledger deploy, 10 Æ charge, one `Chat`
-message (historical; chat is now free), and a `Withdraw` that returned the
-remaining credit minus the 5% fee.
-The on-chain smoke script is `contracts/scripts/smoke-ledger.ts` (it spends real
-Æ; use it deliberately).
+Verified on mainnet on 20.12.2026: meter deploy, 573 Æ migrated into the meter
+and credited to the room account, and live voice-meter `Debit` transactions
+from the relay. Sandbox tests cover charge, operator debit, duplicate nonce,
+insufficient balance, migration credit, withdraw and sweep. The legacy
+`contracts/scripts/smoke-ledger.ts` still exercises the old ledger (it spends
+real Æ; use it deliberately).
 
 ## Contracts
 
-`contracts/contracts/ledger.tact` (Tact 1.6.13, mainnet):
+`contracts/contracts/meter.tact` (Tact 1.6.13, mainnet):
 
-- **MetaspaceLedger** — global room cashier. `SetJettonWallet` (owner only) binds
-  its own Æ wallet; `Charge` notifications credit `(room, sender)`, `Chat`
-  debits 1 Æ, `Speak` converts the room credit into minutes, `StopSpeaking`
-  refunds unused whole minutes, and `Withdraw` sends the remainder (95%) plus
-  the fee (5%) to the owner. Chat and spent speaking minutes accumulate as
-  tracked revenue; the owner-only `Sweep` message sends it to the owner without
-  touching user credit. `balanceOf(key)` and `speakingUntil(key)` getters take a
-  hash of `room + wallet`.
+- **MetaspaceMeter** — prepaid voice balance. `Charge` notifications credit
+  `(room, sender)`; owner-only `Debit` subtracts `amount` for `user` and
+  increments revenue; a `nonce` per key makes a retried debit a no-op.
+  `GrantCredit` (owner only) is the migration hook. `Withdraw` sends the
+  remaining balance minus 5% to the user and 5% to the owner; `Sweep` sends
+  revenue to the owner. `balanceOf(key)` and `nonceOf(key)` getters take a hash
+  of `room + wallet`.
+- `contracts/contracts/ledger.tact` is the legacy global cashier: `Charge`,
+  legacy `Chat` (1 Æ), `Speak` lease, `StopSpeaking` refund, `Withdraw` and
+  `Sweep`. The app no longer calls it; it remains deployed for history.
 
 `contracts/contracts/space.tact`:
 
@@ -179,13 +187,15 @@ The on-chain smoke script is `contracts/scripts/smoke-ledger.ts` (it spends real
 cd contracts
 npm install
 npm run build          # tact compile
-npm test               # SpaceVault + MetaspaceLedger sandbox tests
+npm test               # SpaceVault + MetaspaceLedger + MetaspaceMeter sandbox tests
 npm run deploy         # SpaceFactory
-npm run deploy:ledger  # MetaspaceLedger
-npm run sweep:ledger   # owner-only: send tracked chat/speaking revenue to owner
+npm run deploy:meter   # MetaspaceMeter
+npm run deploy:ledger  # legacy MetaspaceLedger
+npm run sweep:ledger   # legacy owner-only sweep
 ```
 
-Deploy logs: `contracts/deployments/mainnet.json` and
+Deploy logs: `contracts/deployments/mainnet.json`,
+`contracts/deployments/mainnet-meter.json` and
 `contracts/deployments/mainnet-ledger.json`.
 
 ## Design in one page
@@ -193,13 +203,15 @@ Deploy logs: `contracts/deployments/mainnet.json` and
 - **Space = `.ton` domain + SpaceVault.** The domain's `storage` record points
   to a TON Storage bag with the scene. The RoomLedger is global and keyed by
   room name in its storage.
-- **Rules on-chain, content as a hash.** Ownership, prepaid credit, speaking
-  leases and donations live on TON; free chat lives on the room relay. Scenes,
-  images and audio live in TON Storage as a `BagID`.
+- **Rules on-chain, content as a hash.** Ownership, prepaid voice balance and
+  donations live on TON; free chat and the speaking meter live on the room
+  relay. Scenes, images and audio live in TON Storage as a `BagID`.
 - **TON Storage is public.** Anyone with a `BagID` can fetch it. Private zones
   need encryption with a key held by a gatekeeper.
-- **No timers in TVM.** A contract runs on incoming messages only. A speaking
-  lease is an `expiresAt`; the client stops the microphone when it expires.
+- **No timers in TVM.** A contract runs on incoming messages only. The voice
+  relay, acting as the meter operator, debits the prepaid balance while a
+  speaking WebSocket is alive; the contract stores the balance and idempotent
+  debit nonces. A microphone tap never needs a wallet transaction.
 - **Voice** — WebRTC P2P mesh (max 8 speakers, 32 listeners) with TURN; after
   the wallet gate, a listener is receive-only and can listen for free. An SFU is
   next. iOS
@@ -219,7 +231,8 @@ Deploy logs: `contracts/deployments/mainnet.json` and
    step.
 4. ~~WebRTC voice transport.~~ Done; SFU next.
 5. ~~On-chain room ledger: charge in/out, speaking lease, donate.~~ Done; chat moved to a free room relay.
-6. Second TON Storage seed / second signaling relay; invitation links; nested
+6. ~~Server-metered voice balance: mic toggle without a signature, 1 Æ/min only while speaking.~~ Done (MetaspaceMeter).
+7. Second TON Storage seed / second signaling relay; invitation links; nested
    quest bubbles; AR anchors via markers.
 
 ## О проекте
@@ -230,11 +243,13 @@ Deploy logs: `contracts/deployments/mainnet.json` and
 слушатели, золотые — те, кто включил говорение за `Æ`. На экране почти нет
 текста: звёздное пространство и компактный док с иконками.
 
-Ончейн-касса комнаты (mainnet
-`UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`): **Зарядить** от 10 Æ,
-**Разрядить** с комиссией 5%, говорение `1 Æ/мин`. **Donate** — любая сумма в
+Ончейн-баланс говорения (mainnet
+`UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U`): **Зарядить** от 10 Æ,
+**Вывести** с комиссией 5%, говорение `1 Æ/мин` только пока микрофон включён и
+жива голосовая сессия. Кнопка микрофона ничего не подписывает; релей списывает
+секунды с баланса в конце сессии (или по таймеру). **Donate** — любая сумма в
 казну. Чат бесплатный и живёт на релее комнаты (SQLite), а не в TON. Баланс
-комнаты и донаты остаются рабочими, если сайт недоступен, потому что живут
+говорения и донаты остаются рабочими, если сайт недоступен, потому что живут
 в TON; сцена лежит в TON Storage. Для бесплатного чата и голоса нужен
 сигнальный релей, для TON Storage — сид; для входа нужен tonapi (баланс Æ на
 кошельке). Интерфейс — английский по умолчанию, переключатель **EN / RU** в

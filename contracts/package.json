@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "build": "tact --config tact.config.json",
-    "test": "tsx tests/vault.test.ts && tsx tests/ledger.test.ts",
+    "test": "tsx tests/vault.test.ts && tsx tests/ledger.test.ts && tsx tests/meter.test.ts",
     "deploy": "tsx scripts/deploy.ts",
     "deploy:ledger": "tsx scripts/deploy-ledger.ts",
-    "sweep:ledger": "tsx scripts/sweep-ledger.ts"
+    "sweep:ledger": "tsx scripts/sweep-ledger.ts",
+    "deploy:meter": "tsx scripts/deploy-meter.ts"
   },
   "devDependencies": {
     "@tact-lang/compiler": "1.6.13",

@@ -56,6 +56,7 @@ button{color:inherit}
 .dock-btn.ready{color:var(--gold);box-shadow:0 0 0 2px rgba(255,201,77,.55),0 0 20px rgba(255,201,77,.18)}
 .dock-btn.attention{color:var(--gold);border-color:rgba(255,201,77,.6);animation:audioPulse 1.5s ease-in-out infinite}
 .dock-btn:disabled{cursor:wait}
+.dock-btn.off{opacity:.35;cursor:not-allowed;box-shadow:none}
 .dock-btn svg{width:21px;height:21px;display:block}
 .dock-btn .glyph{font-size:20px;font-weight:700;line-height:1}
 .voice-left{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:rgba(9,8,22,.92);border:1px solid rgba(255,201,77,.45);color:var(--gold);font-size:9px;line-height:1.35;letter-spacing:.02em;white-space:nowrap}
@@ -205,10 +206,7 @@ a{color:var(--gold)}
     <button class="close" data-close type="button" data-i18n-aria="close">×</button>
     <h2 id="chargeTitle" data-i18n="chargeTitle">Account</h2>
     <p class="balance-line" id="chargeBalance"></p>
-    <div class="row">
-      <button class="btn" id="refundBtn" type="button" data-i18n="refundBtn">Return unused minutes</button>
-    </div>
-    <p class="terms" id="refundInfo"></p>
+    <p class="terms" id="meterInfo"></p>
     <label class="field"><span data-i18n="chargeAmount">Amount (Æ)</span>
       <input id="chargeAmount" inputmode="decimal" autocomplete="off" value="10" aria-label="Amount in Æ"></label>
     <div class="row">
@@ -354,10 +352,10 @@ a{color:var(--gold)}
       gateTitle: "Entry for Æ holders", gateText: "Metaspace is open to wallets holding 1000 Æ or more. Connect a wallet to enter.", gateConnect: "Connect wallet", gateOpenWallet: "Open wallet", gateCheck: "Check again", gateChecking: "Checking balance…", gateBalance: "Wallet: {bal} Æ · required: 1000 Æ", gateNoWallet: "Wallet is not connected", gateError: "Could not check the balance. Try again.",
       toolbar: "Room controls",
       signalOn: "Voice relay online", signalOff: "Voice relay unavailable — this room needs it",
-      voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off", voiceStoppedAccount: "Microphone off — no wallet opened. Unused time can be returned from Account.",
+      voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Microphone off — spending stopped.",
       voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room", voiceLeaseReady: "Speaking time is paid — tap the microphone to start", voiceReady: "Lease ready — tap to speak",
-      voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — speaking time is still reserved", voiceReconnecting: "Voice link lost — reconnecting…",
-      voiceFuelEmpty: "Speaking time is over", voiceNeedCredit: "Charge the room to speak", voiceRefundConfirm: "Confirm the refund in your wallet", voiceRefundDone: "Unused speaking time returned",
+      voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — microphone off", voiceMeterStopped: "Speaking stopped: the balance is over", voiceMeterUnavailable: "Voice balance is unavailable — try again", voiceSettling: "Finishing the speaking meter — try again in a moment", voiceReconnecting: "Voice link lost — reconnecting…",
+      voiceFuelEmpty: "Balance is over — charge your account to speak", voiceNeedCredit: "Charge your account to speak",
       voiceUnavailable: "Voice is not supported in this browser", voiceBusy: "A wallet transaction is already in progress",
       voiceMinutesPaid: "Paid speaking time: {min} min", speakingLeftShort: "speaking {time}",
       recStart: "Record broadcast", recStop: "Stop recording", recStarting: "Starting recording…", recUploading: "Saving to TON Storage…",
@@ -370,17 +368,17 @@ a{color:var(--gold)}
       recUnknown: "Could not reach the relay to upload the recording", recBusy: "Another recording is being saved — try again in a few seconds",
       recError: "Error: {msg}",
       credit: "Room credit", chargeTitle: "Account", chargeIn: "Charge in", chargeOut: "Withdraw Æ", chargeAmount: "Amount (Æ)",
-      refundBtn: "Return unused minutes", refundInfo: "Speaking time left: {time}. Returning unused whole minutes sends them back to the room credit — one wallet signature.", refundNone: "No active speaking time to return",
-      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Starting speaking converts the whole room credit into whole minutes (1 Æ = 1 min). Turning the microphone off does not open the wallet; unused whole minutes are returned from Account. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee.",
-      withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No room credit yet",
+      chargeBalance: "On-chain balance: {credit} Æ · Wallet: {wallet} Æ", meterInfo: "Available to speak: {ae} Æ ({time}). 1 Æ/min while the microphone is on; nothing is spent while it is off. Toggle the microphone without opening the wallet.",
+      chargeNote: "Prepaid Æ is held in the on-chain voice meter. Speaking costs 1 Æ/min while the microphone is on; when it is off no Æ are spent. Toggle the microphone without a wallet signature. Charge in from 10 Æ; Withdraw Æ returns the remaining balance minus a 5% fee.",
+      withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No voice balance yet",
       minCharge: "Minimum charge is 10 Æ", lowAe: "Not enough Æ in the wallet", connectWallet: "Connect a wallet to pay in Æ", walletUnavailable: "Wallet connection is unavailable",
       confirmTx: "Confirm the transaction in your wallet", txFail: "Transaction not confirmed", txBusy: "A wallet transaction is already in progress",
-      chargeSuccess: "Charged {bal} Æ into the room", chargeOutSuccess: "Withdrawn {bal} Æ after the 5% fee",
+      chargeSuccess: "Charged {bal} Æ to the voice balance", chargeOutSuccess: "Withdrawn {bal} Æ after the 5% fee",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Amount (Æ)", donateP: "Support Metaspace with any amount. The whole donation goes to the project treasury.", donateNote: "The transfer is on-chain and can be made from any wallet connected to the room.", donateSuccess: "Donated {bal} Æ", donateFail: "Donation not confirmed",
       chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "Free chat. Messages are stored on the Metaspace server and visible to everyone in the room.", chatMeta: "Chat as {addr} · free", chatNeedCredit: "Chat is free", chatNoWallet: "Connect a wallet to chat", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent", chatTooLong: "Message is too long", chatRate: "Too fast — wait a moment", chatUnavailable: "The room relay is offline — the message was not sent",
       createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
       createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held", spaceExists: "Space “{domain}” already exists — opening it",
-      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from prepaid room credit. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. Room credit and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Room ledger on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
+      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from the prepaid balance, only while the microphone is on; toggling the microphone needs no signature. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. The voice balance and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Voice meter on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
       you: "you", guest: "Guest",
       aboutStorage: "TON Storage bag: {bag}"
     },
@@ -393,10 +391,10 @@ a{color:var(--gold)}
       gateTitle: "Вход для держателей Æ", gateText: "Вход в Metaspace — для кошельков с 1000 Æ и больше. Подключи кошелёк, чтобы войти.", gateConnect: "Подключить кошелёк", gateOpenWallet: "Открыть кошелёк", gateCheck: "Проверить ещё раз", gateChecking: "Проверяем баланс…", gateBalance: "На кошельке: {bal} Æ · нужно 1000 Æ", gateNoWallet: "Кошелёк не подключён", gateError: "Не удалось проверить баланс. Попробуй ещё раз.",
       toolbar: "Управление комнатой",
       signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — комната без него не работает",
-      voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено", voiceStoppedAccount: "Микрофон выключен — кошелёк не открывается. Неиспользованные минуты можно вернуть в личном кабинете.",
+      voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Микрофон выключен — списание остановлено.",
       voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату", voiceLeaseReady: "Время говорения оплачено — нажми микрофон", voiceReady: "Оплачено — нажми, чтобы говорить",
-      voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — оплаченное время осталось", voiceReconnecting: "Связь пропала — переподключаемся…",
-      voiceFuelEmpty: "Оплаченное время говорения закончилось", voiceNeedCredit: "Заряди комнату, чтобы говорить", voiceRefundConfirm: "Подтверди возврат в кошельке", voiceRefundDone: "Неиспользованное время вернулось на баланс",
+      voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — микрофон выключен", voiceMeterStopped: "Говорение остановлено: баланс закончился", voiceMeterUnavailable: "Баланс говорения недоступен — попробуй ещё раз", voiceSettling: "Считаем говорение — попробуй через секунду", voiceReconnecting: "Связь пропала — переподключаемся…",
+      voiceFuelEmpty: "Баланс закончился — пополни аккаунт, чтобы говорить", voiceNeedCredit: "Пополни аккаунт, чтобы говорить",
       voiceUnavailable: "Голос не поддерживается этим браузером", voiceBusy: "Платёжная транзакция уже выполняется",
       voiceMinutesPaid: "Оплачено говорение: {min} мин", speakingLeftShort: "говорение {time}",
       recStart: "Записать эфир", recStop: "Остановить запись", recStarting: "Запускаем запись…", recUploading: "Сохраняем в TON Storage…",
@@ -409,17 +407,17 @@ a{color:var(--gold)}
       recUnknown: "Не удалось связаться с релеем, чтобы загрузить запись", recBusy: "Другая запись ещё сохраняется — попробуй через несколько секунд",
       recError: "Ошибка: {msg}",
       credit: "Баланс комнаты", chargeTitle: "Личный кабинет", chargeIn: "Зарядить", chargeOut: "Вывести Æ", chargeAmount: "Сумма (Æ)",
-      refundBtn: "Вернуть неиспользованные минуты", refundInfo: "Осталось говорения: {time}. Возврат неиспользованных целых минут идёт на баланс комнаты — одна подпись в кошельке.", refundNone: "Активного времени говорения нет",
-      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. При включении говорения весь баланс комнаты переводится в целые минуты (1 Æ = 1 мин). Выключение микрофона не открывает кошелёк; неиспользованные целые минуты возвращаются из личного кабинета. Зарядить можно от 10 Æ; Вывести Æ — вернуть остаток за вычетом комиссии 5%.",
-      withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса комнаты пока нет",
+      chargeBalance: "Ончейн-баланс: {credit} Æ · Кошелёк: {wallet} Æ", meterInfo: "Доступно для говорения: {ae} Æ ({time}). 1 Æ/мин, пока микрофон включён; при выключенном микрофоне Æ не тратятся. Микрофон переключается без кошелька.",
+      chargeNote: "Æ лежат в ончейн-счётчике голоса. Говорение стоит 1 Æ/мин, только пока микрофон включён; при выключенном микрофоне Æ не тратятся. Микрофон включается и выключается без подписи. Зарядить можно от 10 Æ; Вывести Æ — вернуть остаток за вычетом комиссии 5%.",
+      withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса говорения пока нет",
       minCharge: "Минимальный заряд — 10 Æ", lowAe: "Недостаточно Æ на кошельке", connectWallet: "Подключи кошелёк, чтобы платить в Æ", walletUnavailable: "Подключение кошелька недоступно",
       confirmTx: "Подтверди транзакцию в кошельке", txFail: "Транзакция не подтверждена", txBusy: "Платёжная транзакция уже выполняется",
-      chargeSuccess: "Комната заряжена на {bal} Æ", chargeOutSuccess: "Выведено {bal} Æ после комиссии 5%",
+      chargeSuccess: "Баланс говорения пополнен на {bal} Æ", chargeOutSuccess: "Выведено {bal} Æ после комиссии 5%",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
       chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "Бесплатный чат. Сообщения хранятся на сервере Metaspace и видны всем в комнате.", chatMeta: "Пишешь как {addr} · бесплатно", chatNeedCredit: "Чат бесплатный", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено", chatTooLong: "Сообщение слишком длинное", chatRate: "Слишком часто — подожди секунду", chatUnavailable: "Релей комнаты офлайн — сообщение не отправлено",
       createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
       createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ", spaceExists: "Пространство «{domain}» уже создано — открываю",
-      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с предоплаченного баланса комнаты. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс комнаты и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-касса комнаты: {addr}", infoStorage: "Бэг TON Storage: {bag}",
+      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с баланса, только пока микрофон включён; включать и выключать микрофон можно без подписи. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс говорения и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-счётчик голоса: {addr}", infoStorage: "Бэг TON Storage: {bag}",
       you: "ты", guest: "Гость",
       aboutStorage: "Бэг TON Storage: {bag}"
     }
@@ -462,8 +460,8 @@ a{color:var(--gold)}
     treasury: "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
     factory: "UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2",
     factoryLegacy: "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
-    ledger: "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
-    ledgerRaw: "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
+    ledger: "UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U",
+    ledgerRaw: "0:8895f4bb726c5f5c9913f3529293627fc12a77bf622b6bbb38222f3ed5dea0b4",
     vaultCode: "te6ccgECBwEAAXMAAij/AI6I9KQT9LzyyAvtUyDjA+1D2QECAWemRYK7UTQ0gABjhD6QNP/1AHQAfpA0gBVQGwVjhH6QNP/1AHQAfpAVTAE0VUCf+LbPGxVgAwLiMAHQctch0gDSAPpAIRA0UGZvBPhhAvhi7UTQ0gABjhD6QNP/1AHQAfpA0gBVQGwVjhH6QNP/1AHQAfpAVTAE0VUCf+IGkl8G4HAl10kgwh+VMQXTHzCRNuIgghBTVkNMuuMCwAAFwSEVsOMCXwXywIIEBQAKVHQyU0MB4jA0gWIL+EIkxwWRf5X4QiXHBeLy9IIAmahQBfL0cIIJycOAcFM0yFmCEFNWUkZQA8sfy//OySZVIFptbUADf8jPhYDKAM+EQM4B+gKAac9AAlxuAW6wk1vPgZ1Yz4aAz4SA9AD0AM+B4vQAyQH7AEQwBgAyQDTIfwHKAFVAUEXOEsv/AcjOzc7KAMntVAAuyH8BygBVQFBFzhLL/wHIzs3OygDJ7VQ=",
     tonapi: "https://tonapi.io/v2"
   };
@@ -565,7 +563,7 @@ a{color:var(--gold)}
     checkAccess();
   }
   function closeRoomForAccess() {
-    stopVoice({ silent: true, refund: false, reconnectPresence: false });
+    stopVoice({ silent: true, reconnectPresence: false });
     closeModals();
     state.signal = "off";
     chatResetPending();
@@ -597,6 +595,7 @@ a{color:var(--gold)}
       if (ok && !wasUnlocked) {
         if (isOpen("modal-chat")) refreshChat();
         connectPresence();
+        refreshMeter(true);
         const pending = pendingWalletCall;
         pendingWalletCall = null;
         if (pending) setTimeout(() => { Promise.resolve().then(pending).catch(() => {}); }, 250);
@@ -638,7 +637,7 @@ a{color:var(--gold)}
         } else {
           wallet = null;
           walletUI();
-          state.credit = 0n; state.speakingUntil = 0;
+          state.credit = 0n; resetMeter();
           access.unlocked = false; access.account = ""; access.error = "";
           closeRoomForAccess();
           refreshSheets();
@@ -771,10 +770,6 @@ a{color:var(--gold)}
     const { beginCell, Address } = window.TonCore;
     return beginCell().storeUint(await roomHash(room), 256).storeAddress(Address.parse(raw)).endCell().hash();
   }
-  async function speakKey(room, raw) {
-    const { beginCell, Address } = window.TonCore;
-    return beginCell().storeUint(1, 8).storeUint(await roomHash(room), 256).storeAddress(Address.parse(raw)).endCell().hash();
-  }
   async function ledgerGet(method, keyBuffer) {
     const url = TON.tonapi + "/blockchain/accounts/" + TON.ledgerRaw + "/methods/" + method +
       "?args=" + encodeURIComponent("0x" + keyBuffer.toString("hex"));
@@ -785,10 +780,6 @@ a{color:var(--gold)}
   async function queryCredit() {
     if (!wallet) return 0n;
     return ledgerGet("balanceOf", await creditKey(state.room, wallet.raw));
-  }
-  async function querySpeakingUntil() {
-    if (!wallet) return 0;
-    return Number(await ledgerGet("speakingUntil", await speakKey(state.room, wallet.raw)));
   }
   async function waitFor(predicate, timeoutMs = 45000, intervalMs = 2500) {
     const deadline = Date.now() + timeoutMs;
@@ -802,8 +793,9 @@ a{color:var(--gold)}
   const state = {
     room: ROOM,
     credit: 0n,
-    speakingUntil: 0,
+    meter: { balance: 0n, pending: 0n, available: 0n, at: 0, loaded: false },
     voice: false,
+    voiceWanted: false,
     voiceConnecting: false,
     signal: "off",
     chatMessages: [],
@@ -811,17 +803,36 @@ a{color:var(--gold)}
     ownedDomains: [],
     catalogBag: ""
   };
-  let leaseTimer = 0;
-  function scheduleLeaseExpiry() {
-    clearTimeout(leaseTimer);
-    if (!state.voice || !state.speakingUntil) return;
-    const ms = (state.speakingUntil - nowSec()) * 1000 + 200;
-    if (ms <= 0) { stopVoice({ expired: true, refund: false }); return; }
-    leaseTimer = setTimeout(() => {
-      if (state.voice && state.speakingUntil && state.speakingUntil <= nowSec()) {
-        stopVoice({ expired: true, refund: false });
-      }
-    }, Math.min(ms, 2147480000));
+  function resetMeter() {
+    state.meter = { balance: 0n, pending: 0n, available: 0n, at: 0, loaded: false };
+  }
+  function applyMeter(m) {
+    if (!m) return;
+    state.meter = { balance: m.balance, pending: m.pending, available: m.available, at: Date.now(), loaded: true };
+  }
+  async function fetchMeter(fresh) {
+    if (!wallet) return null;
+    const url = "/voice/meter?room=" + encodeURIComponent(state.room) +
+      "&account=" + encodeURIComponent(wallet.raw) + (fresh ? "&fresh=1" : "");
+    const j = await getJson(url);
+    if (!j || !j.ok) throw new Error("meter unavailable");
+    return { balance: BigInt(j.balance || "0"), pending: BigInt(j.pending || "0"), available: BigInt(j.available || "0") };
+  }
+  function meterAvailableNow() {
+    if (!state.meter.loaded) return state.credit > 0n ? state.credit : 0n;
+    let value = state.meter.available;
+    if (state.voice && state.meter.at) {
+      const elapsedMs = Math.max(0, Date.now() - state.meter.at);
+      value -= (BigInt(Math.floor(elapsedMs)) * AE) / 60000n;
+    }
+    return value > 0n ? value : 0n;
+  }
+  async function refreshMeter(fresh) {
+    try { applyMeter(await fetchMeter(!!fresh)); }
+    catch (_) { /* keep the last known value; the relay enforces the balance */ }
+    updateUI();
+    refreshSheets();
+    return state.meter;
   }
   let roomRefresh = null;
   function refreshRoomState() {
@@ -829,16 +840,18 @@ a{color:var(--gold)}
     roomRefresh = (async () => {
       try {
         if (!wallet) {
-          state.credit = 0n; state.speakingUntil = 0;
+          state.credit = 0n; resetMeter();
         } else {
-          const [credit, until] = await Promise.all([queryCredit(), querySpeakingUntil()]);
+          const [credit, meter] = await Promise.all([
+            queryCredit(),
+            fetchMeter(false).catch(() => null)
+          ]);
           state.credit = credit;
-          state.speakingUntil = until;
+          if (meter) applyMeter(meter);
         }
       } catch (_) { /* keep the last known value */ }
       updateUI();
       refreshSheets();
-      scheduleLeaseExpiry();
     })().finally(() => { roomRefresh = null; });
     return roomRefresh;
   }
@@ -1405,6 +1418,14 @@ a{color:var(--gold)}
         removeVoicePeer(msg.id);
         updateUI();
         break;
+      case "meter-stop":
+        state.voiceWanted = false;
+        if (state.voice || state.voiceConnecting || voice.speaking) {
+          stopVoice({ silent: true, reconnectPresence: true });
+          toast(t(msg.reason === "no_balance" ? "voiceMeterStopped" : "voiceStopped"));
+        }
+        refreshMeter(true);
+        break;
       case "error":
         if (msg.code === "access_required" || msg.code === "access_denied" || msg.code === "access_unavailable") {
           access.unlocked = false;
@@ -1414,9 +1435,17 @@ a{color:var(--gold)}
           updateUI();
           break;
         }
+        if (msg.code === "no_balance" || msg.code === "meter_unavailable") {
+          state.voiceWanted = false;
+          toast(t(msg.code === "no_balance" ? "voiceMeterStopped" : "voiceMeterUnavailable"));
+          if (state.voice || state.voiceConnecting || voice.speaking) stopVoice({ silent: true, reconnectPresence: true });
+          else { voice.connecting = false; state.voiceConnecting = false; schedulePresenceReconnect(); updateUI(); }
+          refreshMeter(true);
+          break;
+        }
         toast(msg.message || t("voiceError"));
         if (msg.code === "room_full" || msg.code === "too_many_speakers") {
-          if (state.voice) stopVoice({ silent: true, refund: false, reconnectPresence: true });
+          if (state.voice) stopVoice({ silent: true, reconnectPresence: true });
           else { voice.connecting = false; schedulePresenceReconnect(); }
         }
         break;
@@ -1531,7 +1560,7 @@ a{color:var(--gold)}
           state.signal = "off";
           updateUI();
           if (voice.speaking || state.voice) {
-            stopVoice({ silent: true, refund: false, reconnectPresence: true });
+            stopVoice({ silent: true, reconnectPresence: true, keepWanted: true });
             toast(t("voiceDisconnected"));
           } else if (seq === voice.socketSeq) {
             schedulePresenceReconnect();
@@ -1629,40 +1658,6 @@ a{color:var(--gold)}
       throw err;
     }
   }
-  async function acquireSpeakingLease() {
-    if (state.speakingUntil > nowSec()) return true;
-    if (!requireWallet()) return false;
-    if (txBusy) { toast(t("voiceBusy")); return false; }
-    state.voiceConnecting = true;
-    updateUI();
-    txBusy = true;
-    try {
-      if (state.credit < AE) {
-        toast(t("voiceNeedCredit"));
-        // Pressing the microphone is an explicit intent to speak: ask the
-        // wallet for the minimum room charge right away, so the wallet shows
-        // a payment prompt instead of silently doing nothing after connect.
-        const charged = await chargeAe(10n * AE);
-        if (!charged) { openModal("modal-charge"); refreshSheets(); return false; }
-        await refreshRoomState();
-        if (state.credit < AE) { openModal("modal-charge"); refreshSheets(); return false; }
-      }
-      toast(t("confirmTx"));
-      await sendLedgerOp(OP.speak, null, "0.05");
-      const sk = await speakKey(state.room, wallet.raw);
-      const ok = await waitFor(async () => (await ledgerGet("speakingUntil", sk)) > BigInt(nowSec()), 45000, 2500);
-      if (!ok) throw new Error("lease is not active");
-      await refreshRoomState();
-      return state.speakingUntil > nowSec();
-    } catch (_) {
-      toast(t("txFail"));
-      return false;
-    } finally {
-      txBusy = false;
-      state.voiceConnecting = false;
-      updateUI();
-    }
-  }
   async function joinVoice() {
     if (!access.unlocked) return;
     if (state.voice || state.voiceConnecting) return;
@@ -1679,57 +1674,66 @@ a{color:var(--gold)}
       recAddSource("self", stream);
       voice.muted = false;
       for (const tr of stream.getAudioTracks()) {
-        tr.onmute = () => { voiceDiag("mic-mute"); toast(t("voiceMuted")); };
-        tr.onended = () => { voiceDiag("mic-ended"); };
+        let muteTimer = 0;
+        tr.onmute = () => {
+          voiceDiag("mic-mute"); toast(t("voiceMuted"));
+          clearTimeout(muteTimer);
+          // The microphone button is still on, but the OS stopped capture.
+          // Do not keep paying for a silent track: stop the session and let
+          // the visible-page auto-resume bring it back if the user returns.
+          muteTimer = setTimeout(() => {
+            if (tr.muted && state.voice && voice.stream === stream) {
+              stopVoice({ silent: true, reconnectPresence: true, keepWanted: true });
+            }
+          }, 3000);
+        };
+        tr.onunmute = () => clearTimeout(muteTimer);
+        tr.onended = () => {
+          voiceDiag("mic-ended");
+          if (state.voice && voice.stream === stream) {
+            stopVoice({ silent: true, reconnectPresence: true, keepWanted: true });
+          }
+        };
       }
       try {
         const tr = stream.getAudioTracks()[0];
         if (tr) voiceDiag("mic", { n: stream.getAudioTracks().length, label: tr.label, enabled: tr.enabled, muted: tr.muted, rs: tr.readyState });
       } catch (_) {}
-      await refreshRoomState();
-      if (state.speakingUntil <= nowSec()) {
-        stopVoice({ silent: true, refund: false, reconnectPresence: true });
-        toast(t("voiceFuelEmpty"));
-        return;
-      }
       voice.speaking = true;
       await connectVoiceSocket(true);
       state.voice = true;
       state.voiceConnecting = false;
       updateUI();
-      scheduleLeaseExpiry();
+      refreshMeter(true);
       if (voice.muted) {
         voice.muted = false;
         voiceSend({ type: "state", muted: false });
       }
     } catch (err) {
       const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
-      stopVoice({ silent: true, refund: false, reconnectPresence: true });
+      state.voiceWanted = false;
+      stopVoice({ silent: true, reconnectPresence: true });
       toast(t(denied ? "voiceMicDenied" : "voiceError"));
     }
   }
   async function startVoice() {
     if (!access.unlocked) return;
     if (state.voice || state.voiceConnecting) return;
-    if (txBusy) { toast(t("voiceBusy")); return; }
     unlockAudio();
     if (!requireWallet(startVoice)) return;
-    await refreshRoomState();
-    if (state.speakingUntil > nowSec()) {
-      await joinVoice();
+    await refreshMeter(true);
+    if (meterAvailableNow() <= 0n) {
+      toast(t("voiceNeedCredit"));
+      openCharge();
       return;
     }
-    const ok = await acquireSpeakingLease();
-    if (ok) {
-      const min = Math.max(1, Math.round((state.speakingUntil - nowSec()) / 60));
-      toast(t("voiceMinutesPaid", { min }));
-      await joinVoice();
-    }
+    state.voiceWanted = true;
+    await joinVoice();
   }
   function stopVoice(opts) {
     const options = opts || {};
     const wasOn = state.voice;
-    clearTimeout(leaseTimer);
+    if (options.keepWanted !== true) state.voiceWanted = false;
     state.voice = false; state.voiceConnecting = false;
     voice.speaking = false; voice.muted = false;
     recRemoveSource("self");
@@ -1747,48 +1751,27 @@ a{color:var(--gold)}
     voice.audioNoticeShown = false;
     cancelVoiceSocket();
     updateUI();
-    if (wasOn && options.expired) toast(t("voiceFuelEmpty"));
-    else if (wasOn && options.silent !== true) toast(t("voiceStopped"));
-    if (options.refund && wallet && state.speakingUntil > nowSec()) refundSpeaking();
+    if (wasOn && options.silent !== true) toast(t("voiceStopped"));
+    // The relay finalizes the voice meter when the speaking socket closes and
+    // settles the used part on-chain. Fetch the updated balance shortly after.
+    if (wallet) setTimeout(() => { refreshMeter(true); refreshRoomState(); }, 1200);
     if (options.reconnectPresence !== false) setTimeout(connectPresence, 350);
   }
-  async function refundSpeaking() {
-    if (txBusy || !tc || !wallet) return;
-    if (state.speakingUntil <= nowSec()) return;
-    txBusy = true;
-    try {
-      toast(t("voiceRefundConfirm"));
-      await sendLedgerOp(OP.stopSpeaking, null, "0.05");
-      const sk = await speakKey(state.room, wallet.raw);
-      const cleared = await waitFor(async () => (await ledgerGet("speakingUntil", sk)) === 0n, 12000, 2000);
-      await refreshRoomState();
-      if (cleared) toast(t("voiceRefundDone"));
-    } catch (_) { /* User may cancel the wallet prompt; the lease stays usable. */ }
-    finally { txBusy = false; refreshSheets(); updateUI(); }
-  }
   function fmtLeft(sec) {
-    const m = Math.floor(sec / 60), s = sec % 60;
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h > 0) return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
     return m + ":" + String(s).padStart(2, "0");
   }
   function updateVoiceTimer() {
-    const left = state.speakingUntil > nowSec() ? state.speakingUntil - nowSec() : 0;
+    const available = meterAvailableNow();
+    const leftSec = Number((available * 60n) / AE);
     const el = $("#voiceLeft");
     if (el) {
-      // The minute counter belongs to the microphone, not to the wallet:
-      // show it only while the microphone is actually on. Turning speaking
-      // off never opens the wallet or signs a transaction.
-      el.classList.toggle("hidden", !state.voice || left <= 0);
-      if (left > 0) el.textContent = fmtLeft(left);
+      el.classList.toggle("hidden", !state.voice || leftSec <= 0);
+      if (state.voice && leftSec > 0) el.textContent = fmtLeft(leftSec);
     }
-    const refund = $("#refundBtn");
-    if (refund) {
-      refund.classList.toggle("hidden", left <= 0);
-      refund.disabled = left <= 0 || txBusy;
-    }
-    const refundInfo = $("#refundInfo");
-    if (refundInfo) {
-      refundInfo.textContent = left > 0 ? t("refundInfo", { time: fmtLeft(left) }) : t("refundNone");
-    }
+    const info = $("#meterInfo");
+    if (info) info.textContent = t("meterInfo", { time: fmtLeft(leftSec), ae: fmtAe(available) });
   }
   function updateUI() {
     updateGate();
@@ -1796,12 +1779,12 @@ a{color:var(--gold)}
     updateRecUI();
     const voiceBtn = $("#voiceBtn");
     if (voiceBtn) {
-      const ready = !state.voice && state.speakingUntil > nowSec();
+      const canSpeak = meterAvailableNow() > 0n;
       voiceBtn.classList.toggle("on", state.voice);
       voiceBtn.classList.toggle("loading", state.voiceConnecting);
-      voiceBtn.classList.toggle("ready", ready && !state.voiceConnecting);
-      voiceBtn.disabled = state.voiceConnecting;
-      const label = state.voice ? t("voiceStop") : state.voiceConnecting ? t("voiceConnecting") : ready ? t("voiceReady") : t("voiceStart");
+      voiceBtn.classList.toggle("off", !state.voice && !canSpeak);
+      voiceBtn.disabled = state.voiceConnecting || (!state.voice && !canSpeak);
+      const label = state.voice ? t("voiceStop") : state.voiceConnecting ? t("voiceConnecting") : canSpeak ? t("voiceStart") : t("voiceNeedCredit");
       voiceBtn.title = label;
       voiceBtn.setAttribute("aria-label", label);
       voiceBtn.setAttribute("aria-pressed", state.voice ? "true" : "false");
@@ -2358,11 +2341,7 @@ a{color:var(--gold)}
     const walletBal = wallet && wallet.units != null ? fmtAe(wallet.units) : "—";
     const credit = fmtAe(state.credit);
     const cb = $("#chargeBalance");
-    if (cb) {
-      let text = t("chargeBalance", { credit, wallet: walletBal });
-      if (state.speakingUntil > nowSec()) text += " · " + t("speakingLeftShort", { time: fmtLeft(state.speakingUntil - nowSec()) });
-      cb.textContent = text;
-    }
+    if (cb) cb.textContent = t("chargeBalance", { credit, wallet: walletBal });
     const wi = $("#withdrawInfo");
     if (wi) {
       if (state.credit > 0n) {
@@ -2402,6 +2381,7 @@ a{color:var(--gold)}
     await sendJettonTx(body, "0.2");
     const ok = await waitFor(async () => (await queryCredit()) >= before + units, 45000, 2500);
     await refreshRoomState();
+    await refreshMeter(true);
     await refreshWalletBalance();
     return ok;
   }
@@ -2421,14 +2401,31 @@ a{color:var(--gold)}
   async function chargeOut() {
     if (txBusy) { toast(t("txBusy")); return; }
     if (!requireWallet()) return;
+    if (state.voice || state.voiceConnecting) stopVoice({ silent: true, reconnectPresence: true });
     if (state.credit <= 0n) { toast(t("noCredit")); return; }
     txBusy = true;
     try {
+      // The relay settles any speaking usage before the on-chain withdrawal;
+      // never withdraw the full on-chain balance while seconds are unsettled.
+      let pending = null;
+      toast(t("voiceSettling"));
+      for (let i = 0; i < 30; i++) {
+        try {
+          applyMeter(await fetchMeter(true));
+          pending = state.meter.pending;
+        } catch (_) { pending = null; }
+        if (pending === 0n) break;
+        await sleep(1000);
+      }
+      if (pending !== 0n) { toast(t("voiceSettling")); return; }
+      await refreshRoomState();
+      if (state.credit <= 0n) { toast(t("noCredit")); return; }
       const net = state.credit * 9500n / 10000n;
       toast(t("confirmTx"));
       await sendLedgerOp(OP.withdraw, null, "0.25");
       const ok = await waitFor(async () => (await queryCredit()) === 0n, 45000, 2500);
       await refreshRoomState();
+      await refreshMeter(true);
       await refreshWalletBalance();
       closeModals();
       toast(ok ? t("chargeOutSuccess", { bal: fmtAe(net) }) : t("txFail"));
@@ -2565,7 +2562,7 @@ a{color:var(--gold)}
     const room = normalizeRoom(domain);
     if (room === state.room) return;
     state.room = room;
-    state.credit = 0n; state.speakingUntil = 0;
+    state.credit = 0n; resetMeter();
     state.chatMessages = []; state.chatLoaded = false;
     try {
       const u = new URL(location.href);
@@ -2737,17 +2734,15 @@ a{color:var(--gold)}
   $("#gateCheckBtn").addEventListener("click", () => { checkAccess(); });
   $("#chargeInBtn").addEventListener("click", chargeIn);
   $("#chargeOutBtn").addEventListener("click", chargeOut);
-  $("#refundBtn").addEventListener("click", refundSpeaking);
   $("#doDonate").addEventListener("click", donate);
   $("#doCreate").addEventListener("click", createSpace);
   $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
   $("#voiceBtn").addEventListener("click", async () => {
     if (state.voice || state.voiceConnecting) {
       if (state.voiceConnecting) return;
-      // Stop only the microphone. The on-chain speaking lease is already
-      // prepaid, so this tap must never open the wallet or sign StopSpeaking.
-      stopVoice({ reconnectPresence: true, refund: false });
-      if (state.speakingUntil > nowSec()) toast(t("voiceStoppedAccount"));
+      // Stop only the microphone. The relay settles the used seconds on its
+      // own; this tap never opens the wallet or signs a transaction.
+      stopVoice({ reconnectPresence: true });
     } else {
       await startVoice();
     }
@@ -2757,11 +2752,17 @@ a{color:var(--gold)}
     if (rec.active) await stopRecording();
     else await startRecording();
   });
-  addEventListener("beforeunload", () => {
+  const closeOnLeave = () => {
+    // Only really leaving the page stops the microphone and the meter. A
+    // hidden tab (visibilitychange) intentionally keeps the voice session and
+    // its billing alive so the user can browse other tabs.
+    if (state.voice || state.voiceConnecting) stopVoice({ silent: true, reconnectPresence: false });
     try { cancelVoiceSocket(); } catch (_) {}
     if (voice.stream) voice.stream.getTracks().forEach((track) => { try { track.stop(); } catch (_) {} });
     if (rec.active) { try { recCleanup(); } catch (_) {} }
-  });
+  };
+  addEventListener("beforeunload", closeOnLeave);
+  addEventListener("pagehide", closeOnLeave);
 
   /* ---- TON Storage catalog (optional; the app works without it) ---- */
   async function loadSpaceCatalog() {
@@ -2816,24 +2817,30 @@ a{color:var(--gold)}
       voiceDiag("resume");
     }
   };
+  async function maybeResumeVoice() {
+    if (document.hidden) return;
+    if (!state.voiceWanted || state.voice || state.voiceConnecting) return;
+    if (!access.unlocked || !wallet) return;
+    await refreshMeter(true);
+    if (meterAvailableNow() <= 0n) { state.voiceWanted = false; return; }
+    await joinVoice();
+  }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     maybeRecheckGate();
     refreshPresence(true);
     resumeVoice();
+    maybeResumeVoice().catch(() => {});
     resumePendingCreate();
   });
-  addEventListener("pageshow", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); resumePendingCreate(); });
-  addEventListener("focus", () => { maybeRecheckGate(); refreshPresence(); resumeVoice(); });
-  addEventListener("online", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); });
+  addEventListener("pageshow", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); maybeResumeVoice().catch(() => {}); resumePendingCreate(); });
+  addEventListener("focus", () => { maybeRecheckGate(); refreshPresence(); resumeVoice(); maybeResumeVoice().catch(() => {}); });
+  addEventListener("online", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); maybeResumeVoice().catch(() => {}); });
   setInterval(() => {
     if (wallet) refreshRoomState();
-    if (state.voice && state.speakingUntil && state.speakingUntil <= nowSec()) {
-      stopVoice({ expired: true, refund: false });
-    }
   }, 8000);
   setInterval(updateVoiceTimer, 1000);
-  window.__MS = { state, voice, TON, access, checkAccess, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, querySpeakingUntil, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, walletReturnOptions, isTelegramEnv, theReturnUrl, computeVault, resumePendingCreate, view: () => ({ yaw, pitch, roll }) };
+  window.__MS = { state, voice, TON, access, checkAccess, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, refreshMeter, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, walletReturnOptions, isTelegramEnv, theReturnUrl, computeVault, resumePendingCreate, view: () => ({ yaw, pitch, roll }) };
 })();
 </script>
 </body>

@@ -4,19 +4,33 @@
       "name": "space",
       "path": "./contracts/space.tact",
       "output": "./build",
-      "options": { "debug": true }
+      "options": {
+        "debug": true
+      }
     },
     {
       "name": "mock_jetton",
       "path": "./contracts/mock_jetton.tact",
       "output": "./build",
-      "options": { "debug": true }
+      "options": {
+        "debug": true
+      }
     },
     {
       "name": "ledger",
       "path": "./contracts/ledger.tact",
       "output": "./build",
-      "options": { "debug": true }
+      "options": {
+        "debug": true
+      }
+    },
+    {
+      "name": "meter",
+      "path": "./contracts/meter.tact",
+      "output": "./build",
+      "options": {
+        "debug": true
+      }
     }
   ]
 }

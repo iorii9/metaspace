@@ -11,6 +11,7 @@ const http = require("http");
 const path = require("path");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
+const { VoiceMeter } = require("./meter.js");
 
 function loadEnv(path) {
   const out = {};
@@ -42,6 +43,12 @@ const ACCESS_MIN_AE = BigInt(env.VOICE_ACCESS_MIN_AE || "1000") * 10000000n;
 const AE_JETTON_MASTER = env.AE_JETTON_MASTER || "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH";
 const TONAPI = String(env.TONAPI || "https://tonapi.io/v2").replace(/\/+$/, "");
 const CHAT_DB_PATH = env.VOICE_CHAT_DB || "/home/iurii/.local/share/metaspace-chat.db";
+const VOICE_METER = String(env.VOICE_METER || "").trim();
+const VOICE_METER_REQUIRED = String(env.VOICE_METER_REQUIRED || "1") !== "0";
+const VOICE_METER_DB = env.VOICE_METER_DB || "/home/iurii/.local/share/metaspace-meter.db";
+const VOICE_OPS_SEED = env.METASPACE_OPS_SEED || "/home/iurii/.config/metaspace/ops.seed";
+const TONCENTER_ENDPOINT = env.TONCENTER_ENDPOINT || "https://toncenter.com/api/v2/jsonRPC";
+const TONCENTER_API_KEY = env.TONCENTER_API_KEY || "";
 const ICE_SERVERS = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" }
@@ -69,6 +76,36 @@ const startedAt = Date.now();
 
 function log(...args) {
   console.log(new Date().toISOString(), ...args);
+}
+
+let meter = null;
+let meterReady = Promise.resolve();
+if (VOICE_METER) {
+  meter = new VoiceMeter({
+    meter: VOICE_METER,
+    dbPath: VOICE_METER_DB,
+    seedPath: VOICE_OPS_SEED,
+    endpoint: TONCENTER_ENDPOINT,
+    apiKey: TONCENTER_API_KEY,
+    tonapi: TONAPI,
+    log
+  });
+  meterReady = meter.init().then(() => {
+    log("meter-ready", "meter=" + VOICE_METER);
+  }).catch((err) => {
+    log("meter-init-error", String((err && err.message) || err));
+    throw err;
+  });
+  meterReady.catch(() => {});
+} else {
+  log("meter-disabled", "VOICE_METER is not set");
+}
+function stopMeteredClient(room, id, reason) {
+  const client = room && room.get(id);
+  if (!client) return;
+  log("meter-stop-client", client.roomName, id.slice(0, 8), "reason=" + reason);
+  send(client.ws, { type: "meter-stop", reason });
+  try { client.ws.close(1008, reason); } catch (_) {}
 }
 function send(ws, obj) {
   if (ws && ws.readyState === ws.OPEN) {
@@ -492,6 +529,36 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ ok: true, rooms: rooms.size, peers, speakers, uptime_sec: Math.round((Date.now() - startedAt) / 1000) }));
     return;
   }
+  if (url.pathname === "/voice/meter") {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, Object.assign({ "content-length": "0" }, corsHeaders()));
+      res.end();
+      return;
+    }
+    if (req.method !== "GET") { sendJson(res, 405, { ok: false, error: "method" }); return; }
+    const roomName = normalizeRoom(url.searchParams.get("room"));
+    const account = cleanAccount(url.searchParams.get("account"));
+    if (!account) { sendJson(res, 400, { ok: false, error: "account" }); return; }
+    if (!meter) { sendJson(res, 503, { ok: false, error: "meter_unavailable" }); return; }
+    meterReady.then(async () => {
+      const fresh = url.searchParams.get("fresh") === "1";
+      const st = await meter.state(roomName, account, fresh);
+      sendJson(res, 200, {
+        ok: true,
+        room: roomName,
+        account,
+        balance: st.balance.toString(),
+        pending: st.pending.toString(),
+        available: st.available.toString(),
+        active: st.active,
+        rate_per_min: "10000000"
+      });
+    }).catch((err) => {
+      log("meter-http-error", String((err && err.message) || err));
+      if (!res.headersSent) sendJson(res, 502, { ok: false, error: "meter_unavailable" });
+    });
+    return;
+  }
   if (url.pathname === "/voice/recordings" || url.pathname.startsWith("/voice/recordings/")) {
     handleRecordingRequest(req, res, url).catch((err) => {
       log("recording-http-error", String((err && err.message) || err));
@@ -551,6 +618,29 @@ async function handleConnection(ws, _req, url) {
     log("access-ok", roomName, id.slice(0, 8), "units=" + units);
   }
 
+  if (speaking && VOICE_METER_REQUIRED) {
+    if (!meter) {
+      send(ws, { type: "error", code: "meter_unavailable", message: "Voice balance is unavailable" });
+      try { ws.close(1008, "meter required"); } catch (_) {}
+      return;
+    }
+    try {
+      await meterReady;
+      const ok = await meter.canSpeak(roomName, account);
+      if (!ok) {
+        send(ws, { type: "error", code: "no_balance", message: "No Æ on the voice balance" });
+        try { ws.close(1008, "no balance"); } catch (_) {}
+        log("speak-denied", roomName, id.slice(0, 8), "no balance");
+        return;
+      }
+    } catch (err) {
+      send(ws, { type: "error", code: "meter_unavailable", message: "Could not check the voice balance" });
+      try { ws.close(1011, "meter error"); } catch (_) {}
+      log("speak-meter-error", roomName, id.slice(0, 8), String((err && err.message) || err));
+      return;
+    }
+  }
+
   let room = rooms.get(roomName);
   if (!room) { room = new Map(); rooms.set(roomName, room); }
   if (room.size >= MAX_PEERS) {
@@ -577,6 +667,21 @@ async function handleConnection(ws, _req, url) {
   };
   recordingTokens.set(recToken, client);
   room.set(id, client);
+  if (speaking && meter) {
+    let attached = false;
+    try {
+      attached = await meter.attach(id, roomName, account, (reason) => stopMeteredClient(room, id, reason));
+    } catch (err) {
+      log("meter-attach-error", roomName, id.slice(0, 8), String((err && err.message) || err));
+    }
+    if (!attached) {
+      recordingTokens.delete(recToken);
+      room.delete(id);
+      send(ws, { type: "error", code: "no_balance", message: "No Æ on the voice balance" });
+      try { ws.close(1008, "no balance"); } catch (_) {}
+      return;
+    }
+  }
   const peers = Array.from(room.values()).filter((p) => p.id !== id).map(publicPeer);
 
   const turn = turnCredential(id);
@@ -592,6 +697,7 @@ async function handleConnection(ws, _req, url) {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch (_) { return; }
     if (!msg || typeof msg !== "object") return;
+    if (meter) meter.touch(id);
     if (msg.type === "ping" || msg.type === "sync") {
       // Presence liveness and roster resync. The client sends this on a
       // timer and every time it returns to the foreground, so both devices
@@ -706,6 +812,7 @@ async function handleConnection(ws, _req, url) {
   ws.on("pong", () => { client.alive = true; });
 
   ws.on("close", () => {
+    if (meter) meter.end(id, "disconnect").catch((err) => log("meter-end-error", String((err && err.message) || err)));
     if (client.recToken) recordingTokens.delete(client.recToken);
     if (client.recording) {
       client.recording = false;

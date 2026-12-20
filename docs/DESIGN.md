@@ -70,15 +70,15 @@ quests.
 
 ## 4. Economy (working numbers)
 
-- **Voice:** `1 Æ / min per participant`, prepaid from the room credit. Cost of
-  streaming is ~0.0013–0.002 Æ/s per participant (snapshot 17.12.2026:
+- **Voice:** `1 Æ / min per participant`, prepaid from the voice balance. Cost
+  of streaming is ~0.0013–0.002 Æ/s per participant (snapshot 17.12.2026:
   `Æ ≈ 0.00142 GRAM`).
-- **Room ledger (19.12.2026):** prepaid room credit per wallet; minimum charge
-  in 10 Æ, withdrawal commission 5%, speaking lease `1 Æ/min` (unused whole
-  minutes refunded on stop), donate any amount to the treasury. The earlier
-  88%/12% split is no longer the active prototype rule. Since 20.12.2026 room
-  chat is free and lives on the room relay, not on-chain; entry requires 1000 Æ
-  on the connected wallet.
+- **Voice meter (20.12.2026):** prepaid balance per wallet in
+  `MetaspaceMeter`; minimum charge 10 Æ, withdrawal commission 5%. The voice
+  relay debits `1 Æ/min` only while a speaking WebSocket is alive; the
+  microphone toggle is free. The legacy `MetaspaceLedger` lease is retained only
+  for history. Chat is free and lives on the room relay, not on-chain; entry
+  requires 1000 Æ on the connected wallet.
 - **Create a space:** `300 Æ` = **10 Æ burned** + **290 Æ held** for the
   creator's wallet while they own the domain. On losing the domain or closing
   the room the 290 Æ return to the creator (via a keeper). Voice is a separate
@@ -116,22 +116,26 @@ Implemented in `app/index.html` (19.12.2026 redesign):
   checks it before the room opens and the relay repeats the balance check for
   every WebSocket connection. The gate is a product check on the supplied
   account, not cryptographic ownership proof yet.
-- **room ledger**: `MetaspaceLedger` in mainnet
-  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`; Charge in / Charge out
-  (5% fee), speaking lease and Donate any amount. The client reads `balanceOf` /
-  `speakingUntil` getters through `tonapi.io`.
+- **voice meter**: `MetaspaceMeter` in mainnet
+  `UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U`; Charge in / Charge out
+  (5% fee), owner-only operator `Debit` and Donate any amount. The client reads
+  `balanceOf` through `tonapi.io` and the relay's `/voice/meter` pending state.
+  Legacy `MetaspaceLedger`:
+  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
 - **voice**: after the wallet gate, a visitor connects to `/voice` as a listener
-  and can hear the room without a microphone. A listener initiates receive-only WebRTC
-  connections to every speaker; a speaker offers audio to all present
+  and can hear the room without a microphone. A listener initiates receive-only
+  WebRTC connections to every speaker; a speaker offers audio to all present
   (including listeners), and a speaker answers listener offers with its own
-  tracks. A microphone tap buys the TON lease when needed and starts the
-  microphone in one flow; another tap turns only the microphone off without
-  opening the wallet. The prepaid lease keeps its on-chain expiry and the
-  mic-button countdown is hidden while the mic is off; unused whole minutes are
-  returned from Account with one `StopSpeaking` signature. Mesh max 8 speakers /
-  32 listeners with coturn TURN. iOS/WebView
-  autoplay can block remote audio; the dock shows a speaker icon and any tap
-  starts playback, after unlocking the AudioContext on the first gesture.
+  tracks. A microphone tap starts the microphone without opening the wallet; the
+  relay meters `1 Æ/min` while the speaking socket is alive. Another tap stops
+  the microphone; the relay settles the used seconds. Closing the tab/page or
+  losing the socket stops billing; hiding a tab does not (the relay still has a
+  live speaking socket), so the user can switch tabs. The client auto-resumes
+  the microphone when the page returns after a dropped socket, as long as the
+  user never turned it off. Mesh max 8 speakers / 32 listeners with coturn
+  TURN. iOS/WebView autoplay can block remote audio; the dock shows a speaker
+  icon and any tap starts playback, after unlocking the AudioContext on the
+  first gesture.
 - **chat (free)**: messages go over the room WebSocket to the relay and are
   stored in its SQLite database (last 500 per room, 200 returned); they are
   visible to everyone in the room. The legacy `Chat{room,text}` ledger op is
@@ -145,10 +149,10 @@ Implemented in `app/index.html` (19.12.2026 redesign):
   `SpaceFactory`, 10 Æ burned, 290 Æ held, vault deployed.
 - EN/RU toggle; all strings in one `STR` dictionary.
 
-Not implemented: SFU, server-side verification that a speaking lease is actually
-used, real NFT metadata, the `.ton` `Site`/`Storage` records (owner wallet),
-close/refund UI (contract path tested), and an on-chain domain-ownership check
-(client checks TON DNS via `tonapi.io`).
+Not implemented: SFU, media-level verification that the microphone tracks
+actually carry audio, real NFT metadata, the `.ton` `Site`/`Storage` records
+(owner wallet), close/refund UI for SpaceVault (contract path tested), and an
+on-chain domain-ownership check (client checks TON DNS via `tonapi.io`).
 
 ## 7. Roadmap
 
@@ -221,28 +225,35 @@ npx tsx scripts/deploy.ts   # deploys SpaceFactory (uses ~/.config/metaspace/ops
 Deploy artifacts: `contracts/deployments/mainnet.json`.
 
 
-## 9. Room ledger (added 19.12.2026)
+## 9. Voice meter (added 20.12.2026)
 
-Source: [contracts/contracts/ledger.tact](../contracts/contracts/ledger.tact).
-Mainnet: `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
+Source: [contracts/contracts/meter.tact](../contracts/contracts/meter.tact).
+Mainnet: `UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U`; Æ wallet
+`UQAkdUd9sUB_xYKUi38qqLZPhPpml0RvWcD44TN-JlcOrOfE`.
 
 - Credits are keyed by `hash(sha256(room) · wallet)`; `balanceOf(key)` and
-  `speakingUntil(key)` are hash-parameter getters so the browser needs only a
-  number argument.
+  `nonceOf(key)` are hash-parameter getters.
 - `Charge` is a TEP-74 transfer notification with an inline payload; minimum
-  10 Æ. `Withdraw` sends 95% to the user and 5% to the owner (ops wallet) and
-  removes the credit.
-- `Speak` converts all credit at 1 Æ/min into an `expiresAt`; `StopSpeaking`
-  returns unused whole minutes. This is a prepaid lease, not a per-second
-  streaming check — TVM has no timers and the contract cannot inspect media.
-  Turning the microphone off does not send `StopSpeaking`: it only stops the
-  local microphone and hides the countdown. Returning unused minutes stays an
-  explicit Account action with one wallet signature.
-- `Chat` (legacy) deducts 1 Æ and leaves the message in the incoming
-  transaction. The contract deliberately stores no chat state; messages were
-  public and read from the TON transaction index. The app now uses the free
-  room relay instead; the op remains for compatibility.
-- One global ledger is intentional for the fallback mode: when the website is
-  down and the scene is opened from TON Storage, all rooms already have a
-  cashier; free chat and voice still need the relay. The ledger does not verify
-  `.ton` ownership; the UI and keeper attestation direction cover that.
+  10 Æ. `Withdraw` sends 95% to the user and 5% to the owner and removes the
+  balance.
+- `Debit{room,user,amount,nonce}` is accepted only from the owner/operator (the
+  ops wallet used by the voice relay). It subtracts `amount`, increments
+  revenue and stores the nonce; a repeated nonce is a no-op. `GrantCredit` is
+  the owner-only migration hook. The contract has no timers and does not inspect
+  media; the relay is trusted to meter.
+- The relay accrues usage per speaking WebSocket in its SQLite meter table
+  (`pending_units`, `nonce`, `inflight_nonce`, `inflight_amount`). It settles
+  pending usage with a `Debit` when a microphone session ends and retries every
+  30 seconds; the in-flight tuple is persisted before sending so a crash/retry
+  can be reconciled through `nonceOf` without double-debiting.
+- Billing lifetime is the live voice WebSocket: a hidden tab continues the
+  session and the meter, while closing the tab/window, losing the socket, the
+  120-second client-ping timeout or a zero balance closes it and settles.
+  Pressing the microphone does not sign a wallet transaction; only top-ups and
+  withdrawals do.
+- Legacy `MetaspaceLedger`
+  (`contracts/contracts/ledger.tact`,
+  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`) is no longer called by
+  the app: its `Chat` op, `Speak` lease and `StopSpeaking` refund remain for
+  historical data. Its remaining revenue was swept and 573 Æ were migrated to
+  the meter on 20.12.2026.

@@ -122,18 +122,32 @@ per-origin manifests in sync with `app/`.
   reach TURN via DNS64 as well. Both forms were smoke-tested with
   `turnutils_uclient`.
 - **UFW**: `3478/tcp`, `3478/udp`, `49160:49200/udp` allowed.
-- **Billing**: prepaid room credit lives in `MetaspaceLedger` on TON. Starting
-  speaking converts the whole room credit into whole minutes at 1 Æ/min and
-  records `speakingUntil`; stopping early sends `StopSpeaking` and refunds
-  unused whole minutes. The client stops the microphone when the lease expires.
-  The contract records the paid lease; it cannot verify that audio was actually
-  sent. An SFU/server-side verification remains a later step.
-  **Microphone flow**: the microphone click is remembered across the wallet
-  connection (`requireWallet(callback)` → `pendingWalletCall`). After the wallet
-  connects the flow resumes: with credit it sends the `Speak` lease transaction
-  immediately; with less than 1 Æ it asks the wallet for the minimum 10 Æ
-  charge first, then sends `Speak` once the credit is visible. The second tap
-  starts the microphone once the lease is ready.
+- **Billing**: prepaid voice balance lives in `MetaspaceMeter` on TON. The
+  voice relay is the contract's operator and meters `1 Æ/min` only while a
+  speaking WebSocket is alive. Microphone on/off never signs a transaction;
+  only **Charge in** and **Withdraw** do. With no available balance the
+  microphone button is disabled. The relay settles used units (1 unit = 10⁻⁷
+  Æ) when the session ends and retries every 30 s; the in-flight nonce is
+  persisted before sending so a crash cannot double-debit.
+  **Lifecycle**: a hidden browser tab keeps the speaking WebSocket and the
+  meter alive (so the user can switch tabs). Closing the tab/page, losing the
+  socket, 120 s without an application ping, or hitting zero balance closes the
+  session and settles it. The client reconnects the microphone when it returns
+  to a visible page after a dropped socket, unless the user explicitly turned
+  the microphone off. In Telegram, closing the mini app/TON Site destroys the
+  WebView and closes the socket; if Telegram merely backgrounds a still-alive
+  WebView, the OS may suspend the WebView or microphone, in which case the
+  liveness timeout stops billing. If the OS mutes or ends the audio track while
+  the microphone button is still on, the client closes the speaking socket
+  after 3 s of silence. A web app cannot guarantee background microphone
+  capture on mobile OSes.
+  **Meter service**: `voice/meter.js`; SQLite
+  `/home/iurii/.local/share/metaspace-meter.db`; env `VOICE_METER`,
+  `VOICE_METER_DB`, `VOICE_METER_REQUIRED` (default 1), `METASPACE_OPS_SEED`,
+  `TONCENTER_ENDPOINT`/`TONCENTER_API_KEY`; getters and reconciliation use
+  `tonapi.io`. Endpoint:
+  `GET /voice/meter?room=…&account=0:…[&fresh=1]` returns `balance`,
+  `pending`, `available`, `active` in 10⁻⁷ Æ units.
 
 Quick checks:
 
@@ -191,40 +205,36 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   by roughly 1.9 MB per recorded minute. Check with
   `du -sh /home/iurii/.local/share/metaspace-recordings`.
 
-## Room ledger (credit, chat, speaking lease)
+## Voice meter (credit, operator debit, withdraw)
 
-- Contract source: `/home/iurii/metaspace/contracts/contracts/ledger.tact`.
-- Mainnet: `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`
-  (raw `0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a`).
-- Owner / treasury: `UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT`.
-- Ledger Æ wallet: `UQAD3kvlBSpT5wOUmbMiWP1rTN4sEiSW_OKmT1gqdU4I0plR`.
-- Deployment log: `contracts/deployments/mainnet-ledger.json`.
+- Contract source: `/home/iurii/metaspace/contracts/contracts/meter.tact`.
+- Mainnet: `UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U`
+  (raw `0:8895f4bb726c5f5c9913f3529293627fc12a77bf622b6bbb38222f3ed5dea0b4`).
+- Owner / operator / treasury: `UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT`.
+- Meter Æ wallet: `UQAkdUd9sUB_xYKUi38qqLZPhPpml0RvWcD44TN-JlcOrOfE`.
+- Deployment log: `contracts/deployments/mainnet-meter.json`.
 - Operations:
-  - `Charge in`: TEP-74 transfer to the ledger with an inline `Charge{room}`
-    forward payload. Minimum 10 Æ. Credit is keyed by
+  - `Charge in`: TEP-74 transfer to the meter with an inline `Charge{room}`
+    forward payload. Minimum 10 Æ. Balance keyed by
     `hash(sha256(room) · wallet)`.
-  - `Chat` (legacy): the contract still accepts a TON message with
-    `Chat{room, text}`, requires prepaid credit and leaves the text in the
-    public transaction. The app no longer sends or reads it; the free chat now
-    uses the relay (see "Entry gate and free chat").
-  - `Speak`: converts all current room credit into whole minutes at 1 Æ/min.
-  - `StopSpeaking`: refunds unused whole minutes to credit. Chat and spent
-    speaking minutes are tracked as `revenue`; `Sweep` pays it to the owner.
-  - `Withdraw`: requires ≥0.16 TON attached; sends 95% to the user and 5% to
-    the owner, then removes the credit.
-  - `Sweep`: owner only, sends all tracked chat/voice revenue from the ledger's
-    Æ wallet to the owner. User credit stays untouched. The client does not
-    call it; run `cd contracts && npm run sweep:ledger` from the server when
-    there is revenue.
-  - `balanceOf(key)`, `speakingUntil(key)` and `revenue()` getters are called
-    by tonapi / ops scripts.
-- It is a single global contract, so room credit/chat already work for any
-  `.ton` room if the scene and indexers are reachable.
-- Client fallback: if the website is down, open the same scene from TON Storage
-  (`tonsite://metaspace.ton`). Credit and donations still work; the client uses
-  `tonapi.io` and a raw-GitHub fallback TON Connect manifest. Free chat and
-  voice need the WebSocket relay. The current Storage bag is older than the live
-  app (it predates the entry gate and free chat); see "Known gaps".
+  - `Debit`: owner/operator only, `{room, user, amount, nonce}`; the relay
+    sends one when a speaking session ends. The contract stores the nonce;
+    repeats are no-ops. `balanceOf(key)` and `nonceOf(key)` getters are used by
+    the relay.
+  - `GrantCredit`: owner-only migration hook. Used once on 20.12.2026 to move
+    573 Æ from the old ledger to the owner's room balance.
+  - `Withdraw`: user-only, requires ≥0.16 TON attached; sends 95% to the user
+    and 5% to the owner, then removes the balance.
+  - `Sweep`: owner-only; sends tracked revenue to the owner.
+- Relay state: `/home/iurii/.local/share/metaspace-meter.db` table `meter`
+  (`room`, `account`, `pending_units`, `nonce`, `inflight_nonce`,
+  `inflight_amount`). Pending units are settled on session end, on boot, and
+  every 30 s; the in-flight row is written before the transaction so restart
+  reconciliation uses the contract nonce.
+- Legacy `MetaspaceLedger` (mainnet
+  `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`) is still deployed with
+  0 revenue/credit after the migration; the app no longer calls it. Its old
+  `Chat`, `Speak`, `StopSpeaking` ops remain for history.
 
 ## TON Storage scene
 
@@ -334,7 +344,8 @@ HTTPS app; see the build note under Static sites.
   git). Ops wallet: `UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT`.
 - SpaceFactory (mainnet): `UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2`.
 - Legacy SpaceFactory v1 (holds old SpaceVaults): `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`.
-- MetaspaceLedger (mainnet): `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
+- MetaspaceMeter (mainnet): `UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U`.
+- Legacy MetaspaceLedger (mainnet): `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
 - Deploy/QA commands are in `contracts/README`-style notes in the main README
   and `contracts/scripts/`.
 
@@ -352,9 +363,10 @@ HTTPS app; see the build note under Static sites.
    whole server is down, the scene needs a second seed and voice/free chat need
    another relay; credit and donations still live on TON. If only the HTTP site
    is down, the TON Site scene still opens (but the stored scene is older).
-3. Voice is a P2P mesh, not an SFU. The ledger records a paid speaking lease,
-   but it cannot verify that audio was actually transmitted; the server-side
-   lease check belongs with the SFU/SFU billing next.
+3. Voice is a P2P mesh, not an SFU. The meter contract stores the prepaid
+   balance and lets the voice relay debit while a speaking socket is alive; it
+   cannot verify that audio was actually transmitted. Media-level verification
+   belongs with an SFU next. The relay is the trusted operator.
 4. Chat history is now stored in the relay's SQLite database; the on-chain
    `Chat` history is no longer shown. Chat messages are visible to the room and
    are kept on this server; they are not a public TON record. There is no

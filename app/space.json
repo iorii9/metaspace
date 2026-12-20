@@ -9,8 +9,10 @@
     "price_per_minute_per_participant": 1,
     "min_charge_ae": 10,
     "withdraw_fee_percent": 5,
-    "settlement": "on-chain",
-    "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA"
+    "settlement": "meter",
+    "ledger": "UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U",
+    "meter": "UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U",
+    "ledger_raw": "0:8895f4bb726c5f5c9913f3529293627fc12a77bf622b6bbb38222f3ed5dea0b4"
   },
   "create": {
     "hold_total_ae": 300,
@@ -45,10 +47,10 @@
     "charge_min_ae": 10,
     "chat_ae": 0,
     "withdraw_fee_percent": 5,
-    "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
-    "ledger_raw": "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
+    "ledger": "UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U",
+    "ledger_raw": "0:8895f4bb726c5f5c9913f3529293627fc12a77bf622b6bbb38222f3ed5dea0b4",
     "manifest_fallback": "https://raw.githubusercontent.com/iorii9/metaspace/refs/heads/main/app/tonconnect-manifest-fallback.json",
-    "ledger_jetton_wallet": "UQAD3kvlBSpT5wOUmbMiWP1rTN4sEiSW_OKmT1gqdU4I0plR",
+    "ledger_jetton_wallet": "UQAkdUd9sUB_xYKUi38qqLZPhPpml0RvWcD44TN-JlcOrOfE",
     "factory_legacy": "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR"
   },
   "storage": {
