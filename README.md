@@ -15,6 +15,12 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   mostly shows stars: the canvas is the night sky, and each participant is a
   glowing star (white = listener, gold = speaking). A compact icon dock holds
   the controls; all other text is inside sheets.
+- **Participant card on tap** — tapping a star selects it, shows a small
+  name label next to the star and opens a compact card with the participant's
+  name / short wallet and Listening or Speaking status. Tap the same star
+  again, the card's ×, or empty space to close it. The star is a keyboard-
+  focusable button with a ~44 px hit area; no labels are shown for every star
+  at rest.
 - **Live presence and voice** — after the 1000 `Æ` wallet gate opens the room, a
   visitor joins as a listener and hears the speakers without a microphone: a listener builds a receive-only
   WebRTC connection to every speaker, while a speaker offers audio to everyone
