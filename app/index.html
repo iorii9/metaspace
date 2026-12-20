@@ -354,7 +354,7 @@ a{color:var(--gold)}
       gateTitle: "Entry for Æ holders", gateText: "Metaspace is open to wallets holding 1000 Æ or more. Connect a wallet to enter.", gateConnect: "Connect wallet", gateOpenWallet: "Open wallet", gateCheck: "Check again", gateChecking: "Checking balance…", gateBalance: "Wallet: {bal} Æ · required: 1000 Æ", gateNoWallet: "Wallet is not connected", gateError: "Could not check the balance. Try again.",
       toolbar: "Room controls",
       signalOn: "Voice relay online", signalOff: "Voice relay unavailable — this room needs it",
-      voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off", voiceStoppedAccount: "Microphone off. Unused time stays active — return it from Account.",
+      voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off", voiceStoppedAccount: "Microphone off — no wallet opened. Unused time can be returned from Account.",
       voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room", voiceLeaseReady: "Speaking time is paid — tap the microphone to start", voiceReady: "Lease ready — tap to speak",
       voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — speaking time is still reserved", voiceReconnecting: "Voice link lost — reconnecting…",
       voiceFuelEmpty: "Speaking time is over", voiceNeedCredit: "Charge the room to speak", voiceRefundConfirm: "Confirm the refund in your wallet", voiceRefundDone: "Unused speaking time returned",
@@ -393,7 +393,7 @@ a{color:var(--gold)}
       gateTitle: "Вход для держателей Æ", gateText: "Вход в Metaspace — для кошельков с 1000 Æ и больше. Подключи кошелёк, чтобы войти.", gateConnect: "Подключить кошелёк", gateOpenWallet: "Открыть кошелёк", gateCheck: "Проверить ещё раз", gateChecking: "Проверяем баланс…", gateBalance: "На кошельке: {bal} Æ · нужно 1000 Æ", gateNoWallet: "Кошелёк не подключён", gateError: "Не удалось проверить баланс. Попробуй ещё раз.",
       toolbar: "Управление комнатой",
       signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — комната без него не работает",
-      voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено", voiceStoppedAccount: "Микрофон выключен. Время остаётся активным — вернуть его можно в личном кабинете.",
+      voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено", voiceStoppedAccount: "Микрофон выключен — кошелёк не открывается. Неиспользованные минуты можно вернуть в личном кабинете.",
       voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату", voiceLeaseReady: "Время говорения оплачено — нажми микрофон", voiceReady: "Оплачено — нажми, чтобы говорить",
       voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — оплаченное время осталось", voiceReconnecting: "Связь пропала — переподключаемся…",
       voiceFuelEmpty: "Оплаченное время говорения закончилось", voiceNeedCredit: "Заряди комнату, чтобы говорить", voiceRefundConfirm: "Подтверди возврат в кошельке", voiceRefundDone: "Неиспользованное время вернулось на баланс",
@@ -1729,6 +1729,7 @@ a{color:var(--gold)}
   function stopVoice(opts) {
     const options = opts || {};
     const wasOn = state.voice;
+    clearTimeout(leaseTimer);
     state.voice = false; state.voiceConnecting = false;
     voice.speaking = false; voice.muted = false;
     recRemoveSource("self");
@@ -1773,7 +1774,10 @@ a{color:var(--gold)}
     const left = state.speakingUntil > nowSec() ? state.speakingUntil - nowSec() : 0;
     const el = $("#voiceLeft");
     if (el) {
-      el.classList.toggle("hidden", left <= 0);
+      // The minute counter belongs to the microphone, not to the wallet:
+      // show it only while the microphone is actually on. Turning speaking
+      // off never opens the wallet or signs a transaction.
+      el.classList.toggle("hidden", !state.voice || left <= 0);
       if (left > 0) el.textContent = fmtLeft(left);
     }
     const refund = $("#refundBtn");
@@ -2740,7 +2744,9 @@ a{color:var(--gold)}
   $("#voiceBtn").addEventListener("click", async () => {
     if (state.voice || state.voiceConnecting) {
       if (state.voiceConnecting) return;
-      stopVoice({ reconnectPresence: true });
+      // Stop only the microphone. The on-chain speaking lease is already
+      // prepaid, so this tap must never open the wallet or sign StopSpeaking.
+      stopVoice({ reconnectPresence: true, refund: false });
       if (state.speakingUntil > nowSec()) toast(t("voiceStoppedAccount"));
     } else {
       await startVoice();

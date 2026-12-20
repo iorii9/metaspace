@@ -19,9 +19,10 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   visitor joins as a listener and hears the speakers without a microphone: a listener builds a receive-only
   WebRTC connection to every speaker, while a speaker offers audio to everyone
   present (up to 32 listeners, 8 speakers) with a self-hosted coturn TURN
-  fallback. Speaking is two taps: the first buys the TON lease, the second
-  starts the microphone, so the wallet app switch never happens while the mic
-  is live. Signaling is a small Node WebSocket relay.
+  fallback. Tapping the microphone buys the TON lease when needed and starts the
+  microphone in the same flow. Tapping it again turns the microphone off
+  immediately and never opens the wallet or sends a transaction. Signaling is a
+  small Node WebSocket relay.
   iOS/WebView may block remote audio autoplay: a speaker icon appears in the
   dock, and any tap (or that icon) starts playback. This was added after an
   iPhone could see the room but not hear an Android speaker.
@@ -31,10 +32,13 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   10 Æ; **Charge out** returns the remaining room credit minus a 5% commission.
   The credit pays for speaking and survives a browser reload; chat is free.
 - **Speaking** — turning speaking on converts the current room credit into a
-  lease of whole minutes at `1 Æ/min`. **Turn speaking off** sends
-  `StopSpeaking` and refunds unused whole minutes. The app stops the microphone
-  when the lease expires. Voice itself is still WebRTC; the contract records
-  who paid for a lease, the relay carries the media.
+  lease of whole minutes at `1 Æ/min`. Turning the microphone off stops only the
+  microphone: the wallet stays closed and no transaction is sent. The prepaid
+  lease keeps its on-chain expiry, and the mic-button countdown is hidden while
+  the microphone is off. Unused whole minutes are returned from **Account** with
+  one `StopSpeaking` signature. The app stops the microphone when the lease
+  expires. Voice itself is still WebRTC; the contract records who paid for a
+  lease, the relay carries the media.
 - **Chat (free)** — inside the 1000 `Æ` gate, any participant can send a message
   without an `Æ` transaction. Messages go over the room WebSocket to the relay
   and are stored in its SQLite database (the last 500 per room are kept, 200 are
@@ -127,7 +131,8 @@ vendored in `app/vendor/`, so the page has no external JS dependency.
 | Charge out | `Withdraw{room}` on the ledger | ledger's Æ wallet → user (95%) and owner (5%) |
 | Chat (free) | WebSocket `chat` to the room relay | relay SQLite; no `Æ` transaction (the legacy ledger `Chat` op remains unused) |
 | Speak | `Speak{room}` on the ledger | ledger contract; converts room credit to 1 Æ/min lease |
-| Stop speaking | `StopSpeaking{room}` on the ledger | ledger contract; refunds unused whole minutes |
+| Microphone off | none | only the local microphone; the wallet is not opened |
+| Return unused minutes (Account) | `StopSpeaking{room}` on the ledger | ledger contract; refunds unused whole minutes |
 | Donate (any amount) | TEP-74 `transfer#0f8a7ea5` | project ops wallet |
 | Create space (300 Æ) | TEP-74 transfer + `CreateSpace{domain}` | `SpaceFactory` |
 

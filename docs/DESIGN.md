@@ -124,9 +124,12 @@ Implemented in `app/index.html` (19.12.2026 redesign):
   and can hear the room without a microphone. A listener initiates receive-only WebRTC
   connections to every speaker; a speaker offers audio to all present
   (including listeners), and a speaker answers listener offers with its own
-  tracks. Starting speaking is two taps: the first buys the TON lease, the
-  second starts the microphone, so the wallet app switch happens before the
-  mic is live. Mesh max 8 speakers / 32 listeners with coturn TURN. iOS/WebView
+  tracks. A microphone tap buys the TON lease when needed and starts the
+  microphone in one flow; another tap turns only the microphone off without
+  opening the wallet. The prepaid lease keeps its on-chain expiry and the
+  mic-button countdown is hidden while the mic is off; unused whole minutes are
+  returned from Account with one `StopSpeaking` signature. Mesh max 8 speakers /
+  32 listeners with coturn TURN. iOS/WebView
   autoplay can block remote audio; the dock shows a speaker icon and any tap
   starts playback, after unlocking the AudioContext on the first gesture.
 - **chat (free)**: messages go over the room WebSocket to the relay and are
@@ -232,6 +235,9 @@ Mainnet: `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
 - `Speak` converts all credit at 1 Æ/min into an `expiresAt`; `StopSpeaking`
   returns unused whole minutes. This is a prepaid lease, not a per-second
   streaming check — TVM has no timers and the contract cannot inspect media.
+  Turning the microphone off does not send `StopSpeaking`: it only stops the
+  local microphone and hides the countdown. Returning unused minutes stays an
+  explicit Account action with one wallet signature.
 - `Chat` (legacy) deducts 1 Æ and leaves the message in the incoming
   transaction. The contract deliberately stores no chat state; messages were
   public and read from the TON transaction index. The app now uses the free
