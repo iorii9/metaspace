@@ -10,6 +10,7 @@ systemd; Caddy terminates HTTPS and serves the static app.
 | <https://metaspace.bogatara.ru/> | `/var/www/metaspace.app` |
 | <https://metaspace.su/> (landing) | `/var/www/metaspace.su` |
 | <https://metaspace.su/app/> (mirror) | `/var/www/metaspace.su/app` |
+| `tonsite://metaspace.ton` (TON Site ADNL) | `/var/www/metaspace.app-ton` |
 
 Deploy from `/home/iurii/metaspace`:
 
@@ -19,9 +20,21 @@ sudo rm -rf /var/www/metaspace.su/app && sudo mkdir -p /var/www/metaspace.su/app
 sudo cp -a app/. /var/www/metaspace.su/app/
 sudo find /var/www/metaspace.app /var/www/metaspace.su/app -type d -exec chmod 755 {} +
 sudo find /var/www/metaspace.app /var/www/metaspace.su/app -type f -exec chmod 644 {} +
+sudo python3 scripts/build-ton-site.py
+sudo systemctl restart metaspace-site-static
 ```
 
 Repo files are mode `600`; without the `chmod` step Caddy returns `403`.
+
+The TON Site backend (`metaspace-site-static`) serves
+`/var/www/metaspace.app-ton`, not the Caddy root. `scripts/build-ton-site.py`
+copies `app/` there, injects
+`<base href="https://metaspace.bogatara.ru/">` and skips the optional
+`space.json` fetch. It must be rerun after every app deploy. Reason: the magic
+TON gateway serialises asset requests by about 30 seconds each, so a multi-file
+app stalls in Telegram's TON Site browser even when the root HTML arrives.
+Only the root HTML goes through ADNL; JS/CSS/images come from the HTTPS app. The
+HTTPS sites keep using `/var/www/metaspace.app` and `/var/www/metaspace.su/app`.
 
 The landing page was updated in place with the new emblem (`assets/emblem/full.webp`),
 `assets/avatar-*.png`, `assets/og.webp`, and aligned `.emblem-hit` hotspots.
@@ -248,10 +261,9 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
 
 - **Load it in the browser**: the regular app uses the Webdock cache at the
   same addresses. The domain's **Storage** field points to the current bag
-  `4ac508d7…` (TON Storage downloads). **Site** as of 20.12.2026 12:20 UTC
-  points to the old TONNET ADNL `4a845b…`, which redirects to
-  `https://metaspace.su/app`; the local reverse proxy below is ready but not
-  currently receiving `.ton` traffic.
+  `4ac508d7…` (TON Storage downloads). **Site** as of 20.12.2026 12:56 UTC
+  points to our ADNL `b7bb5b1d…`; the domain is again served by the local
+  reverse proxy below.
 
   Diagnosed on 19.12.2026: the `site` record was set to the bag with "Host in
   TON Storage" (dns_storage_address 0x7473). That is the documented static-site
@@ -263,23 +275,23 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   switched back to an ADNL-hosted TON Site (reverse proxy on this server) while
   the bag stays in the Storage record.
 
-  **20.12.2026 12:20 UTC:** the owner's wallet updated the `site` record from
-  our ADNL `b7bb5b1d…` to the old TONNET ADNL `4a845ba9…` (tx
-  `efdf23a8…`). That node now serves a 350-byte redirect to
-  `https://metaspace.su/app`. Our reverse proxy is still running and its ADNL
-  directly serves the app (verified ~95 ms via local Tonutils-Proxy), but TON
-  DNS no longer sends `metaspace.ton` to it. A fresh owner signature on the
-  `site` record update is required to make `.ton` serve the app directly. The
-  reverse payload that sets `site` to `b7bb5b1d…` is in the 19.12.2026
-  03:22:22 transaction (`c4e66de3…`).
+  **20.12.2026 DNS history:** at 12:20 UTC the owner switched `site` from our
+  ADNL `b7bb5b1d…` to the old TONNET ADNL `4a845ba9…`; at 12:47 UTC a
+  `change_dns_record` call for `site` arrived without a value and deleted the
+  record (404/502); at 12:56 UTC the owner restored `site` to our ADNL
+  `b7bb5b1d…`. Our reverse proxy was running throughout. The TON DNS item is
+  `0:2dd35470875e140c4aa00c15266aafda373e6fc87024db4c52745a2e280e38e9`; the key
+  for `site` is `fbae041b02c41ed0fd8a4efb039bc780dd6af4a1f0c420f42561ae705dda43fe`.
+  A DNS body without the `value` ref deletes the record; keep the value ref.
 
 ## TON Site (ADNL reverse proxy)
 
-This proxy serves the app to the TON network over ADNL/RLDP, so Telegram's TON
-Site browser and wallet browsers could open `metaspace.ton` without the TON
-Storage gateway. The bag remains in the `Storage` record and in `space.json`.
-The proxy is running and ready, but since 20.12.2026 12:20 UTC the domain's
-`site` record points to the old TONNET node instead (see the note above).
+This proxy serves the TON Site shell to the TON network over ADNL/RLDP, so
+Telegram's TON Site browser and wallet browsers open `metaspace.ton` without
+the TON Storage gateway. The bag remains in the `Storage` record and in
+`space.json`. Since 20.12.2026 12:56 UTC the domain's `site` record points back
+to our ADNL `b7bb5b1d…`. The shell is the normal app with a `<base>` to the
+HTTPS app; see the build note under Static sites.
 
 - Binary: `/home/iurii/.local/bin/tonutils-reverse-proxy` (v0.6.0).
 - Config dir: `/home/iurii/.local/share/metaspace-reverse-proxy` (`config.json`,
@@ -287,9 +299,10 @@ The proxy is running and ready, but since 20.12.2026 12:20 UTC the domain's
 - Service: `metaspace-ton-site.service` (`--domain metaspace.ton --tx-url`),
   listens UDP `1435` (UFW allowed), proxies to `http://127.0.0.1:8090/`.
 - Static backend: `metaspace-site-static.service` — `scripts/serve-static.py`
-  8090 on `127.0.0.1`, root `/var/www/metaspace.app`, with `Cache-Control:
-  no-store` so Telegram's TON Site WebView reloads `index.html` after every
-  deploy (plain `http.server` let it keep a cached copy across deploys).
+  8090 on `127.0.0.1`, root `/var/www/metaspace.app-ton` (built by
+  `scripts/build-ton-site.py`), with `Cache-Control: no-store` so Telegram's
+  TON Site WebView reloads `index.html` after every deploy (plain
+  `http.server` let it keep a cached copy across deploys).
 - ADNL address: `b7bb5b1dec0a055a1123ddde503ff47299fab336b43ce184fa48407ffbcf5e17`
   (friendly: `w33wwy55qfakwqrepo54ub76rzjt6vtg22dzyme7jeea773z5pboldf`).
 - Link the domain: scan the QR of the `ton://transfer/EQAt01Rwh14U…` link in
@@ -317,14 +330,14 @@ The proxy is running and ready, but since 20.12.2026 12:20 UTC the domain's
 
 ## Known gaps
 
-1. (re-opened 20.12.2026 12:20 UTC) The `.ton` `Site` record points to the old
-   TONNET ADNL `4a845ba9…`, which redirects to `https://metaspace.su/app`. Our
-   ADNL `b7bb5b1d…` is ready and directly serves `/var/www/metaspace.app`
-   (verified), but TON DNS does not currently send `.ton` to it. A fresh owner
-   signature on the DNS `site` update is needed to make `.ton` the direct TON
-   Site. `Storage` keeps bag `4ac508d7…`, whose scene is older than the live
-   app and predates the gate/free chat. Re-run `publish-scene.sh` only when the
-   owner is ready to update the `Storage` record to the new BagID.
+1. (resolved 20.12.2026 12:56 UTC) The `.ton` `Site` record again points to our
+   ADNL `b7bb5b1d…`. The TON Site shell loads its assets from the HTTPS app
+   because Telegram's magic gateway serialises asset requests (~30 s each) and
+   is itself still intermittent (some root requests time out). The DNS record
+   was briefly pointing to old TONNET and then deleted on 20.12; see the DNS
+   history above. `Storage` keeps bag `4ac508d7…`, whose scene is older than the
+   live app and predates the gate/free chat. Re-run `publish-scene.sh` only
+   when the owner is ready to update the `Storage` record to the new BagID.
 2. The TON Storage seed and voice signaling relay both run on bogatara. If the
    whole server is down, the scene needs a second seed and voice/free chat need
    another relay; credit and donations still live on TON. If only the HTTP site
