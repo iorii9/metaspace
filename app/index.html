@@ -42,11 +42,25 @@ button{color:inherit}
 .signal.off{background:#ff8d6a;box-shadow:0 0 8px rgba(255,141,106,.45)}
 
 .people{position:fixed;inset:0;z-index:6;pointer-events:none;will-change:transform}
-.person{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(255,255,255,.95),0 0 32px 9px rgba(180,200,255,.28);transform:translate(-50%,-50%);transition:background .3s,box-shadow .3s,outline-color .3s;animation:starPulse var(--dur,2.6s) ease-in-out var(--delay,0s) infinite;pointer-events:auto;will-change:left,top,width,height}
+.person{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(255,255,255,.95),0 0 32px 9px rgba(180,200,255,.28);transform:translate(-50%,-50%);transition:background .3s,box-shadow .3s,outline-color .3s;animation:starPulse var(--dur,2.6s) ease-in-out var(--delay,0s) infinite;pointer-events:auto;cursor:pointer;will-change:left,top,width,height}
+.person::before{content:"";position:absolute;inset:-14px;border-radius:50%}
+.person:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 .person.speaking{background:var(--gold);box-shadow:0 0 18px 5px rgba(255,201,77,.95),0 0 46px 14px rgba(255,180,50,.38)}
 .person.self{width:20px;height:20px;outline:1px solid rgba(255,255,255,.4);outline-offset:6px;z-index:2}
 .person.speaking.self{outline-color:rgba(255,201,77,.75)}
+.person.selected{z-index:4;outline:1px solid rgba(255,201,77,.72);outline-offset:7px}
+.person-tag{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);padding:2px 7px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(9,8,22,.88);color:var(--ink);font-size:10px;line-height:1.35;letter-spacing:.02em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s ease;z-index:3}
+.person.selected .person-tag{opacity:1}
+.person.speaking .person-tag{border-color:rgba(255,201,77,.45);color:var(--gold)}
 @keyframes starPulse{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(.86)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}}
+.star-card{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:9px;width:min(280px,calc(100vw - 28px));padding:9px 10px 9px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);backdrop-filter:blur(16px);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.star-card-mark{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(255,255,255,.9);flex:0 0 auto}
+.star-card-mark.speaking{background:var(--gold);box-shadow:0 0 14px 4px rgba(255,201,77,.9)}
+.star-card-body{display:grid;gap:1px;min-width:0;flex:1}
+.star-card-name{font-size:12px;font-weight:650;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star-card-meta{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star-card-close{flex:0 0 auto;border:0;background:none;color:var(--dim);font-size:20px;line-height:1;cursor:pointer;padding:2px 4px}
+.star-card-close:hover{color:var(--gold)}
 
 .dock{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;display:flex;gap:8px;padding:7px;border:1px solid var(--line);border-radius:999px;background:rgba(9,8,22,.62);backdrop-filter:blur(16px);box-shadow:0 12px 44px rgba(0,0,0,.45)}
 .dock-btn{position:relative;width:46px;height:46px;border-radius:50%;border:1px solid transparent;background:rgba(255,255,255,.04);display:grid;place-items:center;cursor:pointer;color:#d9d4e8;transition:.2s}
@@ -122,7 +136,7 @@ a{color:var(--gold)}
 .gate-card p{margin:0 0 10px;color:var(--dim);font-size:13px;line-height:1.55}
 .gate-balance{min-height:1.4em;color:var(--ink)!important;font-size:12px!important;overflow-wrap:anywhere}
 .gate-card .btn{width:100%;margin-top:8px}
-.locked .people,.locked .dock,.locked .audio-banner{display:none!important}
+.locked .people,.locked .dock,.locked .audio-banner,.locked .star-card{display:none!important}
 .locked #createTopBtn{display:none!important}
 #voiceDebug{position:fixed;left:6px;top:6px;z-index:90;max-width:92vw;max-height:40vh;overflow:auto;margin:0;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#9fe8a8;font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;pointer-events:none}
 @keyframes bannerPulse{0%,100%{box-shadow:0 0 0 3px rgba(255,201,77,.14),0 10px 30px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 8px rgba(255,201,77,.05),0 10px 30px rgba(0,0,0,.45)}}
@@ -163,6 +177,14 @@ a{color:var(--gold)}
 </header>
 
 <div class="people" id="people"></div>
+<div class="star-card hidden" id="starCard" role="dialog" aria-modal="false" aria-labelledby="starCardName">
+  <span class="star-card-mark" id="starCardMark" aria-hidden="true"></span>
+  <span class="star-card-body">
+    <b class="star-card-name" id="starCardName"></b>
+    <small class="star-card-meta" id="starCardMeta"></small>
+  </span>
+  <button class="star-card-close" id="starCardClose" type="button" data-i18n-aria="close">×</button>
+</div>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="gate-card">
@@ -379,7 +401,7 @@ a{color:var(--gold)}
       createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
       createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held", spaceExists: "Space “{domain}” already exists — opening it",
       infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from the prepaid balance, only while the microphone is on; toggling the microphone needs no signature. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. The voice balance and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Voice meter on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
-      you: "you", guest: "Guest",
+      you: "you", guest: "Guest", speaks: "Speaking", listens: "Listening",
       aboutStorage: "TON Storage bag: {bag}"
     },
     ru: {
@@ -418,7 +440,7 @@ a{color:var(--gold)}
       createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
       createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ", spaceExists: "Пространство «{domain}» уже создано — открываю",
       infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с баланса, только пока микрофон включён; включать и выключать микрофон можно без подписи. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс говорения и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-счётчик голоса: {addr}", infoStorage: "Бэг TON Storage: {bag}",
-      you: "ты", guest: "Гость",
+      you: "ты", guest: "Гость", speaks: "Говорит", listens: "Слушает",
       aboutStorage: "Бэг TON Storage: {bag}"
     }
   };
@@ -859,6 +881,11 @@ a{color:var(--gold)}
   /* ---- star helpers ---- */
   const peopleEl = $("#people");
   const personEls = new Map();
+  const starCard = $("#starCard");
+  const starCardMark = $("#starCardMark");
+  const starCardName = $("#starCardName");
+  const starCardMeta = $("#starCardMeta");
+  let selectedPerson = "";
   function hashNum(str) {
     let h = 0;
     for (let i = 0; i < str.length; i++) h = ((h * 31) + str.charCodeAt(i)) | 0;
@@ -882,15 +909,45 @@ a{color:var(--gold)}
   }
   function peopleList() {
     const selfId = voice.id || ensurePeerId();
-    const list = [{ id: selfId, name: voiceDisplayName(), speaking: state.voice, self: true }];
+    const list = [{ id: selfId, name: voiceDisplayName(), speaking: state.voice, self: true, account: wallet ? wallet.raw : "" }];
     for (const p of voice.roster.values()) {
-      if (p.id !== selfId) list.push({ id: p.id, name: p.name, speaking: !!p.speaking, self: false });
+      if (p.id !== selfId) list.push({ id: p.id, name: p.name, speaking: !!p.speaking, self: false, account: p.account || "" });
     }
     list.sort((a, b) => {
       if (a.self !== b.self) return a.self ? -1 : 1;
       return String(a.id).localeCompare(String(b.id));
     });
     return list;
+  }
+  function participantStatus(p) {
+    const parts = [];
+    if (p.self) parts.push(t("you"));
+    parts.push(p.speaking ? t("speaks") : t("listens"));
+    const account = p.account ? shortAddr(p.account) : "";
+    if (account && account !== p.name) parts.push(account);
+    return parts.join(" · ");
+  }
+  function closeStarCard() {
+    if (!selectedPerson && (!starCard || starCard.classList.contains("hidden"))) return;
+    selectedPerson = "";
+    renderPeople();
+  }
+  function toggleParticipant(id) {
+    selectedPerson = selectedPerson === String(id || "") ? "" : String(id || "");
+    renderPeople();
+  }
+  function renderStarCard(list) {
+    if (!starCard) return;
+    const p = selectedPerson ? list.find((x) => x.id === selectedPerson) : null;
+    if (!p) {
+      selectedPerson = "";
+      starCard.classList.add("hidden");
+      return;
+    }
+    starCardName.textContent = p.name;
+    starCardMeta.textContent = participantStatus(p);
+    starCardMark.classList.toggle("speaking", !!p.speaking);
+    starCard.classList.remove("hidden");
   }
   function renderPeople() {
     const list = peopleList();
@@ -901,10 +958,27 @@ a{color:var(--gold)}
       if (!el) {
         el = document.createElement("div");
         el.className = "person";
-        el.setAttribute("role", "img");
+        el.setAttribute("role", "button");
+        el.tabIndex = 0;
+        el.dataset.pid = p.id;
+        const tag = document.createElement("span");
+        tag.className = "person-tag";
+        tag.setAttribute("aria-hidden", "true");
+        el.appendChild(tag);
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleParticipant(el.dataset.pid);
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          e.stopPropagation();
+          toggleParticipant(el.dataset.pid);
+        });
         peopleEl.appendChild(el);
         personEls.set(p.id, el);
       }
+      el.dataset.pid = p.id;
       const slot = slotFor(index);
       const h = hashNum(String(p.id));
       if (p.self) {
@@ -925,12 +999,16 @@ a{color:var(--gold)}
       el.style.setProperty("--delay", (-(h % 17) / 10).toFixed(1) + "s");
       el.classList.toggle("speaking", !!p.speaking);
       el.classList.toggle("self", !!p.self);
+      el.classList.toggle("selected", selectedPerson === p.id);
+      const tag = el.querySelector(".person-tag");
+      if (tag) tag.textContent = p.name + (p.self ? " · " + t("you") : "");
       el.title = p.name + (p.self ? " · " + t("you") : "") + (p.speaking ? " · Æ" : "");
-      el.setAttribute("aria-label", el.title);
+      el.setAttribute("aria-label", el.title + " · " + (p.speaking ? t("speaks") : t("listens")));
     });
     for (const [id, el] of personEls) {
       if (!live.has(id)) { el.remove(); personEls.delete(id); }
     }
+    renderStarCard(list);
   }
 
   /* ---- voice: signaling + WebRTC mesh + TURN ---- */
@@ -2561,6 +2639,7 @@ a{color:var(--gold)}
   function enterRoom(domain) {
     const room = normalizeRoom(domain);
     if (room === state.room) return;
+    closeStarCard();
     state.room = room;
     state.credit = 0n; resetMeter();
     state.chatMessages = []; state.chatLoaded = false;
@@ -2696,6 +2775,7 @@ a{color:var(--gold)}
   /* ---- modals / controls ---- */
   function isOpen(id) { return !$("#" + id).classList.contains("hidden"); }
   function openModal(id) {
+    if (selectedPerson) closeStarCard();
     $$(".modal").forEach((m) => m.classList.add("hidden"));
     const el = $("#" + id);
     if (el) el.classList.remove("hidden");
@@ -2704,7 +2784,14 @@ a{color:var(--gold)}
   function closeModals() { $$(".modal").forEach((m) => m.classList.add("hidden")); }
   $$("[data-close]").forEach((b) => b.addEventListener("click", closeModals));
   $$(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) closeModals(); }));
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModals(); closeStarCard(); } });
+  $("#starCardClose").addEventListener("click", (e) => { e.stopPropagation(); closeStarCard(); });
+  document.addEventListener("click", (e) => {
+    if (!selectedPerson) return;
+    const target = e.target;
+    if (target && target.closest && (target.closest("#starCard") || target.closest(".person"))) return;
+    closeStarCard();
+  });
   $("#infoBtn").addEventListener("click", () => openModal("modal-info"));
   $("#chatBtn").addEventListener("click", openChat);
   $("#audioBtn").addEventListener("click", playRemoteAudios);
