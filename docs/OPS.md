@@ -332,7 +332,8 @@ HTTPS app; see the build note under Static sites.
 
 - Ops wallet seed: `/home/iurii/.config/metaspace/ops.seed` (mode 600, not in
   git). Ops wallet: `UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT`.
-- SpaceFactory (mainnet): `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`.
+- SpaceFactory (mainnet): `UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2`.
+- Legacy SpaceFactory v1 (holds old SpaceVaults): `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`.
 - MetaspaceLedger (mainnet): `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
 - Deploy/QA commands are in `contracts/README`-style notes in the main README
   and `contracts/scripts/`.

@@ -203,8 +203,12 @@ a{color:var(--gold)}
 <div class="modal hidden" id="modal-charge" role="dialog" aria-modal="true" aria-labelledby="chargeTitle">
   <div class="sheet">
     <button class="close" data-close type="button" data-i18n-aria="close">×</button>
-    <h2 id="chargeTitle" data-i18n="chargeTitle">Charge</h2>
+    <h2 id="chargeTitle" data-i18n="chargeTitle">Account</h2>
     <p class="balance-line" id="chargeBalance"></p>
+    <div class="row">
+      <button class="btn" id="refundBtn" type="button" data-i18n="refundBtn">Return unused minutes</button>
+    </div>
+    <p class="terms" id="refundInfo"></p>
     <label class="field"><span data-i18n="chargeAmount">Amount (Æ)</span>
       <input id="chargeAmount" inputmode="decimal" autocomplete="off" value="10" aria-label="Amount in Æ"></label>
     <div class="row">
@@ -296,6 +300,48 @@ a{color:var(--gold)}
   const AE = 10n ** 7n;
   const FALLBACK_ROOM = "metaspace.ton";
   const FALLBACK_MANIFEST = "https://raw.githubusercontent.com/iorii9/metaspace/refs/heads/main/app/tonconnect-manifest-fallback.json";
+  const PENDING_CREATE_KEY = "metaspace.pendingCreate";
+
+  // In a Telegram browser/TON Site the TonConnect "back" strategy becomes
+  // tg://resolve, which leaves the user in the wallet. Give the wallet an
+  // explicit URL so it reopens this page after signing. Outside Telegram the
+  // native "back" strategy works and is kept.
+  function isTelegramEnv() {
+    try {
+      if (window.TelegramWebviewProxy || (window.Telegram && (window.Telegram.WebView || window.Telegram.WebApp))) return true;
+      if (window.TON_CONNECT_UI) {
+        if (typeof window.TON_CONNECT_UI.isInTMA === "function" && window.TON_CONNECT_UI.isInTMA()) return true;
+        if (typeof window.TON_CONNECT_UI.isInTelegramBrowser === "function" && window.TON_CONNECT_UI.isInTelegramBrowser()) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+  function theReturnUrl(extraRoom) {
+    const u = new URL(location.href);
+    if (extraRoom) u.searchParams.set("room", extraRoom);
+    return u.toString();
+  }
+  function walletReturnOptions(extraRoom) {
+    if (!isTelegramEnv()) return {};
+    const url = theReturnUrl(extraRoom);
+    return { returnStrategy: url, twaReturnUrl: url };
+  }
+  function readPendingCreate() {
+    try {
+      const raw = localStorage.getItem(PENDING_CREATE_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (!p || typeof p.domain !== "string") return null;
+      if (p.ts && Date.now() - p.ts > 3600000) { localStorage.removeItem(PENDING_CREATE_KEY); return null; }
+      return p;
+    } catch (_) { return null; }
+  }
+  function savePendingCreate(domain) {
+    try { localStorage.setItem(PENDING_CREATE_KEY, JSON.stringify({ domain, ts: Date.now() })); } catch (_) {}
+  }
+  function clearPendingCreate() {
+    try { localStorage.removeItem(PENDING_CREATE_KEY); } catch (_) {}
+  }
 
   /* ---- i18n ---- */
   const STR = {
@@ -308,7 +354,7 @@ a{color:var(--gold)}
       gateTitle: "Entry for Æ holders", gateText: "Metaspace is open to wallets holding 1000 Æ or more. Connect a wallet to enter.", gateConnect: "Connect wallet", gateOpenWallet: "Open wallet", gateCheck: "Check again", gateChecking: "Checking balance…", gateBalance: "Wallet: {bal} Æ · required: 1000 Æ", gateNoWallet: "Wallet is not connected", gateError: "Could not check the balance. Try again.",
       toolbar: "Room controls",
       signalOn: "Voice relay online", signalOff: "Voice relay unavailable — this room needs it",
-      voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off",
+      voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off", voiceStoppedAccount: "Microphone off. Unused time stays active — return it from Account.",
       voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room", voiceLeaseReady: "Speaking time is paid — tap the microphone to start", voiceReady: "Lease ready — tap to speak",
       voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — speaking time is still reserved", voiceReconnecting: "Voice link lost — reconnecting…",
       voiceFuelEmpty: "Speaking time is over", voiceNeedCredit: "Charge the room to speak", voiceRefundConfirm: "Confirm the refund in your wallet", voiceRefundDone: "Unused speaking time returned",
@@ -323,8 +369,9 @@ a{color:var(--gold)}
       recNote: "The WAV is stored in TON Storage and seeded by bogatara. Anyone with the BagID can download it.",
       recUnknown: "Could not reach the relay to upload the recording", recBusy: "Another recording is being saved — try again in a few seconds",
       recError: "Error: {msg}",
-      credit: "Room credit", chargeTitle: "Charge", chargeIn: "Charge in", chargeOut: "Charge out", chargeAmount: "Amount (Æ)",
-      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Starting speaking converts the whole room credit into whole minutes (1 Æ = 1 min); stopping refunds unused whole minutes. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee.",
+      credit: "Room credit", chargeTitle: "Account", chargeIn: "Charge in", chargeOut: "Withdraw Æ", chargeAmount: "Amount (Æ)",
+      refundBtn: "Return unused minutes", refundInfo: "Speaking time left: {time}. Returning unused whole minutes sends them back to the room credit — one wallet signature.", refundNone: "No active speaking time to return",
+      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Starting speaking converts the whole room credit into whole minutes (1 Æ = 1 min). Turning the microphone off does not open the wallet; unused whole minutes are returned from Account. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee.",
       withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No room credit yet",
       minCharge: "Minimum charge is 10 Æ", lowAe: "Not enough Æ in the wallet", connectWallet: "Connect a wallet to pay in Æ", walletUnavailable: "Wallet connection is unavailable",
       confirmTx: "Confirm the transaction in your wallet", txFail: "Transaction not confirmed", txBusy: "A wallet transaction is already in progress",
@@ -332,8 +379,8 @@ a{color:var(--gold)}
       donateTitle: "Donate", donate: "Donate", donateAmount: "Amount (Æ)", donateP: "Support Metaspace with any amount. The whole donation goes to the project treasury.", donateNote: "The transfer is on-chain and can be made from any wallet connected to the room.", donateSuccess: "Donated {bal} Æ", donateFail: "Donation not confirmed",
       chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "Free chat. Messages are stored on the Metaspace server and visible to everyone in the room.", chatMeta: "Chat as {addr} · free", chatNeedCredit: "Chat is free", chatNoWallet: "Connect a wallet to chat", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent", chatTooLong: "Message is too long", chatRate: "Too fast — wait a moment", chatUnavailable: "The room relay is offline — the message was not sent",
       createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
-      createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held",
-      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from prepaid room credit. Chat is free. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. Room credit and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Room ledger on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
+      createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held", spaceExists: "Space “{domain}” already exists — opening it",
+      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from prepaid room credit. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. Room credit and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Room ledger on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
       you: "you", guest: "Guest",
       aboutStorage: "TON Storage bag: {bag}"
     },
@@ -346,7 +393,7 @@ a{color:var(--gold)}
       gateTitle: "Вход для держателей Æ", gateText: "Вход в Metaspace — для кошельков с 1000 Æ и больше. Подключи кошелёк, чтобы войти.", gateConnect: "Подключить кошелёк", gateOpenWallet: "Открыть кошелёк", gateCheck: "Проверить ещё раз", gateChecking: "Проверяем баланс…", gateBalance: "На кошельке: {bal} Æ · нужно 1000 Æ", gateNoWallet: "Кошелёк не подключён", gateError: "Не удалось проверить баланс. Попробуй ещё раз.",
       toolbar: "Управление комнатой",
       signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — комната без него не работает",
-      voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено",
+      voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено", voiceStoppedAccount: "Микрофон выключен. Время остаётся активным — вернуть его можно в личном кабинете.",
       voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату", voiceLeaseReady: "Время говорения оплачено — нажми микрофон", voiceReady: "Оплачено — нажми, чтобы говорить",
       voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — оплаченное время осталось", voiceReconnecting: "Связь пропала — переподключаемся…",
       voiceFuelEmpty: "Оплаченное время говорения закончилось", voiceNeedCredit: "Заряди комнату, чтобы говорить", voiceRefundConfirm: "Подтверди возврат в кошельке", voiceRefundDone: "Неиспользованное время вернулось на баланс",
@@ -361,8 +408,9 @@ a{color:var(--gold)}
       recNote: "WAV лежит в TON Storage и сидируется с bogatara. Любой, у кого есть BagID, может скачать файл.",
       recUnknown: "Не удалось связаться с релеем, чтобы загрузить запись", recBusy: "Другая запись ещё сохраняется — попробуй через несколько секунд",
       recError: "Ошибка: {msg}",
-      credit: "Баланс комнаты", chargeTitle: "Зарядить", chargeIn: "Зарядить", chargeOut: "Разрядить", chargeAmount: "Сумма (Æ)",
-      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. При включении говорения весь баланс комнаты переводится в целые минуты (1 Æ = 1 мин); при остановке неиспользованные целые минуты возвращаются. Зарядить можно от 10 Æ. Разрядить — вернуть остаток за вычетом комиссии 5%.",
+      credit: "Баланс комнаты", chargeTitle: "Личный кабинет", chargeIn: "Зарядить", chargeOut: "Вывести Æ", chargeAmount: "Сумма (Æ)",
+      refundBtn: "Вернуть неиспользованные минуты", refundInfo: "Осталось говорения: {time}. Возврат неиспользованных целых минут идёт на баланс комнаты — одна подпись в кошельке.", refundNone: "Активного времени говорения нет",
+      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. При включении говорения весь баланс комнаты переводится в целые минуты (1 Æ = 1 мин). Выключение микрофона не открывает кошелёк; неиспользованные целые минуты возвращаются из личного кабинета. Зарядить можно от 10 Æ; Вывести Æ — вернуть остаток за вычетом комиссии 5%.",
       withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса комнаты пока нет",
       minCharge: "Минимальный заряд — 10 Æ", lowAe: "Недостаточно Æ на кошельке", connectWallet: "Подключи кошелёк, чтобы платить в Æ", walletUnavailable: "Подключение кошелька недоступно",
       confirmTx: "Подтверди транзакцию в кошельке", txFail: "Транзакция не подтверждена", txBusy: "Платёжная транзакция уже выполняется",
@@ -370,8 +418,8 @@ a{color:var(--gold)}
       donateTitle: "Donate", donate: "Donate", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
       chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "Бесплатный чат. Сообщения хранятся на сервере Metaspace и видны всем в комнате.", chatMeta: "Пишешь как {addr} · бесплатно", chatNeedCredit: "Чат бесплатный", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено", chatTooLong: "Сообщение слишком длинное", chatRate: "Слишком часто — подожди секунду", chatUnavailable: "Релей комнаты офлайн — сообщение не отправлено",
       createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
-      createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ",
-      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с предоплаченного баланса комнаты. Чат бесплатный. Зарядить можно от 10 Æ; Разрядить возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс комнаты и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-касса комнаты: {addr}", infoStorage: "Бэг TON Storage: {bag}",
+      createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ", spaceExists: "Пространство «{domain}» уже создано — открываю",
+      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с предоплаченного баланса комнаты. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс комнаты и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-касса комнаты: {addr}", infoStorage: "Бэг TON Storage: {bag}",
       you: "ты", guest: "Гость",
       aboutStorage: "Бэг TON Storage: {bag}"
     }
@@ -412,7 +460,8 @@ a{color:var(--gold)}
     jetton: "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH",
     decimals: 7,
     treasury: "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
-    factory: "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
+    factory: "UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2",
+    factoryLegacy: "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
     ledger: "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
     ledgerRaw: "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
     vaultCode: "te6ccgECBwEAAXMAAij/AI6I9KQT9LzyyAvtUyDjA+1D2QECAWemRYK7UTQ0gABjhD6QNP/1AHQAfpA0gBVQGwVjhH6QNP/1AHQAfpAVTAE0VUCf+LbPGxVgAwLiMAHQctch0gDSAPpAIRA0UGZvBPhhAvhi7UTQ0gABjhD6QNP/1AHQAfpA0gBVQGwVjhH6QNP/1AHQAfpAVTAE0VUCf+IGkl8G4HAl10kgwh+VMQXTHzCRNuIgghBTVkNMuuMCwAAFwSEVsOMCXwXywIIEBQAKVHQyU0MB4jA0gWIL+EIkxwWRf5X4QiXHBeLy9IIAmahQBfL0cIIJycOAcFM0yFmCEFNWUkZQA8sfy//OySZVIFptbUADf8jPhYDKAM+EQM4B+gKAac9AAlxuAW6wk1vPgZ1Yz4aAz4SA9AD0AM+B4vQAyQH7AEQwBgAyQDTIfwHKAFVAUEXOEsv/AcjOzc7KAMntVAAuyH8BygBVQFBFzhLL/wHIzs3OygDJ7VQ=",
@@ -565,7 +614,11 @@ a{color:var(--gold)}
   function initTonConnect() {
     if (!window.TON_CONNECT_UI || !window.TonCore) return;
     try {
-      tc = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: TON.manifestUrl });
+      const back = theReturnUrl();
+      tc = new window.TON_CONNECT_UI.TonConnectUI({
+        manifestUrl: TON.manifestUrl,
+        actionsConfiguration: isTelegramEnv() ? { returnStrategy: back, twaReturnUrl: back } : undefined
+      });
       tc.onStatusChange((w) => {
         if (w && w.account) {
           let raw = w.account.address;
@@ -581,6 +634,7 @@ a{color:var(--gold)}
           loadOwnedDomains();
           if (isOpen("modal-chat")) refreshChat();
           checkAccess();
+          resumePendingCreate();
         } else {
           wallet = null;
           walletUI();
@@ -643,19 +697,30 @@ a{color:var(--gold)}
     for (const b of bytes) hex += b.toString(16).padStart(2, "0");
     return BigInt("0x" + hex);
   }
-  async function computeVault(domain) {
-    const { beginCell, Address, Cell, contractAddress } = window.TonCore;
+  async function computeVault(domain, factoryAddress) {
+    const { beginCell, Address, Cell } = window.TonCore;
     const data = beginCell()
       .storeBit(0)
       .storeAddress(Address.parse(wallet.raw))
       .storeUint(await domainHashOf(domain), 256)
       .storeStringRefTail(domain)
-      .storeAddress(Address.parse(TON.factory))
+      .storeAddress(Address.parse(factoryAddress || TON.factory))
       .endCell();
-    return contractAddress(0, { code: Cell.fromBase64(TON.vaultCode), data });
+    // The vendored TonCore build does not expose contractAddress(). Compute
+    // the workchain-0 address from the StateInit cell ourselves: two zero
+    // bits (split_depth, special), code ref, data ref, no libraries.
+    const stateInit = beginCell()
+      .storeBit(0)
+      .storeBit(0)
+      .storeMaybeRef(Cell.fromBase64(TON.vaultCode))
+      .storeMaybeRef(data)
+      .storeBit(0)
+      .endCell();
+    return new Address(0, stateInit.hash());
   }
-  async function waitVaultActive(addr) {
-    for (let i = 0; i < 24; i++) {
+  async function waitVaultActive(addr, attempts) {
+    const limit = attempts || 24;
+    for (let i = 0; i < limit; i++) {
       try {
         const j = await getJson(TON.tonapi + "/blockchain/accounts/" + addr.toRawString());
         if (j.status === "active") return true;
@@ -664,13 +729,19 @@ a{color:var(--gold)}
     }
     return false;
   }
-  async function sendJettonTx(body, gasTon) {
+  async function vaultIsActive(addr) {
+    try {
+      const j = await getJson(TON.tonapi + "/blockchain/accounts/" + addr.toRawString());
+      return j.status === "active";
+    } catch (_) { return false; }
+  }
+  async function sendJettonTx(body, gasTon, returnRoom) {
     const { Address, toNano } = window.TonCore;
     const target = Address.parseRaw(wallet.jettonWallet).toString();
     return tc.sendTransaction({
       validUntil: Math.floor(Date.now() / 1000) + 300,
       messages: [{ address: target, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
-    });
+    }, walletReturnOptions(returnRoom));
   }
   function ledgerMessageCell(op, room, text) {
     const { beginCell } = window.TonCore;
@@ -679,12 +750,12 @@ a{color:var(--gold)}
     return b.endCell();
   }
   const OP = { charge: 0x53504347, withdraw: 0x53505744, chat: 0x53504348, speak: 0x53505350, stopSpeaking: 0x53505354 };
-  async function sendToLedger(body, gasTon) {
+  async function sendToLedger(body, gasTon, returnRoom) {
     const { toNano } = window.TonCore;
     return tc.sendTransaction({
       validUntil: Math.floor(Date.now() / 1000) + 300,
       messages: [{ address: TON.ledger, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
-    });
+    }, walletReturnOptions(returnRoom));
   }
   async function sendLedgerOp(op, text, gasTon) {
     return sendToLedger(ledgerMessageCell(op, state.room, text), gasTon);
@@ -1633,7 +1704,7 @@ a{color:var(--gold)}
       }
     } catch (err) {
       const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
-      stopVoice({ silent: true, refund: true, reconnectPresence: true });
+      stopVoice({ silent: true, refund: false, reconnectPresence: true });
       toast(t(denied ? "voiceMicDenied" : "voiceError"));
     }
   }
@@ -1692,18 +1763,28 @@ a{color:var(--gold)}
       await refreshRoomState();
       if (cleared) toast(t("voiceRefundDone"));
     } catch (_) { /* User may cancel the wallet prompt; the lease stays usable. */ }
-    finally { txBusy = false; }
+    finally { txBusy = false; refreshSheets(); updateUI(); }
   }
   function fmtLeft(sec) {
     const m = Math.floor(sec / 60), s = sec % 60;
     return m + ":" + String(s).padStart(2, "0");
   }
   function updateVoiceTimer() {
-    const el = $("#voiceLeft");
-    if (!el) return;
     const left = state.speakingUntil > nowSec() ? state.speakingUntil - nowSec() : 0;
-    el.classList.toggle("hidden", left <= 0);
-    if (left > 0) el.textContent = fmtLeft(left);
+    const el = $("#voiceLeft");
+    if (el) {
+      el.classList.toggle("hidden", left <= 0);
+      if (left > 0) el.textContent = fmtLeft(left);
+    }
+    const refund = $("#refundBtn");
+    if (refund) {
+      refund.classList.toggle("hidden", left <= 0);
+      refund.disabled = left <= 0 || txBusy;
+    }
+    const refundInfo = $("#refundInfo");
+    if (refundInfo) {
+      refundInfo.textContent = left > 0 ? t("refundInfo", { time: fmtLeft(left) }) : t("refundNone");
+    }
   }
   function updateUI() {
     updateGate();
@@ -2476,6 +2557,48 @@ a{color:var(--gold)}
       }
     } catch (_) { showDomainsMessage("noDomains"); }
   }
+  function enterRoom(domain) {
+    const room = normalizeRoom(domain);
+    if (room === state.room) return;
+    state.room = room;
+    state.credit = 0n; state.speakingUntil = 0;
+    state.chatMessages = []; state.chatLoaded = false;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set("room", room);
+      history.replaceState(null, "", u);
+    } catch (_) {}
+    connectPresence();
+    refreshRoomState();
+  }
+  async function creationVaults(domain) {
+    const out = [];
+    if (!wallet) return out;
+    out.push(await computeVault(domain, TON.factory));
+    if (TON.factoryLegacy) out.push(await computeVault(domain, TON.factoryLegacy));
+    return out;
+  }
+  let pendingCreateBusy = false;
+  async function resumePendingCreate() {
+    if (pendingCreateBusy || !wallet) return;
+    const pending = readPendingCreate();
+    if (!pending) return;
+    pendingCreateBusy = true;
+    try {
+      const domain = normalizeRoom(pending.domain);
+      if (domain !== pending.domain) { clearPendingCreate(); return; }
+      let active = false;
+      for (const v of await creationVaults(domain)) {
+        if (await vaultIsActive(v)) { active = true; break; }
+      }
+      if (!active) return;
+      clearPendingCreate();
+      enterRoom(domain);
+      toast(t("created", { domain }));
+      setTimeout(refreshWalletBalance, 1500);
+    } catch (_) {}
+    finally { pendingCreateBusy = false; }
+  }
   async function createSpace() {
     if (!access.unlocked) return;
     if (txBusy) { toast(t("txBusy")); return; }
@@ -2484,27 +2607,64 @@ a{color:var(--gold)}
     if (!requireWallet()) return;
     await ensureWalletData();
     if (!wallet.jettonWallet || (wallet.units != null && wallet.units < 300n * AE)) { toast(t("lowAeCreate")); return; }
+    const domain = chosenDomain;
     txBusy = true;
+    let pending = false;
     try {
-      const dns = await getJson(TON.tonapi + "/dns/" + encodeURIComponent(chosenDomain));
+      const dns = await getJson(TON.tonapi + "/dns/" + encodeURIComponent(domain));
       const owner = dns && dns.item && dns.item.owner && dns.item.owner.address;
-      if (!owner || owner !== wallet.raw) { toast(t("domainNotOwned", { domain: chosenDomain })); return; }
+      if (!owner || owner !== wallet.raw) { toast(t("domainNotOwned", { domain })); return; }
+      const vault = await computeVault(domain, TON.factory);
+      if (await vaultIsActive(vault)) {
+        clearPendingCreate();
+        closeModals();
+        enterRoom(domain);
+        toast(t("created", { domain }));
+        return;
+      }
+      if (TON.factoryLegacy) {
+        const legacy = await computeVault(domain, TON.factoryLegacy);
+        if (await vaultIsActive(legacy)) {
+          clearPendingCreate();
+          closeModals();
+          enterRoom(domain);
+          toast(t("spaceExists", { domain }));
+          return;
+        }
+      }
       toast(t("confirmTx"));
-      const payload = createSpaceCell(chosenDomain);
+      savePendingCreate(domain);
+      pending = true;
+      const payload = createSpaceCell(domain);
       const body = jettonTransferWithPayload(300n * AE, TON.factory, wallet.address, "0.15", payload);
-      await sendJettonTx(body, "0.35");
+      await sendJettonTx(body, "0.35", domain);
       toast(t("createPending"));
-      const vault = await computeVault(chosenDomain);
       closeModals();
-      const room = chosenDomain;
-      state.room = normalizeRoom(room);
-      state.credit = 0n; state.speakingUntil = 0; state.chatMessages = []; state.chatLoaded = false;
-      connectPresence();
-      refreshRoomState();
+      enterRoom(domain);
       const ok = await waitVaultActive(vault);
-      toast(ok ? t("created", { domain: chosenDomain }) : t("createTimeout"));
-      setTimeout(refreshWalletBalance, 2500);
-    } catch (_) { toast(t("txFail")); }
+      if (ok) {
+        clearPendingCreate();
+        toast(t("created", { domain }));
+      } else {
+        toast(t("createTimeout"));
+      }
+      await refreshWalletBalance();
+    } catch (_) {
+      // Wallets may claim failure for a transaction that was broadcast
+      // (for example, when an internal excess message fails). Trust the
+      // deployed SpaceVault instead of the wallet notification.
+      if (pending) {
+        const vault = await computeVault(domain, TON.factory).catch(() => null);
+        if (vault && await waitVaultActive(vault, 6)) {
+          clearPendingCreate();
+          closeModals();
+          enterRoom(domain);
+          toast(t("created", { domain }));
+          return;
+        }
+      }
+      toast(t("txFail"));
+    }
     finally { txBusy = false; }
   }
 
@@ -2573,13 +2733,15 @@ a{color:var(--gold)}
   $("#gateCheckBtn").addEventListener("click", () => { checkAccess(); });
   $("#chargeInBtn").addEventListener("click", chargeIn);
   $("#chargeOutBtn").addEventListener("click", chargeOut);
+  $("#refundBtn").addEventListener("click", refundSpeaking);
   $("#doDonate").addEventListener("click", donate);
   $("#doCreate").addEventListener("click", createSpace);
   $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
   $("#voiceBtn").addEventListener("click", async () => {
     if (state.voice || state.voiceConnecting) {
       if (state.voiceConnecting) return;
-      stopVoice({ refund: true, reconnectPresence: true });
+      stopVoice({ reconnectPresence: true });
+      if (state.speakingUntil > nowSec()) toast(t("voiceStoppedAccount"));
     } else {
       await startVoice();
     }
@@ -2636,6 +2798,7 @@ a{color:var(--gold)}
   } catch (_) {}
   refreshRoomState();
   connectPresence();
+  setTimeout(resumePendingCreate, 800);
   // A phone freezes WebSockets in the background and often returns from the
   // wallet with a half-open socket. On every return to the page, verify the
   // presence socket and pull the current roster, so both devices see each
@@ -2652,8 +2815,9 @@ a{color:var(--gold)}
     maybeRecheckGate();
     refreshPresence(true);
     resumeVoice();
+    resumePendingCreate();
   });
-  addEventListener("pageshow", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); });
+  addEventListener("pageshow", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); resumePendingCreate(); });
   addEventListener("focus", () => { maybeRecheckGate(); refreshPresence(); resumeVoice(); });
   addEventListener("online", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); });
   setInterval(() => {
@@ -2663,7 +2827,7 @@ a{color:var(--gold)}
     }
   }, 8000);
   setInterval(updateVoiceTimer, 1000);
-  window.__MS = { state, voice, TON, access, checkAccess, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, querySpeakingUntil, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, view: () => ({ yaw, pitch, roll }) };
+  window.__MS = { state, voice, TON, access, checkAccess, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, querySpeakingUntil, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, walletReturnOptions, isTelegramEnv, theReturnUrl, computeVault, resumePendingCreate, view: () => ({ yaw, pitch, roll }) };
 })();
 </script>
 </body>

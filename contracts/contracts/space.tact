@@ -56,6 +56,10 @@ message(0x53534a57) SetJettonWallet {
     wallet: Address;
 }
 
+message(0xd53276db) Excess {
+    queryId: Int as uint64;
+}
+
 struct VaultRecord {
     creator: Address;
     domainHash: Int as uint256;
@@ -129,6 +133,13 @@ contract SpaceFactory {
         self.jettonMaster = jettonMaster;
         self.jettonWallet = owner;
         self.walletSet = false;
+    }
+
+    // The jetton master returns the unused gas of the 10 Æ burn to this
+    // contract as an `excess` message. Without this receiver it is unhandled
+    // (exit code 130), and wallets show the whole creation as failed even
+    // though the SpaceVault is already deployed.
+    receive(msg: Excess) {
     }
 
     receive(msg: SetJettonWallet) {

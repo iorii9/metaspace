@@ -71,7 +71,8 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
 
 Live on-chain: TON Connect, the room ledger (charge-in, charge-out, speaking
 leases), the treasury donation transfer, space creation through `SpaceFactory`
-(mainnet `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`), voice transport
+(mainnet `UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2`; legacy v1
+`UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`), voice transport
 (WebRTC mesh + TURN) and broadcast recording to TON Storage. The free room chat
 is off-chain on the relay. Not real yet: an SFU, server-side voice verification,
 cryptographic wallet-ownership proof for the 1000 `Æ` gate (the current server
@@ -161,6 +162,7 @@ The on-chain smoke script is `contracts/scripts/smoke-ledger.ts` (it spends real
 `contracts/contracts/space.tact`:
 
 - **SpaceFactory** (mainnet
+  `UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2`; legacy v1
   `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`) receives 300 Æ with
   `CreateSpace{domain}`, burns 10 Æ, holds 290 Æ, deploys `SpaceVault` and
   stores a record keyed by `(creator, sha256(domain))`.

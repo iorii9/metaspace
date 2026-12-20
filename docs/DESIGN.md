@@ -163,10 +163,13 @@ close/refund UI (contract path tested), and an on-chain domain-ownership check
 Source: [contracts/contracts/space.tact](../contracts/contracts/space.tact).
 Toolchain: Tact 1.6.13, `@ton/sandbox` tests.
 
-**SpaceFactory** (mainnet `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`,
-owner = ops wallet):
+**SpaceFactory** (mainnet `UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2`,
+owner = ops wallet; legacy v1 `UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR`):
 
 - `SetJettonWallet` (owner only) binds the factory's own Æ wallet.
+- `Excess` accepts the unused gas the Æ master returns after the 10 Æ burn.
+  v1 had no fallback and that internal message failed with exit 130, which made
+  wallets show the whole creation as failed even though the vault was deployed.
 - On `JettonTransferNotification` from its Æ wallet with exactly
   `3 000 000 000` units (300 Æ, 7 decimals) and inline `CreateSpace{domain}`:
   burns `100 000 000` units (10 Æ) via its Æ wallet, deploys `SpaceVault`, stores a

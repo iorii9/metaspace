@@ -39,6 +39,19 @@ async function main() {
   });
   assert.ok((await factory.getJettonWalletAddress()).equals(factoryJw.address));
 
+  // The jetton master returns unused gas after the burn as an `excess`
+  // message. It must be accepted; otherwise the wallet shows a failed action.
+  const excess = await other.send({
+    to: factory.address,
+    value: toNano('0.05'),
+    body: beginCell().storeUint(0xd53276db, 32).storeUint(0, 64).endCell()
+  });
+  const excessTx = excess.transactions[0];
+  assert.equal(excessTx.description.type, 'generic');
+  const excessCp = excessTx.description.computePhase;
+  assert.equal(excessCp.type, 'vm');
+  assert.equal(excessCp.success, true, 'excess message is handled');
+
   // Creator's jetton wallet: deploy + mint 1000 Æ.
   const creatorJw = blockchain.openContract(await MockJettonWallet.fromInit(creator.address, masterAddr));
   await creatorJw.send(creator.getSender(), { value: toNano('0.2') }, { $$type: 'MintTokens', amount: 1000n * AE });

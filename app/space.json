@@ -38,7 +38,7 @@
     "jetton_master": "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH",
     "jetton_decimals": 7,
     "treasury": "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT",
-    "factory": "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR",
+    "factory": "UQAG04zwe56d1tkc3anXQC1zRHvskU3hxF_J9JYAuhZoigU2",
     "create_ae": 300,
     "create_gas_ton": "0.35",
     "create_forward_ton": "0.15",
@@ -48,7 +48,8 @@
     "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
     "ledger_raw": "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
     "manifest_fallback": "https://raw.githubusercontent.com/iorii9/metaspace/refs/heads/main/app/tonconnect-manifest-fallback.json",
-    "ledger_jetton_wallet": "UQAD3kvlBSpT5wOUmbMiWP1rTN4sEiSW_OKmT1gqdU4I0plR"
+    "ledger_jetton_wallet": "UQAD3kvlBSpT5wOUmbMiWP1rTN4sEiSW_OKmT1gqdU4I0plR",
+    "factory_legacy": "UQDGu5URJLEciEL3XypnKj4pYijEwxLNSyqlwwXtjs4pNwBR"
   },
   "storage": {
     "provider": "tonstorage",
