@@ -3,7 +3,7 @@
   "domain": "metaspace.ton",
   "name": "Metaspace root",
   "palette": "#FFC94D",
-  "access": "free-view",
+  "access": "holders-1000-ae",
   "voice": {
     "currency": "AE",
     "price_per_minute_per_participant": 1,
@@ -43,7 +43,7 @@
     "create_gas_ton": "0.35",
     "create_forward_ton": "0.15",
     "charge_min_ae": 10,
-    "chat_ae": 1,
+    "chat_ae": 0,
     "withdraw_fee_percent": 5,
     "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA",
     "ledger_raw": "0:d24fc903dd2fdf3f0f5a24303d54396785de7cd7e53643c2e9cf70403e5d786a",
@@ -58,13 +58,15 @@
   },
   "chat": {
     "currency": "AE",
-    "price_per_message": 1,
-    "public": true,
-    "storage": "TON transactions",
-    "ledger": "UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA"
+    "price_per_message": 0,
+    "free": true,
+    "public": false,
+    "visibility": "room",
+    "storage": "room relay (SQLite, last 500 messages per room)"
   },
   "donate": {
     "currency": "AE",
     "treasury": "UQDYwXMkBRg52a3-5pVdnaIVBfRtWA9nKkvP8B5X2IJ5PXWT"
-  }
+  },
+  "access_min_ae": 1000
 }

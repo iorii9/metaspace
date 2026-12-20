@@ -4,6 +4,10 @@ Status: prototype (December 2026). This document captures the reasoning behind
 the current HTML prototype and the on-chain direction. The client is static;
 voice signaling and TON Storage seeding are small services on bogatara.
 
+20.12.2026 update: the live room is gated to wallets holding at least 1000 Æ;
+chat moved to a free off-chain room relay. The ledger still supports the legacy
+1 Æ `Chat` op, but the app no longer sends it.
+
 ## 1. Vision
 
 A **bubble (Space)** is a room inside Telegram addressed by a `.ton` domain.
@@ -70,9 +74,11 @@ quests.
   streaming is ~0.0013–0.002 Æ/s per participant (snapshot 17.12.2026:
   `Æ ≈ 0.00142 GRAM`).
 - **Room ledger (19.12.2026):** prepaid room credit per wallet; minimum charge
-  in 10 Æ, withdrawal commission 5%, chat `1 Æ` per message, speaking lease
-  `1 Æ/min` (unused whole minutes refunded on stop), donate any amount to the
-  treasury. The earlier 88%/12% split is no longer the active prototype rule.
+  in 10 Æ, withdrawal commission 5%, speaking lease `1 Æ/min` (unused whole
+  minutes refunded on stop), donate any amount to the treasury. The earlier
+  88%/12% split is no longer the active prototype rule. Since 20.12.2026 room
+  chat is free and lives on the room relay, not on-chain; entry requires 1000 Æ
+  on the connected wallet.
 - **Create a space:** `300 Æ` = **10 Æ burned** + **290 Æ held** for the
   creator's wallet while they own the domain. On losing the domain or closing
   the room the 290 Æ return to the creator (via a keeper). Voice is a separate
@@ -99,19 +105,23 @@ quests.
 
 Implemented in `app/index.html` (19.12.2026 redesign):
 
-- **the room is the screen**: a full-screen canvas starfield; the app opens
-  directly into `metaspace.ton` (or `?room=` / a `.ton` host). No hero copy,
-  lobby cards, gallery or fuel panel. A compact top bar and an icon dock are the
-  only chrome.
+- **the room is the screen**: a full-screen canvas starfield; after the 1000 Æ
+  wallet gate opens, the app shows `metaspace.ton` (or `?room=` / a `.ton`
+  host). No hero copy, lobby cards, gallery or fuel panel. A compact top bar
+  and an icon dock are the only chrome.
 - **people are stars**: listeners are white glowing stars, speakers are golden
   stars; self is at the centre with a ring. Presence comes from the signaling
   roster (listeners and speakers, up to 32 / 8).
+- **entry gate**: a connected wallet must hold at least 1000 Æ; the client
+  checks it before the room opens and the relay repeats the balance check for
+  every WebSocket connection. The gate is a product check on the supplied
+  account, not cryptographic ownership proof yet.
 - **room ledger**: `MetaspaceLedger` in mainnet
   `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`; Charge in / Charge out
-  (5% fee), speaking lease, 1 Æ chat messages and Donate any amount. The client
-  reads `balanceOf` / `speakingUntil` getters through `tonapi.io`.
-- **voice**: every visitor connects to `/voice` as a listener and can hear the
-  room without a microphone. A listener initiates receive-only WebRTC
+  (5% fee), speaking lease and Donate any amount. The client reads `balanceOf` /
+  `speakingUntil` getters through `tonapi.io`.
+- **voice**: after the wallet gate, a visitor connects to `/voice` as a listener
+  and can hear the room without a microphone. A listener initiates receive-only WebRTC
   connections to every speaker; a speaker offers audio to all present
   (including listeners), and a speaker answers listener offers with its own
   tracks. Starting speaking is two taps: the first buys the TON lease, the
@@ -119,9 +129,10 @@ Implemented in `app/index.html` (19.12.2026 redesign):
   mic is live. Mesh max 8 speakers / 32 listeners with coturn TURN. iOS/WebView
   autoplay can block remote audio; the dock shows a speaker icon and any tap
   starts playback, after unlocking the AudioContext on the first gesture.
-- **chat**: `Chat{room,text}` transactions to the ledger; successful
-  transactions are read back from the public TON history. There is no server
-  chat database and no private message state.
+- **chat (free)**: messages go over the room WebSocket to the relay and are
+  stored in its SQLite database (last 500 per room, 200 returned); they are
+  visible to everyone in the room. The legacy `Chat{room,text}` ledger op is
+  still compiled but the app no longer uses it.
 - **TON Connect**: vendored UI and `@ton/core`; primary manifest on the site,
   raw-GitHub fallback for TON Site or mirror origins.
 - **TON Storage fallback**: scene includes vendor + manifests and works without
@@ -143,8 +154,8 @@ close/refund UI (contract path tested), and an on-chain domain-ownership check
 3. Scene in TON Storage — **done**; `.ton` `Site`/`Storage` records — owner
    step.
 4. WebRTC voice transport — **done** (mesh + TURN); SFU — next.
-5. ~~Room ledger: charge in/out, speaking lease, chat, donate.~~ Done
-   (19.12.2026).
+5. ~~Room ledger: charge in/out, speaking lease, donate.~~ Done (19.12.2026);
+   chat moved to a free room relay on 20.12.2026.
 6. Second TON Storage seed/relay, invites, nested quest bubbles, AR anchors.
 
 ## 8. Contracts (implemented, 19.12.2026)
@@ -218,10 +229,11 @@ Mainnet: `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`.
 - `Speak` converts all credit at 1 Æ/min into an `expiresAt`; `StopSpeaking`
   returns unused whole minutes. This is a prepaid lease, not a per-second
   streaming check — TVM has no timers and the contract cannot inspect media.
-- `Chat` deducts 1 Æ and leaves the message in the incoming transaction. The
-  contract deliberately stores no chat state; messages are public, and the
-  client reads them from the TON transaction index. A future version could add
-  a ring buffer if the index is not reliable enough.
+- `Chat` (legacy) deducts 1 Æ and leaves the message in the incoming
+  transaction. The contract deliberately stores no chat state; messages were
+  public and read from the TON transaction index. The app now uses the free
+  room relay instead; the op remains for compatibility.
 - One global ledger is intentional for the fallback mode: when the website is
   down and the scene is opened from TON Storage, all rooms already have a
-  cashier and chat. It does not verify `.ton` ownership; the UI does.
+  cashier; free chat and voice still need the relay. The ledger does not verify
+  `.ton` ownership; the UI and keeper attestation direction cover that.

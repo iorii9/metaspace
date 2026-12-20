@@ -1,4 +1,4 @@
-# Metaspace ops (19.12.2026, updated with the room ledger)
+# Metaspace ops (20.12.2026, updated with the 1000 Æ gate and free room chat)
 
 This host is bogatara (Webdock, `193.182.134.44`). All services are managed by
 systemd; Caddy terminates HTTPS and serves the static app.
@@ -31,9 +31,10 @@ The landing page was updated in place with the new emblem (`assets/emblem/full.w
 - **Signaling**: `/home/iurii/metaspace/voice/server.js` (Node, `ws`), listens on
   `127.0.0.1:8795`. Service: `metaspace-voice.service`. Caddy routes `/voice*`
   on both app domains to it. Health: `https://metaspace.bogatara.ru/voice/health`.
-- **Presence**: the client connects as soon as the room opens. It announces
-  `speaking=0` for listeners and `speaking=1` for speakers; old clients that did
-  not send the flag are treated as speakers. Up to 32 listeners and 8 speakers
+- **Presence**: the client connects only after the wallet gate opens the room.
+  It announces `speaking=0` for listeners and `speaking=1` for speakers; old
+  clients that did not send the flag are treated as speakers. The wallet address
+  is sent as `account=0:...`; see "Entry gate and free chat" below. Up to 32 listeners and 8 speakers
   per room. The server relays `peer-joined` / `peer-state` / `peer-left`, so
   the UI can draw white listener stars and gold speaker stars.
   Liveness: the client sends `{type:"ping"}` every 12 s and receives
@@ -42,8 +43,9 @@ The landing page was updated in place with the new emblem (`assets/emblem/full.w
   socket every 30 s and terminates connections that stopped answering. On
   `visibilitychange`/`pageshow`/`online` the client reopens the presence socket
   (`refreshPresence(true)`) so a phone returning from the background or the
-  wallet immediately sees every star. Wallet connect/disconnect only announces
-  the new name/account over the live socket instead of reconnecting it.
+  wallet immediately sees every star. Wallet connect/disconnect now opens or
+  closes the room: unlock the gate, reconnect presence with the new account under
+  the new wallet, or close presence, voice and the chat modal and show the gate.
 - **Media**: WebRTC P2P mesh (max 8 speakers) with a TURN fallback. A listener
   opens receive-only peers to speakers; a speaker offers audio to every peer
   present, so listeners hear. Switching between listener and speaker clears and
@@ -63,6 +65,32 @@ The landing page was updated in place with the new emblem (`assets/emblem/full.w
   `play-fail`, `pc`, `ice-err`, `audio-blocked`) over the signaling socket;
   `journalctl -u metaspace-voice | grep diag` shows what a phone saw. Add
   `?debug=1` to the page for an on-screen diagnostics overlay.
+- **Entry gate and free chat**:
+  - **Gate.** The room is for wallets holding at least 1000 Æ. The client checks
+    the jetton balance before entering; the signaling server repeats the check
+    for every WebSocket connection (presence, voice and chat). Connections without
+    an account, below 1000 Æ, or when tonapi cannot be reached are closed with
+    `access_required`, `access_denied` or `access_unavailable`. Env:
+    `VOICE_ACCESS_GATE` (default `1`), `VOICE_ACCESS_MIN_AE` (default `1000`),
+    `AE_JETTON_MASTER` and `TONAPI`. The balance cache is in memory for 15 s.
+    **This is a product gate, not cryptographic ownership proof**: the client
+    supplies the account address, and the server checks that address's balance;
+    a forged direct connection with someone else's address is not prevented. A
+    TON Connect `ton_proof` session signature is the next hardening step.
+  - **Chat.** With the gate open, chat is free and off-chain. The client sends
+    WebSocket `chat {text, cid}`; the relay stores it in
+    `/home/iurii/.local/share/metaspace-chat.db` (SQLite, mode 600), broadcasts
+    `chat {message, cid}` to the room, and returns the last 200 messages on
+    `chat-history`. It keeps the last 500 per room. Limits: 400 UTF-8 bytes,
+    600 ms between messages, 30 messages/min per socket; errors use
+    `chat-error {code, cid}`. The server never logs message text. The old
+    on-chain `Chat` op is still in `MetaspaceLedger` but the app no longer sends
+    it. Chat requires the signaling relay; `node:sqlite` is used (falls back to
+    in-memory messages if unavailable). Message moderation is not implemented
+    yet beyond the rate limit.
+  - **Not covered:** the public `/voice/recordings` GET endpoints and the static
+    app files remain public; the gate protects room presence/voice/chat, not
+    TON Storage bags.
 - **TURN**: coturn (`coturn.service`), UDP/TCP 3478, relay UDP 49160–49200,
   external IP `193.182.134.44`. It uses `use-auth-secret` with the shared secret
   in `/home/iurii/.config/metaspace/voice.env` (mode 600, not in git). The
@@ -153,10 +181,10 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   - `Charge in`: TEP-74 transfer to the ledger with an inline `Charge{room}`
     forward payload. Minimum 10 Æ. Credit is keyed by
     `hash(sha256(room) · wallet)`.
-  - `Chat`: user sends a TON message with `Chat{room, text}` to the ledger; the
-    contract requires the prepaid credit and leaves the message in the public
-    transaction. The client reads `Chat` transactions via
-    `GET /v2/blockchain/accounts/<ledgerRaw>/transactions`.
+  - `Chat` (legacy): the contract still accepts a TON message with
+    `Chat{room, text}`, requires prepaid credit and leaves the text in the
+    public transaction. The app no longer sends or reads it; the free chat now
+    uses the relay (see "Entry gate and free chat").
   - `Speak`: converts all current room credit into whole minutes at 1 Æ/min.
   - `StopSpeaking`: refunds unused whole minutes to credit. Chat and spent
     speaking minutes are tracked as `revenue`; `Sweep` pays it to the owner.
@@ -171,9 +199,10 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
 - It is a single global contract, so room credit/chat already work for any
   `.ton` room if the scene and indexers are reachable.
 - Client fallback: if the website is down, open the same scene from TON Storage
-  (`tonsite://metaspace.ton`). Chat, credit and donations still work; the
-  client uses `tonapi.io` and a raw-GitHub fallback TON Connect manifest. Voice
-  still needs the WebSocket relay. See "Known gaps".
+  (`tonsite://metaspace.ton`). Credit and donations still work; the client uses
+  `tonapi.io` and a raw-GitHub fallback TON Connect manifest. Free chat and
+  voice need the WebSocket relay. The current Storage bag is older than the live
+  app (it predates the entry gate and free chat); see "Known gaps".
 
 ## TON Storage scene
 
@@ -198,7 +227,8 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   The script rebuilds the scene dir, calls `POST /api/v1/create`, and writes
   the new BagID to `app/space.json` and `deployments/ton-storage.json`.
   The app displays the BagID in the "What is this" sheet.
-- **Current BagID** (19.12.2026, microphone payment prompt + presence heartbeat):
+- **Current BagID** (19.12.2026, older than the live app; it predates the 1000 Æ
+  gate and free chat):
   `4ac508d77f265cce117de7d9f61e468b038fd516f7eac2f5dc37631070d6d095`.
   Confirm with `app/space.json` and `deployments/ton-storage.json` after the
   last `publish-scene.sh` run. The bag is rebuilt by content hash, so every
@@ -218,8 +248,10 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
 
 - **Load it in the browser**: the regular app uses the Webdock cache at the
   same addresses. The domain's **Storage** field points to the current bag
-  `4ac508d7…` (TON Storage downloads). **Site** is served by the ADNL reverse
-  proxy below (see "TON Site (ADNL reverse proxy)").
+  `4ac508d7…` (TON Storage downloads). **Site** as of 20.12.2026 12:20 UTC
+  points to the old TONNET ADNL `4a845b…`, which redirects to
+  `https://metaspace.su/app`; the local reverse proxy below is ready but not
+  currently receiving `.ton` traffic.
 
   Diagnosed on 19.12.2026: the `site` record was set to the bag with "Host in
   TON Storage" (dns_storage_address 0x7473). That is the documented static-site
@@ -231,11 +263,23 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   switched back to an ADNL-hosted TON Site (reverse proxy on this server) while
   the bag stays in the Storage record.
 
+  **20.12.2026 12:20 UTC:** the owner's wallet updated the `site` record from
+  our ADNL `b7bb5b1d…` to the old TONNET ADNL `4a845ba9…` (tx
+  `efdf23a8…`). That node now serves a 350-byte redirect to
+  `https://metaspace.su/app`. Our reverse proxy is still running and its ADNL
+  directly serves the app (verified ~95 ms via local Tonutils-Proxy), but TON
+  DNS no longer sends `metaspace.ton` to it. A fresh owner signature on the
+  `site` record update is required to make `.ton` serve the app directly. The
+  reverse payload that sets `site` to `b7bb5b1d…` is in the 19.12.2026
+  03:22:22 transaction (`c4e66de3…`).
+
 ## TON Site (ADNL reverse proxy)
 
-Serves the app to the TON network over ADNL/RLDP, so Telegram's TON Site
-browser and wallet browsers open `metaspace.ton` without the TON Storage
-gateway. The bag remains in the `Storage` record and in `space.json`.
+This proxy serves the app to the TON network over ADNL/RLDP, so Telegram's TON
+Site browser and wallet browsers could open `metaspace.ton` without the TON
+Storage gateway. The bag remains in the `Storage` record and in `space.json`.
+The proxy is running and ready, but since 20.12.2026 12:20 UTC the domain's
+`site` record points to the old TONNET node instead (see the note above).
 
 - Binary: `/home/iurii/.local/bin/tonutils-reverse-proxy` (v0.6.0).
 - Config dir: `/home/iurii/.local/share/metaspace-reverse-proxy` (`config.json`,
@@ -273,20 +317,26 @@ gateway. The bag remains in the `Storage` record and in `space.json`.
 
 ## Known gaps
 
-1. (resolved 19.12.2026 03:22) `.ton` `Site` record for `metaspace.ton` is
-   signed and points to the ADNL reverse proxy (`b7bb5b1d…`); `Storage` keeps
-   bag `4ac508d7…`, whose scene is older than the live app because the ADNL
-   site serves `/var/www/metaspace.app`. Re-run `publish-scene.sh` only when
-   the owner is ready to update the `Storage` record to the new BagID.
+1. (re-opened 20.12.2026 12:20 UTC) The `.ton` `Site` record points to the old
+   TONNET ADNL `4a845ba9…`, which redirects to `https://metaspace.su/app`. Our
+   ADNL `b7bb5b1d…` is ready and directly serves `/var/www/metaspace.app`
+   (verified), but TON DNS does not currently send `.ton` to it. A fresh owner
+   signature on the DNS `site` update is needed to make `.ton` the direct TON
+   Site. `Storage` keeps bag `4ac508d7…`, whose scene is older than the live
+   app and predates the gate/free chat. Re-run `publish-scene.sh` only when the
+   owner is ready to update the `Storage` record to the new BagID.
 2. The TON Storage seed and voice signaling relay both run on bogatara. If the
-   whole server is down, the scene needs a second seed and voice needs another
-   relay; chat/credit/donations still live on TON. If only the HTTP site is
-   down, the TON Site scene still opens.
+   whole server is down, the scene needs a second seed and voice/free chat need
+   another relay; credit and donations still live on TON. If only the HTTP site
+   is down, the TON Site scene still opens (but the stored scene is older).
 3. Voice is a P2P mesh, not an SFU. The ledger records a paid speaking lease,
    but it cannot verify that audio was actually transmitted; the server-side
    lease check belongs with the SFU/SFU billing next.
-4. Chat history is read from the public transaction index (`tonapi.io`) and is
-   not stored in ledger state. Messages are public and remain in TON history.
+4. Chat history is now stored in the relay's SQLite database; the on-chain
+   `Chat` history is no longer shown. Chat messages are visible to the room and
+   are kept on this server; they are not a public TON record. There is no
+   moderation beyond the rate limit, and no cryptographic proof that the
+   WebSocket's account belongs to the caller.
 5. Keeper attestation of domain ownership + automatic refund when the domain
    is lost.
 6. Voice UI has no push-to-talk / per-participant volume / spatial audio yet.

@@ -114,6 +114,15 @@ a{color:var(--gold)}
 
 .audio-banner{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,201,77,.65);background:rgba(15,12,30,.94);color:var(--gold);font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 0 0 3px rgba(255,201,77,.14),0 10px 30px rgba(0,0,0,.45);animation:bannerPulse 1.6s ease-in-out infinite}
 .audio-banner svg{width:18px;height:18px;display:block}
+.gate{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;padding:calc(76px + env(safe-area-inset-top)) 16px 24px;background:radial-gradient(ellipse at 50% 45%, rgba(8,6,22,.22), rgba(3,2,10,.6) 72%, rgba(3,2,10,.8));backdrop-filter:blur(2px)}
+.gate-card{width:min(92vw,420px);border:1px solid var(--line);border-radius:22px;background:var(--card);padding:24px 22px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.5);backdrop-filter:blur(16px)}
+.gate-mark{width:56px;height:56px;margin:0 auto 12px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,201,77,.45);color:var(--gold);font-size:26px;font-weight:700;background:radial-gradient(circle at 35% 30%, rgba(255,201,77,.25), rgba(255,201,77,.04))}
+.gate-card h2{margin:0 0 8px;font-size:20px;letter-spacing:-.01em;font-weight:650}
+.gate-card p{margin:0 0 10px;color:var(--dim);font-size:13px;line-height:1.55}
+.gate-balance{min-height:1.4em;color:var(--ink)!important;font-size:12px!important;overflow-wrap:anywhere}
+.gate-card .btn{width:100%;margin-top:8px}
+.locked .people,.locked .dock,.locked .audio-banner{display:none!important}
+.locked #createTopBtn{display:none!important}
 #voiceDebug{position:fixed;left:6px;top:6px;z-index:90;max-width:92vw;max-height:40vh;overflow:auto;margin:0;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#9fe8a8;font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;pointer-events:none}
 @keyframes bannerPulse{0%,100%{box-shadow:0 0 0 3px rgba(255,201,77,.14),0 10px 30px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 8px rgba(255,201,77,.05),0 10px 30px rgba(0,0,0,.45)}}
 @media (max-width:560px){
@@ -132,7 +141,7 @@ a{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="locked">
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="nebula" aria-hidden="true"></div>
 <div class="vignette" aria-hidden="true"></div>
@@ -153,6 +162,17 @@ a{color:var(--gold)}
 </header>
 
 <div class="people" id="people"></div>
+
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <div class="gate-mark" aria-hidden="true">Æ</div>
+    <h2 id="gateTitle" data-i18n="gateTitle">Entry for Æ holders</h2>
+    <p data-i18n="gateText">Metaspace is open to wallets holding 1000 Æ or more. Connect a wallet to enter.</p>
+    <p class="gate-balance" id="gateBalance"></p>
+    <button class="btn primary" id="gateConnectBtn" type="button" data-i18n="gateConnect">Connect wallet</button>
+    <button class="btn hidden" id="gateCheckBtn" type="button" data-i18n="gateCheck">Check again</button>
+  </div>
+</div>
 
 <div class="dock" id="dock" role="toolbar" data-i18n-aria="toolbar">
   <button class="dock-btn" id="voiceBtn" type="button" data-i18n-title="voiceStart" data-i18n-aria="voiceStart">
@@ -285,8 +305,9 @@ a{color:var(--gold)}
       gyro: "Gyroscope", gyroOn: "Gyroscope on", gyroDenied: "Gyroscope permission denied", gyroUnavailable: "Gyroscope unavailable — using pointer",
       info: "How it works", create: "Create a space", close: "Close",
       wallet: "Wallet", walletShort: "Wallet",
+      gateTitle: "Entry for Æ holders", gateText: "Metaspace is open to wallets holding 1000 Æ or more. Connect a wallet to enter.", gateConnect: "Connect wallet", gateOpenWallet: "Open wallet", gateCheck: "Check again", gateChecking: "Checking balance…", gateBalance: "Wallet: {bal} Æ · required: 1000 Æ", gateNoWallet: "Wallet is not connected", gateError: "Could not check the balance. Try again.",
       toolbar: "Room controls",
-      signalOn: "Voice relay online", signalOff: "Voice relay unavailable — chat and Æ still work on TON",
+      signalOn: "Voice relay online", signalOff: "Voice relay unavailable — this room needs it",
       voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Speaking off",
       voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room", voiceLeaseReady: "Speaking time is paid — tap the microphone to start", voiceReady: "Lease ready — tap to speak",
       voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — speaking time is still reserved", voiceReconnecting: "Voice link lost — reconnecting…",
@@ -303,16 +324,16 @@ a{color:var(--gold)}
       recUnknown: "Could not reach the relay to upload the recording", recBusy: "Another recording is being saved — try again in a few seconds",
       recError: "Error: {msg}",
       credit: "Room credit", chargeTitle: "Charge", chargeIn: "Charge in", chargeOut: "Charge out", chargeAmount: "Amount (Æ)",
-      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Starting speaking converts the whole room credit into whole minutes (1 Æ = 1 min); stopping refunds unused whole minutes. Each chat message costs 1 Æ. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee.",
+      chargeBalance: "Room credit: {credit} Æ · Wallet: {wallet} Æ", chargeNote: "Prepaid Æ is kept in the room ledger on TON. Starting speaking converts the whole room credit into whole minutes (1 Æ = 1 min); stopping refunds unused whole minutes. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee.",
       withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No room credit yet",
       minCharge: "Minimum charge is 10 Æ", lowAe: "Not enough Æ in the wallet", connectWallet: "Connect a wallet to pay in Æ", walletUnavailable: "Wallet connection is unavailable",
       confirmTx: "Confirm the transaction in your wallet", txFail: "Transaction not confirmed", txBusy: "A wallet transaction is already in progress",
       chargeSuccess: "Charged {bal} Æ into the room", chargeOutSuccess: "Withdrawn {bal} Æ after the 5% fee",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Amount (Æ)", donateP: "Support Metaspace with any amount. The whole donation goes to the project treasury.", donateNote: "The transfer is on-chain and can be made from any wallet connected to the room.", donateSuccess: "Donated {bal} Æ", donateFail: "Donation not confirmed",
-      chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "1 Æ per message. Messages are public and stay on TON.", chatMeta: "Chat as {addr} · room credit {bal} Æ · 1 Æ per message", chatNeedCredit: "Charge the room first — 1 Æ per message", chatNoWallet: "Reading is free · connect a wallet to write", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent; the chain is still syncing", chatTooLong: "Message is too long",
-      createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit and chat are separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
+      chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "Free chat. Messages are stored on the Metaspace server and visible to everyone in the room.", chatMeta: "Chat as {addr} · free", chatNeedCredit: "Chat is free", chatNoWallet: "Connect a wallet to chat", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent", chatTooLong: "Message is too long", chatRate: "Too fast — wait a moment", chatUnavailable: "The room relay is offline — the message was not sent",
+      createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
       createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held",
-      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry and listening are free. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from prepaid room credit. Chat is 1 Æ per message. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. Chat, room credit and donations are on-chain and keep working. Voice needs the signaling relay; if it is unreachable, the rest of the room still works.", infoLedger: "Room ledger on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
+      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from prepaid room credit. Chat is free. Charge in from 10 Æ; Charge out returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. Room credit and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Room ledger on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
       you: "you", guest: "Guest",
       aboutStorage: "TON Storage bag: {bag}"
     },
@@ -322,8 +343,9 @@ a{color:var(--gold)}
       gyro: "Гироскоп", gyroOn: "Гироскоп вкл", gyroDenied: "Гироскоп не разрешён", gyroUnavailable: "Гироскоп недоступен — работает мышь",
       info: "Как это работает", create: "Создать пространство", close: "Закрыть",
       wallet: "Кошелёк", walletShort: "Кошелёк",
+      gateTitle: "Вход для держателей Æ", gateText: "Вход в Metaspace — для кошельков с 1000 Æ и больше. Подключи кошелёк, чтобы войти.", gateConnect: "Подключить кошелёк", gateOpenWallet: "Открыть кошелёк", gateCheck: "Проверить ещё раз", gateChecking: "Проверяем баланс…", gateBalance: "На кошельке: {bal} Æ · нужно 1000 Æ", gateNoWallet: "Кошелёк не подключён", gateError: "Не удалось проверить баланс. Попробуй ещё раз.",
       toolbar: "Управление комнатой",
-      signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — чат и Æ всё равно работают в TON",
+      signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — комната без него не работает",
       voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Говорение выключено",
       voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату", voiceLeaseReady: "Время говорения оплачено — нажми микрофон", voiceReady: "Оплачено — нажми, чтобы говорить",
       voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — оплаченное время осталось", voiceReconnecting: "Связь пропала — переподключаемся…",
@@ -340,16 +362,16 @@ a{color:var(--gold)}
       recUnknown: "Не удалось связаться с релеем, чтобы загрузить запись", recBusy: "Другая запись ещё сохраняется — попробуй через несколько секунд",
       recError: "Ошибка: {msg}",
       credit: "Баланс комнаты", chargeTitle: "Зарядить", chargeIn: "Зарядить", chargeOut: "Разрядить", chargeAmount: "Сумма (Æ)",
-      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. При включении говорения весь баланс комнаты переводится в целые минуты (1 Æ = 1 мин); при остановке неиспользованные целые минуты возвращаются. Сообщение в чате — 1 Æ. Зарядить можно от 10 Æ. Разрядить — вернуть остаток за вычетом комиссии 5%.",
+      chargeBalance: "Баланс комнаты: {credit} Æ · Кошелёк: {wallet} Æ", chargeNote: "Æ хранятся в ончейн-кассе комнаты в TON. При включении говорения весь баланс комнаты переводится в целые минуты (1 Æ = 1 мин); при остановке неиспользованные целые минуты возвращаются. Зарядить можно от 10 Æ. Разрядить — вернуть остаток за вычетом комиссии 5%.",
       withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса комнаты пока нет",
       minCharge: "Минимальный заряд — 10 Æ", lowAe: "Недостаточно Æ на кошельке", connectWallet: "Подключи кошелёк, чтобы платить в Æ", walletUnavailable: "Подключение кошелька недоступно",
       confirmTx: "Подтверди транзакцию в кошельке", txFail: "Транзакция не подтверждена", txBusy: "Платёжная транзакция уже выполняется",
       chargeSuccess: "Комната заряжена на {bal} Æ", chargeOutSuccess: "Выведено {bal} Æ после комиссии 5%",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
-      chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "1 Æ за сообщение. Сообщения публичны и остаются в TON.", chatMeta: "Пишешь как {addr} · баланс комнаты {bal} Æ · 1 Æ за сообщение", chatNeedCredit: "Сначала заряди комнату — 1 Æ за сообщение", chatNoWallet: "Чтение бесплатно · подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено; сеть ещё синхронизируется", chatTooLong: "Сообщение слишком длинное",
-      createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты и чат — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
+      chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "Бесплатный чат. Сообщения хранятся на сервере Metaspace и видны всем в комнате.", chatMeta: "Пишешь как {addr} · бесплатно", chatNeedCredit: "Чат бесплатный", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено", chatTooLong: "Сообщение слишком длинное", chatRate: "Слишком часто — подожди секунду", chatUnavailable: "Релей комнаты офлайн — сообщение не отправлено",
+      createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
       createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ",
-      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход и прослушивание свободны. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с предоплаченного баланса комнаты. Чат — 1 Æ за сообщение. Зарядить можно от 10 Æ; Разрядить возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Чат, баланс комнаты и донаты ончейн и продолжают работать. Для голоса нужен сигнальный релей; если он недоступен, остальная комната работает.", infoLedger: "Ончейн-касса комнаты: {addr}", infoStorage: "Бэг TON Storage: {bag}",
+      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с предоплаченного баланса комнаты. Чат бесплатный. Зарядить можно от 10 Æ; Разрядить возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс комнаты и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-касса комнаты: {addr}", infoStorage: "Бэг TON Storage: {bag}",
       you: "ты", guest: "Гость",
       aboutStorage: "Бэг TON Storage: {bag}"
     }
@@ -425,6 +447,9 @@ a{color:var(--gold)}
   // a tap on the microphone). TON Connect only connects here; without this
   // the payment prompt would never be sent after the wallet is chosen.
   let pendingWalletCall = null;
+  const ACCESS_MIN_AE = 1000n * AE;
+  const access = { unlocked: false, checking: false, error: "", account: "", lastAutoCheck: 0 };
+  let accessCheckPromise = null;
 
   function walletUI() {
     const btn = $("#walletBtn");
@@ -433,14 +458,19 @@ a{color:var(--gold)}
     btn.title = wallet ? wallet.address : t("wallet");
   }
   async function refreshWalletBalance() {
-    if (!wallet) { refreshSheets(); return false; }
+    const w = wallet;
+    if (!w) { refreshSheets(); return false; }
     try {
-      const j = await getJson(TON.tonapi + "/accounts/" + wallet.raw + "/jettons/" + TON.jetton);
-      wallet.units = BigInt(j.balance || "0");
-      wallet.jettonWallet = (j.wallet_address && j.wallet_address.address) || null;
-    } catch (_) { /* keep the previous balance */ }
+      const j = await getJson(TON.tonapi + "/accounts/" + w.raw + "/jettons/" + TON.jetton);
+      if (wallet !== w) return false;
+      w.units = BigInt(j.balance || "0");
+      w.jettonWallet = (j.wallet_address && j.wallet_address.address) || null;
+      w.balanceError = "";
+    } catch (_) {
+      if (wallet === w) w.balanceError = "balance";
+    }
     refreshSheets();
-    return !!wallet.jettonWallet;
+    return !!w.jettonWallet && !w.balanceError;
   }
   async function ensureWalletData() {
     if (!wallet) return false;
@@ -451,13 +481,85 @@ a{color:var(--gold)}
     }
     return !!wallet.jettonWallet;
   }
-  function announcePresenceIdentity() {
-    if (state.voice || state.voiceConnecting) return;
-    if (voice.ws && voice.ws.readyState === WebSocket.OPEN && !voice.speaking) {
-      voiceSend({ type: "state", muted: voice.muted, account: wallet ? wallet.raw : "", name: voiceDisplayName() });
-    } else if (!voice.ws) {
-      connectPresence();
+  function updateGate() {
+    const gate = $("#gate");
+    if (!gate) return;
+    const locked = !access.unlocked;
+    document.body.classList.toggle("locked", locked);
+    gate.classList.toggle("hidden", !locked);
+    const createBtn = $("#createTopBtn");
+    if (createBtn) createBtn.classList.toggle("hidden", locked);
+    const bal = $("#gateBalance");
+    if (bal) {
+      if (access.checking) bal.textContent = t("gateChecking");
+      else if (!wallet) bal.textContent = t("gateNoWallet");
+      else if (access.error) bal.textContent = t("gateError");
+      else if (wallet.units == null) bal.textContent = "";
+      else bal.textContent = t("gateBalance", { bal: fmtAe(wallet.units) });
     }
+    const connect = $("#gateConnectBtn");
+    if (connect) {
+      connect.textContent = wallet ? t("gateOpenWallet") : t("gateConnect");
+      connect.disabled = access.checking;
+    }
+    const check = $("#gateCheckBtn");
+    if (check) {
+      check.classList.toggle("hidden", !wallet);
+      check.disabled = access.checking;
+    }
+  }
+  function maybeRecheckGate() {
+    if (access.unlocked || access.checking || !wallet) return;
+    if (Date.now() - access.lastAutoCheck < 5000) return;
+    access.lastAutoCheck = Date.now();
+    checkAccess();
+  }
+  function closeRoomForAccess() {
+    stopVoice({ silent: true, refund: false, reconnectPresence: false });
+    closeModals();
+    state.signal = "off";
+    chatResetPending();
+    updateUI();
+  }
+  function checkAccess() {
+    if (accessCheckPromise) return accessCheckPromise;
+    access.checking = true;
+    access.error = "";
+    updateUI();
+    accessCheckPromise = (async () => {
+      let ok = false;
+      let err = "";
+      for (let i = 0; i < 3; i++) {
+        const w = wallet;
+        if (!w) { ok = false; break; }
+        await refreshWalletBalance();
+        if (wallet !== w) continue;
+        if (w.balanceError) { ok = false; err = "balance"; break; }
+        ok = w.units != null && w.units >= ACCESS_MIN_AE;
+        break;
+      }
+      if (!wallet) { ok = false; err = ""; }
+      const wasUnlocked = access.unlocked;
+      access.unlocked = ok;
+      access.account = ok && wallet ? wallet.raw : "";
+      access.error = ok ? "" : err;
+      if (!ok && (wasUnlocked || state.voice || voice.ws || voice.connecting)) closeRoomForAccess();
+      if (ok && !wasUnlocked) {
+        if (isOpen("modal-chat")) refreshChat();
+        connectPresence();
+        const pending = pendingWalletCall;
+        pendingWalletCall = null;
+        if (pending) setTimeout(() => { Promise.resolve().then(pending).catch(() => {}); }, 250);
+      }
+    })().catch(() => {
+      access.unlocked = false;
+      access.account = "";
+    }).finally(() => {
+      access.checking = false;
+      accessCheckPromise = null;
+      updateUI();
+    });
+    return accessCheckPromise;
   }
   function initTonConnect() {
     if (!window.TON_CONNECT_UI || !window.TonCore) return;
@@ -467,23 +569,23 @@ a{color:var(--gold)}
         if (w && w.account) {
           let raw = w.account.address;
           try { raw = window.TonCore.Address.parse(w.account.address).toRawString(); } catch (_) {}
-          wallet = { address: w.account.address, raw, jettonWallet: null, units: null };
+          const prevRaw = wallet ? wallet.raw : "";
+          wallet = { address: w.account.address, raw, jettonWallet: null, units: null, balanceError: "" };
           walletUI();
-          refreshWalletBalance();
-          loadOwnedDomains();
+          if (prevRaw && prevRaw !== raw) {
+            access.unlocked = false; access.account = "";
+            closeRoomForAccess();
+          }
           refreshRoomState();
-          if (!state.voice) announcePresenceIdentity();
+          loadOwnedDomains();
           if (isOpen("modal-chat")) refreshChat();
-          const pending = pendingWalletCall;
-          pendingWalletCall = null;
-          if (pending) setTimeout(() => { Promise.resolve().then(pending).catch(() => {}); }, 250);
+          checkAccess();
         } else {
-          const wasVoice = state.voice;
           wallet = null;
           walletUI();
           state.credit = 0n; state.speakingUntil = 0;
-          if (wasVoice) stopVoice({ silent: true, refund: false, reconnectPresence: true });
-          else if (!state.voice) announcePresenceIdentity();
+          access.unlocked = false; access.account = ""; access.error = "";
+          closeRoomForAccess();
           refreshSheets();
           updateUI();
         }
@@ -1154,6 +1256,7 @@ a{color:var(--gold)}
         scheduleVoiceReconcile(2500);
         startPresenceHeartbeat();
         voiceDiag("welcome", { pe: voice.peers.size, ice: voice.iceServers.length, roster: voice.roster.size });
+        if (isOpen("modal-chat")) voiceSend({ type: "chat-history" });
         break;
       case "pong":
         if (voice.pongTimer) { clearTimeout(voice.pongTimer); voice.pongTimer = 0; }
@@ -1195,6 +1298,33 @@ a{color:var(--gold)}
         voice.roomRecording = !!msg.active;
         updateUI();
         break;
+      case "chat-history":
+        state.chatMessages = Array.isArray(msg.messages) ? msg.messages.slice(-200) : [];
+        state.chatLoaded = true;
+        renderChat();
+        break;
+      case "chat":
+        if (msg.message && typeof msg.message.text === "string") {
+          if (!state.chatMessages.some((m) => m.id === msg.message.id)) {
+            state.chatMessages.push(msg.message);
+            if (state.chatMessages.length > 200) state.chatMessages = state.chatMessages.slice(-200);
+            renderChat();
+          }
+          if (msg.cid && msg.cid === chatPendingCid && wallet && msg.message.source === wallet.raw) {
+            const input = $("#chatInput");
+            if (input && input.value.trim() === chatPendingText) input.value = "";
+            chatResetPending();
+            toast(t("chatSent"));
+          }
+        }
+        break;
+      case "chat-error":
+        if (!msg.cid || msg.cid === chatPendingCid) {
+          chatResetPending();
+          const key = msg.code === "too_long" ? "chatTooLong" : msg.code === "rate_limit" ? "chatRate" : "chatUnavailable";
+          toast(t(key));
+        }
+        break;
       case "offer": onVoiceOffer(msg); break;
       case "answer": onVoiceAnswer(msg); break;
       case "ice": onVoiceIce(msg); break;
@@ -1204,6 +1334,14 @@ a{color:var(--gold)}
         updateUI();
         break;
       case "error":
+        if (msg.code === "access_required" || msg.code === "access_denied" || msg.code === "access_unavailable") {
+          access.unlocked = false;
+          access.account = "";
+          access.error = msg.code === "access_unavailable" ? "balance" : "server";
+          closeRoomForAccess();
+          updateUI();
+          break;
+        }
         toast(msg.message || t("voiceError"));
         if (msg.code === "room_full" || msg.code === "too_many_speakers") {
           if (state.voice) stopVoice({ silent: true, refund: false, reconnectPresence: true });
@@ -1230,6 +1368,7 @@ a{color:var(--gold)}
     const ws = voice.ws; voice.ws = null;
     voice.recToken = "";
     voice.roomRecording = false;
+    chatResetPending();
     if (ws) {
       try {
         ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
@@ -1315,6 +1454,7 @@ a{color:var(--gold)}
           voice.recToken = "";
           voice.roomRecording = false;
           voice.connecting = false;
+          chatResetPending();
           stopPresenceHeartbeat();
           state.signal = "off";
           updateUI();
@@ -1343,6 +1483,7 @@ a{color:var(--gold)}
     }, wait);
   }
   function connectPresence() {
+    if (!access.unlocked) return;
     if (state.voice || state.voiceConnecting) return;
     if (voice.connecting && !voice.ws) return;
     if (voice.ws && voice.ws.readyState === WebSocket.OPEN && !voice.speaking) return;
@@ -1387,6 +1528,7 @@ a{color:var(--gold)}
     }, 12000);
   }
   function refreshPresence(force) {
+    if (!access.unlocked) return;
     if (state.voice || state.voiceConnecting || voice.speaking) return;
     if (force) {
       // Coming back from the background or the wallet: open a fresh
@@ -1450,6 +1592,7 @@ a{color:var(--gold)}
     }
   }
   async function joinVoice() {
+    if (!access.unlocked) return;
     if (state.voice || state.voiceConnecting) return;
     if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast(t("voiceUnavailable")); return;
@@ -1494,6 +1637,7 @@ a{color:var(--gold)}
     }
   }
   async function startVoice() {
+    if (!access.unlocked) return;
     if (state.voice || state.voiceConnecting) return;
     if (txBusy) { toast(t("voiceBusy")); return; }
     unlockAudio();
@@ -1561,6 +1705,7 @@ a{color:var(--gold)}
     if (left > 0) el.textContent = fmtLeft(left);
   }
   function updateUI() {
+    updateGate();
     updateVoiceTimer();
     updateRecUI();
     const voiceBtn = $("#voiceBtn");
@@ -1587,6 +1732,7 @@ a{color:var(--gold)}
     if (audioBanner) audioBanner.classList.toggle("hidden", !voice.audioBlocked);
     const dot = $("#signalDot");
     if (dot) {
+      dot.classList.toggle("hidden", !access.unlocked);
       dot.classList.toggle("on", state.signal === "on");
       dot.classList.toggle("off", state.signal !== "on");
       dot.title = state.signal === "on" ? t("signalOn") : t("signalOff");
@@ -1692,6 +1838,7 @@ a{color:var(--gold)}
     return new Blob(parts, { type: "audio/wav" });
   }
   async function startRecording() {
+    if (!access.unlocked) return;
     if (rec.active || rec.starting || rec.uploading) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx || !navigator.mediaDevices) { toast(t("recUnsupported")); return; }
@@ -2138,7 +2285,7 @@ a{color:var(--gold)}
       } else wi.textContent = t("noCredit");
     }
     const cm = $("#chatMeta");
-    if (cm) cm.textContent = wallet ? t("chatMeta", { bal: credit, addr: shortAddr(wallet.address) }) : t("chatNoWallet");
+    if (cm) cm.textContent = wallet ? t("chatMeta", { addr: shortAddr(wallet.address) }) : t("chatNoWallet");
     const cr = $("#chatRoom");
     if (cr) cr.textContent = state.room;
     const il = $("#infoLedger");
@@ -2226,44 +2373,20 @@ a{color:var(--gold)}
     finally { txBusy = false; }
   }
 
-  /* ---- chat: successful Chat transactions stored on TON ---- */
-  function decodeChatBody(raw) {
-    try {
-      const hex = /^[0-9a-f]+$/i.test(raw || "");
-      const bytes = hex ? Buffer.from(raw, "hex") : Buffer.from(raw || "", "base64");
-      const cell = window.TonCore.Cell.fromBoc(bytes)[0];
-      const s = cell.beginParse();
-      if (s.loadUint(32) !== OP.chat) return null;
-      const room = s.loadStringRefTail();
-      const text = s.loadStringRefTail();
-      return { room, text };
-    } catch (_) { return null; }
+  /* ---- room chat: free, server-side relay (WS), last 200 messages ---- */
+  let chatSending = false;
+  let chatPendingCid = "";
+  let chatPendingText = "";
+  function chatResetPending() {
+    chatSending = false;
+    chatPendingCid = "";
+    chatPendingText = "";
+    const sendBtn = $("#chatSend");
+    if (sendBtn) sendBtn.disabled = false;
   }
-  async function refreshChat() {
-    try {
-      const j = await getJson(TON.tonapi + "/blockchain/accounts/" + TON.ledgerRaw + "/transactions?limit=100");
-      const out = [];
-      const seen = new Set();
-      for (const tx of j.transactions || []) {
-        if (!tx.success || tx.aborted) continue;
-        const m = tx.in_msg || {};
-        if (m.op_code !== "0x53504348") continue;
-        const decoded = decodeChatBody(m.raw_body);
-        if (!decoded || decoded.room !== state.room) continue;
-        const source = (m.source && m.source.address) || "";
-        if (!source) continue;
-        // The indexer may return one transaction twice while the chain is
-        // catching up; the transaction hash is the stable message identity.
-        const id = tx.hash || ((tx.lt || "0") + ":" + (tx.utime || 0) + ":" + source);
-        if (seen.has(id)) continue;
-        seen.add(id);
-        out.push({ id, source, text: decoded.text, utime: tx.utime || 0, lt: tx.lt || "0" });
-      }
-      out.sort((a, b) => (Number(a.lt) - Number(b.lt)) || (a.utime - b.utime));
-      state.chatMessages = out.slice(-60);
-      state.chatLoaded = true;
-      renderChat();
-    } catch (_) { /* keep the previous messages */ }
+  function refreshChat() {
+    if (!access.unlocked) return;
+    if (voice.ws && voice.ws.readyState === WebSocket.OPEN) voiceSend({ type: "chat-history" });
   }
   function renderChat() {
     const list = $("#chatList");
@@ -2289,54 +2412,36 @@ a{color:var(--gold)}
     }
     if (stick) list.scrollTop = list.scrollHeight;
   }
-  let chatTimer = 0;
   function openChat() {
+    if (!access.unlocked) return;
     openModal("modal-chat");
     const roomEl = $("#chatRoom");
     if (roomEl) roomEl.textContent = state.room;
     refreshChat();
     refreshSheets();
     setTimeout(() => $("#chatInput").focus(), 60);
-    clearInterval(chatTimer);
-    chatTimer = setInterval(() => { if (isOpen("modal-chat")) refreshChat(); }, 7000);
   }
-  let chatSending = false;
-  async function sendChat() {
-    // The guard must be taken before the first await: a double tap on the
-    // send button used to pass both checks and post the message twice.
+  function sendChat() {
     if (chatSending) return;
-    if (txBusy) { toast(t("txBusy")); return; }
-    if (!requireWallet()) return;
+    if (!access.unlocked) return;
     const input = $("#chatInput");
     const text = input.value.trim();
     if (!text) return;
     if (new TextEncoder().encode(text).length > 400) { toast(t("chatTooLong")); return; }
+    if (!voice.ws || voice.ws.readyState !== WebSocket.OPEN) { toast(t("chatUnavailable")); return; }
     chatSending = true;
-    txBusy = true;
+    chatPendingText = text;
+    chatPendingCid = "c" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
     const sendBtn = $("#chatSend");
     if (sendBtn) sendBtn.disabled = true;
-    try {
-      await refreshRoomState();
-      if (state.credit < AE) {
-        toast(t("chatNeedCredit"));
-        openModal("modal-charge");
-        refreshSheets();
-        return;
+    const cid = chatPendingCid;
+    voiceSend({ type: "chat", text, cid });
+    setTimeout(() => {
+      if (chatPendingCid === cid) {
+        chatResetPending();
+        toast(t("chatUnavailable"));
       }
-      const before = state.credit;
-      toast(t("chatSending"));
-      await sendLedgerOp(OP.chat, text, "0.05");
-      const ok = await waitFor(async () => (await queryCredit()) <= before - AE, 45000, 2500);
-      await refreshRoomState();
-      input.value = "";
-      await refreshChat();
-      toast(ok ? t("chatSent") : t("chatPending"));
-    } catch (_) { toast(t("txFail")); }
-    finally {
-      txBusy = false;
-      chatSending = false;
-      if (sendBtn) sendBtn.disabled = false;
-    }
+    }, 8000);
   }
 
   /* ---- create a space ---- */
@@ -2371,6 +2476,7 @@ a{color:var(--gold)}
     } catch (_) { showDomainsMessage("noDomains"); }
   }
   async function createSpace() {
+    if (!access.unlocked) return;
     if (txBusy) { toast(t("txBusy")); return; }
     if (!chosenDomain) { toast(t("chooseDomain")); return; }
     if (chosenDomain === "metaspace.ton") { toast(t("rootDomain")); return; }
@@ -2459,6 +2565,11 @@ a{color:var(--gold)}
     if (!tc) { toast(t("walletUnavailable")); return; }
     tc.openModal();
   });
+  $("#gateConnectBtn").addEventListener("click", () => {
+    if (!tc) { toast(t("walletUnavailable")); return; }
+    tc.openModal();
+  });
+  $("#gateCheckBtn").addEventListener("click", () => { checkAccess(); });
   $("#chargeInBtn").addEventListener("click", chargeIn);
   $("#chargeOutBtn").addEventListener("click", chargeOut);
   $("#doDonate").addEventListener("click", donate);
@@ -2537,12 +2648,13 @@ a{color:var(--gold)}
   };
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
+    maybeRecheckGate();
     refreshPresence(true);
     resumeVoice();
   });
-  addEventListener("pageshow", () => { refreshPresence(true); resumeVoice(); });
-  addEventListener("focus", () => { refreshPresence(); resumeVoice(); });
-  addEventListener("online", () => { refreshPresence(true); resumeVoice(); });
+  addEventListener("pageshow", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); });
+  addEventListener("focus", () => { maybeRecheckGate(); refreshPresence(); resumeVoice(); });
+  addEventListener("online", () => { maybeRecheckGate(); refreshPresence(true); resumeVoice(); });
   setInterval(() => {
     if (wallet) refreshRoomState();
     if (state.voice && state.speakingUntil && state.speakingUntil <= nowSec()) {
@@ -2550,7 +2662,7 @@ a{color:var(--gold)}
     }
   }, 8000);
   setInterval(updateVoiceTimer, 1000);
-  window.__MS = { state, voice, TON, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, querySpeakingUntil, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, view: () => ({ yaw, pitch, roll }) };
+  window.__MS = { state, voice, TON, access, checkAccess, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, querySpeakingUntil, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, view: () => ({ yaw, pitch, roll }) };
 })();
 </script>
 </body>

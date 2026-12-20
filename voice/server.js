@@ -37,6 +37,11 @@ const RECORDING_INDEX = path.join(RECORDING_DIR, "index.json");
 const STORAGE_API = String(env.STORAGE_API || "http://127.0.0.1:8796").replace(/\/+$/, "");
 const PUBLIC_BASE = String(env.PUBLIC_BASE || "https://metaspace.bogatara.ru").replace(/\/+$/, "");
 const MAX_RECORDING_BYTES = Math.max(1024 * 1024, Number(env.MAX_RECORDING_BYTES || 300 * 1024 * 1024));
+const ACCESS_GATE = String(env.VOICE_ACCESS_GATE || "1") !== "0";
+const ACCESS_MIN_AE = BigInt(env.VOICE_ACCESS_MIN_AE || "1000") * 10000000n;
+const AE_JETTON_MASTER = env.AE_JETTON_MASTER || "EQDptzse--Atn4hDt2dGl3TxAN0Ak6taYXEiNKOg7EAibChH";
+const TONAPI = String(env.TONAPI || "https://tonapi.io/v2").replace(/\/+$/, "");
+const CHAT_DB_PATH = env.VOICE_CHAT_DB || "/home/iurii/.local/share/metaspace-chat.db";
 const ICE_SERVERS = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" }
@@ -119,6 +124,89 @@ function broadcastRecordingState(room, roomName) {
   const count = recordingCount(room);
   broadcast(room, { type: "rec-state", active: count > 0, count });
   log("rec-state", roomName, "active=" + (count > 0) + " count=" + count);
+}
+
+/* ---- wallet gate (1000 Æ on the wallet) + free room chat ---- */
+const aeBalanceCache = new Map();
+const aeBalanceInFlight = new Map();
+let chatDb = null;
+const chatMemory = new Map();
+let chatMemorySeq = 1;
+try {
+  fs.mkdirSync(path.dirname(CHAT_DB_PATH), { recursive: true });
+  const { DatabaseSync } = require("node:sqlite");
+  chatDb = new DatabaseSync(CHAT_DB_PATH);
+  chatDb.exec("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, account TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL)");
+  chatDb.exec("CREATE INDEX IF NOT EXISTS idx_messages_room_id ON messages(room, id)");
+  try { fs.chmodSync(CHAT_DB_PATH, 0o600); } catch (_) {}
+  log("chat-db", CHAT_DB_PATH);
+} catch (err) {
+  log("chat-db-error", String((err && err.message) || err));
+}
+function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+async function aeBalance(account) {
+  const cached = aeBalanceCache.get(account);
+  if (cached && Date.now() - cached.at < 15000) return cached.units;
+  if (aeBalanceInFlight.has(account)) return aeBalanceInFlight.get(account);
+  const pending = (async () => {
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2000);
+      try {
+        const response = await fetch(TONAPI + "/accounts/" + encodeURIComponent(account) + "/jettons/" + encodeURIComponent(AE_JETTON_MASTER), {
+          headers: { accept: "application/json" },
+          signal: controller.signal
+        });
+        if (response.status === 429 || response.status >= 500) {
+          lastErr = new Error("tonapi HTTP " + response.status);
+          if (attempt === 0) await sleep(400);
+          continue;
+        }
+        if (!response.ok) throw new Error("tonapi HTTP " + response.status);
+        const data = await response.json();
+        const units = BigInt(data && data.balance ? data.balance : "0");
+        aeBalanceCache.set(account, { at: Date.now(), units });
+        if (aeBalanceCache.size > 500) {
+          for (const [key, value] of aeBalanceCache) {
+            if (Date.now() - value.at > 15000) aeBalanceCache.delete(key);
+          }
+        }
+        return units;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) await sleep(400);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw lastErr || new Error("tonapi request failed");
+  })().finally(() => aeBalanceInFlight.delete(account));
+  aeBalanceInFlight.set(account, pending);
+  return pending;
+}
+function chatAdd(room, account, name, text) {
+  const ts = Math.floor(Date.now() / 1000);
+  if (chatDb) {
+    const info = chatDb.prepare("INSERT INTO messages (room, account, name, text, ts) VALUES (?, ?, ?, ?, ?)").run(room, account, name, text, ts);
+    const id = Number(info.lastInsertRowid);
+    chatDb.prepare("DELETE FROM messages WHERE room = ? AND id NOT IN (SELECT id FROM messages WHERE room = ? ORDER BY id DESC LIMIT 500)").run(room, room);
+    return { id, source: account, text, utime: ts, name };
+  }
+  const list = chatMemory.get(room) || [];
+  const message = { id: chatMemorySeq++, source: account, text, utime: ts, name };
+  list.push(message);
+  if (list.length > 500) list.shift();
+  chatMemory.set(room, list);
+  return message;
+}
+function chatRecent(room, limit) {
+  if (chatDb) {
+    const rows = chatDb.prepare("SELECT id, account, name, text, ts FROM messages WHERE room = ? ORDER BY id DESC LIMIT ?").all(room, limit);
+    return rows.reverse().map((row) => ({ id: Number(row.id), source: row.account, text: row.text, utime: row.ts, name: row.name }));
+  }
+  const list = chatMemory.get(room) || [];
+  return list.slice(-limit).map((m) => Object.assign({}, m));
 }
 function readRecordingIndex() {
   try {
@@ -428,7 +516,7 @@ server.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req, url));
 });
 
-wss.on("connection", (ws, _req, url) => {
+async function handleConnection(ws, _req, url) {
   const roomName = normalizeRoom(url.searchParams.get("room"));
   let id = String(url.searchParams.get("id") || "").trim();
   if (!/^[a-zA-Z0-9-]{8,64}$/.test(id)) id = crypto.randomUUID();
@@ -437,6 +525,31 @@ wss.on("connection", (ws, _req, url) => {
   // Old clients did not send "speaking"; they only connected when speaking.
   const speakingParam = url.searchParams.get("speaking");
   const speaking = speakingParam === null ? true : speakingParam !== "0";
+
+  if (ACCESS_GATE) {
+    if (!account) {
+      send(ws, { type: "error", code: "access_required", message: "Connect a wallet with 1000 Æ" });
+      try { ws.close(1008, "wallet required"); } catch (_) {}
+      log("access-required", roomName, id.slice(0, 8));
+      return;
+    }
+    let units;
+    try {
+      units = await aeBalance(account);
+    } catch (err) {
+      send(ws, { type: "error", code: "access_unavailable", message: "Could not verify the wallet balance" });
+      try { ws.close(1011, "balance check failed"); } catch (_) {}
+      log("access-error", roomName, id.slice(0, 8), String((err && err.message) || err));
+      return;
+    }
+    if (units < ACCESS_MIN_AE) {
+      send(ws, { type: "error", code: "access_denied", message: "1000 Æ required on the wallet" });
+      try { ws.close(1008, "access denied"); } catch (_) {}
+      log("access-denied", roomName, id.slice(0, 8), "units=" + units);
+      return;
+    }
+    log("access-ok", roomName, id.slice(0, 8), "units=" + units);
+  }
 
   let room = rooms.get(roomName);
   if (!room) { room = new Map(); rooms.set(roomName, room); }
@@ -542,6 +655,35 @@ wss.on("connection", (ws, _req, url) => {
       send(ws, { type: "rec-ack", active: next });
       return;
     }
+    if (msg.type === "chat-history") {
+      send(ws, { type: "chat-history", messages: chatRecent(roomName, 200) });
+      return;
+    }
+    if (msg.type === "chat") {
+      const cid = typeof msg.cid === "string" ? msg.cid.slice(0, 64) : "";
+      if (!client.account) {
+        send(ws, { type: "chat-error", code: "access", message: "Connect a wallet", cid });
+        return;
+      }
+      const text = String(msg.text || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim();
+      if (!text) return;
+      if (Buffer.byteLength(text, "utf8") > 400) {
+        send(ws, { type: "chat-error", code: "too_long", message: "Message is too long", cid });
+        return;
+      }
+      const now = Date.now();
+      client.chatTimes = (client.chatTimes || []).filter((t) => now - t < 60000);
+      if (client.chatTimes.length >= 30 || (client.lastChatAt && now - client.lastChatAt < 600)) {
+        send(ws, { type: "chat-error", code: "rate_limit", message: "Too fast", cid });
+        return;
+      }
+      client.lastChatAt = now;
+      client.chatTimes.push(now);
+      const message = chatAdd(roomName, client.account, client.name, text);
+      broadcast(room, { type: "chat", message, cid: cid || undefined });
+      log("chat", roomName, id.slice(0, 8), "len=" + Buffer.byteLength(text, "utf8"));
+      return;
+    }
     if (msg.type === "state") {
       client.muted = Boolean(msg.muted);
       if (typeof msg.speaking === "boolean" && msg.speaking !== client.speaking) {
@@ -551,9 +693,8 @@ wss.on("connection", (ws, _req, url) => {
           client.speaking = msg.speaking;
         }
       }
-      if (typeof msg.account === "string") {
-        client.account = cleanAccount(msg.account);
-      }
+      // The account is fixed at connection time and validated by the access
+      // gate. Do not let a later message swap it for another wallet.
       if (typeof msg.name === "string" && msg.name.trim()) {
         client.name = cleanName(msg.name, id);
       }
@@ -577,6 +718,13 @@ wss.on("connection", (ws, _req, url) => {
     log("leave", roomName, id.slice(0, 8), "peers=" + room.size);
   });
   ws.on("error", () => {});
+}
+
+wss.on("connection", (ws, _req, url) => {
+  handleConnection(ws, _req, url).catch((err) => {
+    log("connection-error", String((err && err.message) || err));
+    try { ws.close(1011, "server error"); } catch (_) {}
+  });
 });
 
 // Drop sockets that stopped answering pings (a phone browser frozen in the
