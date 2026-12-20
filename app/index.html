@@ -401,8 +401,9 @@ a{color:var(--gold)}
   );
   function manifestUrlForPage() {
     const host = location.hostname;
-    if (location.protocol === "https:" && (host === "metaspace.bogatara.ru" || host === "metaspace.su")) {
-      return location.origin + "/tonconnect-manifest.json";
+    if (location.protocol === "https:") {
+      if (host === "metaspace.bogatara.ru") return location.origin + "/tonconnect-manifest.json";
+      if (host === "metaspace.su") return location.origin + "/app/tonconnect-manifest-su.json";
     }
     return FALLBACK_MANIFEST;
   }

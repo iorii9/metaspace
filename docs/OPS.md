@@ -39,6 +39,15 @@ HTTPS sites keep using `/var/www/metaspace.app` and `/var/www/metaspace.su/app`.
 The landing page was updated in place with the new emblem (`assets/emblem/full.webp`),
 `assets/avatar-*.png`, `assets/og.webp`, and aligned `.emblem-hit` hotspots.
 
+**TON Connect manifests:** each app origin uses its own manifest. The primary
+app at `https://metaspace.bogatara.ru/` points at
+`/tonconnect-manifest.json` (`url: https://metaspace.bogatara.ru`). The mirror
+at `https://metaspace.su/app/` points at `/app/tonconnect-manifest-su.json`
+(`url: https://metaspace.su/app/`, icon on the same origin). Pointing the
+mirror at `/tonconnect-manifest.json` (404) or giving it the primary `url`
+made the TON Connect handshake bounce in wallet in-app browsers. Keep the
+per-origin manifests in sync with `app/`.
+
 ## Voice: signaling + TURN
 
 - **Signaling**: `/home/iurii/metaspace/voice/server.js` (Node, `ws`), listens on
