@@ -12,6 +12,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
 const { VoiceMeter } = require("./meter.js");
+const { SpacesIndex } = require("./spaces.js");
 
 function loadEnv(path) {
   const out = {};
@@ -76,6 +77,18 @@ const startedAt = Date.now();
 
 function log(...args) {
   console.log(new Date().toISOString(), ...args);
+}
+
+const spacesIndex = new SpacesIndex({ tonapi: TONAPI, log });
+
+function liveForRoom(roomName) {
+  const room = rooms.get(roomName);
+  if (!room) return { peers: 0, speakers: 0, recording: false };
+  return {
+    peers: room.size,
+    speakers: speakerCount(room),
+    recording: recordingCount(room) > 0
+  };
 }
 
 let meter = null;
@@ -527,6 +540,38 @@ const server = http.createServer((req, res) => {
     let speakers = 0;
     for (const room of rooms.values()) speakers += speakerCount(room);
     res.end(JSON.stringify({ ok: true, rooms: rooms.size, peers, speakers, uptime_sec: Math.round((Date.now() - startedAt) / 1000) }));
+    return;
+  }
+  if (url.pathname === "/voice/spaces" || url.pathname === "/voice/rooms") {
+    if (req.method !== "GET") { sendJson(res, 405, { ok: false, error: "method" }); return; }
+    const fresh = url.searchParams.get("fresh") === "1";
+    spacesIndex.list({ fresh }).then((result) => {
+      const spaces = result.spaces.map((space) => Object.assign({}, space, {
+        live: liveForRoom(space.domain)
+      }));
+      if (url.pathname === "/voice/rooms") {
+        const active = spaces
+          .filter((space) => space.live.peers > 0)
+          .map((space) => ({
+            room: space.domain,
+            domain: space.domain,
+            peers: space.live.peers,
+            speakers: space.live.speakers,
+            recording: space.live.recording
+          }));
+        sendJson(res, 200, { ok: true, rooms: active, indexed: result.indexed });
+      } else {
+        sendJson(res, 200, {
+          ok: true,
+          spaces,
+          indexed: result.indexed,
+          updated_at: new Date().toISOString()
+        });
+      }
+    }).catch((err) => {
+      log("spaces-http-error", String((err && err.message) || err));
+      if (!res.headersSent) sendJson(res, 502, { ok: false, error: "spaces_unavailable" });
+    });
     return;
   }
   if (url.pathname === "/voice/meter") {

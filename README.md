@@ -21,6 +21,12 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   again, the card's ×, or empty space to close it. The star is a keyboard-
   focusable button with a ~44 px hit area; no labels are shown for every star
   at rest.
+- **Spaces directory** — the ✦ button in the header opens a sheet with the
+  root room, the user's own `.ton` domains (Open or Create), live rooms, and
+  every created space. The directory is indexed by the voice relay from
+  SpaceFactory v1/v2 creation transactions (`GET /voice/spaces`) and merged
+  with live presence counts. A **Create a space** button in the sheet starts
+  the same 300 Æ creation flow; my spaces can preselect an owned `.ton` domain.
 - **Live presence and voice** — after the 1000 `Æ` wallet gate opens the room, a
   visitor joins as a listener and hears the speakers without a microphone: a listener builds a receive-only
   WebRTC connection to every speaker, while a speaker offers audio to everyone

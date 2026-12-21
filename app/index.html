@@ -123,6 +123,19 @@ a{color:var(--gold)}
 .choice.on{border-color:var(--gold);background:rgba(255,201,77,.08)}
 .choice b{font-size:13px}.choice small{color:var(--dim);font-size:11px}
 .choices{display:grid;gap:8px;margin:10px 0}
+.spaces-body{display:grid;gap:8px;margin-top:12px}
+.spaces-section{margin:8px 0 0;color:var(--dim);font-size:12px;font-weight:600;letter-spacing:.01em}
+.space-row{align-items:center}
+.space-main{display:grid;gap:2px;min-width:0}
+.space-main b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.space-main small{color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.space-side{display:flex;align-items:center;gap:7px;flex:0 0 auto;color:var(--dim);font-size:10px;white-space:nowrap}
+.space-live{color:var(--gold)}
+.space-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.space-item .space-main{flex:1}
+.space-actions{display:flex;gap:6px;flex:0 0 auto}
+.btn.small{padding:6px 10px;font-size:11px}
+.spaces-empty{margin:0 0 4px;color:var(--dim);font-size:12px;line-height:1.5}
 .info-body p{color:var(--dim);font-size:13px;line-height:1.6}
 .info-body b{color:var(--ink)}
 .about-ledger{color:var(--dim);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
@@ -137,7 +150,7 @@ a{color:var(--gold)}
 .gate-balance{min-height:1.4em;color:var(--ink)!important;font-size:12px!important;overflow-wrap:anywhere}
 .gate-card .btn{width:100%;margin-top:8px}
 .locked .people,.locked .dock,.locked .audio-banner,.locked .star-card{display:none!important}
-.locked #createTopBtn{display:none!important}
+.locked #createTopBtn,.locked #spacesBtn{display:none!important}
 #voiceDebug{position:fixed;left:6px;top:6px;z-index:90;max-width:92vw;max-height:40vh;overflow:auto;margin:0;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#9fe8a8;font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;pointer-events:none}
 @keyframes bannerPulse{0%,100%{box-shadow:0 0 0 3px rgba(255,201,77,.14),0 10px 30px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 8px rgba(255,201,77,.05),0 10px 30px rgba(0,0,0,.45)}}
 @media (max-width:560px){
@@ -152,6 +165,9 @@ a{color:var(--gold)}
 @media (max-width:380px){
   .wallet-btn{max-width:66px}
   .signal{display:none}
+}
+@media (max-width:340px){
+  .wallet-btn{max-width:58px;padding:0 6px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -171,6 +187,7 @@ a{color:var(--gold)}
     </div>
     <button class="icon-btn" id="gyroBtn" type="button" data-i18n-title="gyro" data-i18n-aria="gyro" aria-pressed="false">◎</button>
     <button class="icon-btn" id="infoBtn" type="button" data-i18n-title="info" data-i18n-aria="info">ⓘ</button>
+    <button class="icon-btn" id="spacesBtn" type="button" data-i18n-title="spaces" data-i18n-aria="spaces">✦</button>
     <button class="icon-btn" id="createTopBtn" type="button" data-i18n-title="create" data-i18n-aria="create">＋</button>
     <button class="wallet-btn" id="walletBtn" type="button" data-i18n="wallet">Wallet</button>
   </div>
@@ -274,6 +291,16 @@ a{color:var(--gold)}
     <div class="choices" id="domainChoices"></div>
     <p class="terms" data-i18n-html="createTerms"></p>
     <div class="row"><button class="btn primary" id="doCreate" type="button" data-i18n="createBtn">Create space · 300 Æ</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-spaces" role="dialog" aria-modal="true" aria-labelledby="spacesTitle">
+  <div class="sheet">
+    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
+    <h2 id="spacesTitle" data-i18n="spaces">Spaces</h2>
+    <p data-i18n="spacesHint">Open a room, see who is live, or create your own .ton space.</p>
+    <div class="row"><button class="btn primary" id="spacesCreateBtn" type="button" data-i18n="create">Create a space</button></div>
+    <div class="spaces-body" id="spacesBody"></div>
   </div>
 </div>
 
@@ -400,6 +427,12 @@ a{color:var(--gold)}
       chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "Free chat. Messages are stored on the Metaspace server and visible to everyone in the room.", chatMeta: "Chat as {addr} · free", chatNeedCredit: "Chat is free", chatNoWallet: "Connect a wallet to chat", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent", chatTooLong: "Message is too long", chatRate: "Too fast — wait a moment", chatUnavailable: "The room relay is offline — the message was not sent",
       createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
       createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held", spaceExists: "Space “{domain}” already exists — opening it",
+      spaces: "Spaces", spacesHint: "Open a room, see who is live, or create your own .ton space.",
+      spacesRoot: "Root room", spacesMine: "My spaces", spacesLive: "Live now", spacesAll: "All spaces",
+      spacesEmptyLive: "No one is live right now.", spacesEmpty: "No spaces yet — create the first one.",
+      spacesNoWallet: "Connect a wallet to see your .ton domains.", spacesLoading: "Loading spaces…", spacesError: "Could not load the space directory.",
+      spacesOpen: "Open", spacesCreate: "Create", spacesCreated: "Created", spacesNotCreated: "Not created", spacesUnknownStatus: "Status unavailable",
+      spacesOnline: "{n} online", spacesSpeaking: "{n} speaking", spacesRecording: "recording", spacesBy: "by {addr}",
       infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from the prepaid balance, only while the microphone is on; toggling the microphone needs no signature. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. The voice balance and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Voice meter on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
       you: "you", guest: "Guest", speaks: "Speaking", listens: "Listening",
       aboutStorage: "TON Storage bag: {bag}"
@@ -439,6 +472,12 @@ a{color:var(--gold)}
       chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "Бесплатный чат. Сообщения хранятся на сервере Metaspace и видны всем в комнате.", chatMeta: "Пишешь как {addr} · бесплатно", chatNeedCredit: "Чат бесплатный", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено", chatTooLong: "Сообщение слишком длинное", chatRate: "Слишком часто — подожди секунду", chatUnavailable: "Релей комнаты офлайн — сообщение не отправлено",
       createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
       createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ", spaceExists: "Пространство «{domain}» уже создано — открываю",
+      spaces: "Пространства", spacesHint: "Открой комнату, посмотри, кто в эфире, или создай своё .ton-пространство.",
+      spacesRoot: "Корневая комната", spacesMine: "Мои пространства", spacesLive: "Сейчас в эфире", spacesAll: "Все пространства",
+      spacesEmptyLive: "Сейчас никто не в эфире.", spacesEmpty: "Пространств пока нет — создай первое.",
+      spacesNoWallet: "Подключи кошелёк, чтобы увидеть свои .ton-домены.", spacesLoading: "Загружаем пространства…", spacesError: "Не удалось загрузить каталог пространств.",
+      spacesOpen: "Открыть", spacesCreate: "Создать", spacesCreated: "Создано", spacesNotCreated: "Не создано", spacesUnknownStatus: "Статус недоступен",
+      spacesOnline: "{n} в комнате", spacesSpeaking: "{n} говорят", spacesRecording: "запись", spacesBy: "от {addr}",
       infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с баланса, только пока микрофон включён; включать и выключать микрофон можно без подписи. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс говорения и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-счётчик голоса: {addr}", infoStorage: "Бэг TON Storage: {bag}",
       you: "ты", guest: "Гость", speaks: "Говорит", listens: "Слушает",
       aboutStorage: "Бэг TON Storage: {bag}"
@@ -823,6 +862,11 @@ a{color:var(--gold)}
     chatMessages: [],
     chatLoaded: false,
     ownedDomains: [],
+    ownedDomainsLoading: false,
+    spaces: [],
+    spacesLoaded: false,
+    spacesLoading: false,
+    spacesError: "",
     catalogBag: ""
   };
   function resetMeter() {
@@ -2435,6 +2479,7 @@ a{color:var(--gold)}
     if (il) il.textContent = t("infoLedger", { addr: TON.ledger });
     const is = $("#infoStorage");
     if (is) { is.textContent = state.catalogBag ? t("infoStorage", { bag: state.catalogBag }) : ""; is.hidden = !state.catalogBag; }
+    renderSpacesSheet();
   }
   function openCharge() {
     if (!requireWallet()) return;
@@ -2748,6 +2793,183 @@ a{color:var(--gold)}
     finally { txBusy = false; }
   }
 
+  /* ---- spaces directory ---- */
+  let spacesRequestSeq = 0;
+  function formatSpaceDate(iso) {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { month: "short", day: "numeric" });
+  }
+  function spaceSubtitle(space, isRoot) {
+    if (isRoot) return t("spacesRoot");
+    const parts = [];
+    if (space.creator) parts.push(t("spacesBy", { addr: shortAddr(space.creator) }));
+    const date = formatSpaceDate(space.createdAt);
+    if (date) parts.push(date);
+    if (space.version === "v1" || space.version === "v2") parts.push(space.version);
+    return parts.join(" · ");
+  }
+  function addSpacesSection(parent, title) {
+    const heading = document.createElement("div");
+    heading.className = "spaces-section";
+    heading.textContent = title;
+    parent.appendChild(heading);
+  }
+  function addSpacesEmpty(parent, text) {
+    const empty = document.createElement("div");
+    empty.className = "spaces-empty";
+    empty.textContent = text;
+    parent.appendChild(empty);
+  }
+  function addSpaceRow(parent, space, isRoot) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "choice space-row";
+    const main = document.createElement("span");
+    main.className = "space-main";
+    const name = document.createElement("b");
+    name.textContent = space.domain;
+    const small = document.createElement("small");
+    small.textContent = spaceSubtitle(space, isRoot);
+    main.append(name, small);
+    const side = document.createElement("span");
+    side.className = "space-side";
+    const live = space.live || {};
+    if (Number(live.peers) > 0) {
+      const liveEl = document.createElement("span");
+      liveEl.className = "space-live";
+      let text = t("spacesOnline", { n: Number(live.peers) });
+      if (Number(live.speakers) > 0) text += " · " + t("spacesSpeaking", { n: Number(live.speakers) });
+      if (live.recording) text += " · " + t("spacesRecording");
+      liveEl.textContent = text;
+      side.appendChild(liveEl);
+    }
+    const arrow = document.createElement("span");
+    arrow.textContent = "›";
+    arrow.setAttribute("aria-hidden", "true");
+    side.appendChild(arrow);
+    btn.append(main, side);
+    btn.addEventListener("click", () => { closeModals(); enterRoom(space.domain); });
+    parent.appendChild(btn);
+  }
+  function addMySpaceRow(parent, domain, created, unknown) {
+    const row = document.createElement("div");
+    row.className = "space-item";
+    const main = document.createElement("span");
+    main.className = "space-main";
+    const name = document.createElement("b");
+    name.textContent = domain;
+    const small = document.createElement("small");
+    small.textContent = unknown ? t("spacesUnknownStatus") : created ? t("spacesCreated") : t("spacesNotCreated");
+    main.append(name, small);
+    const actions = document.createElement("span");
+    actions.className = "space-actions";
+    if (unknown || created) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "btn small";
+      open.textContent = t("spacesOpen");
+      open.addEventListener("click", () => { closeModals(); enterRoom(domain); });
+      actions.appendChild(open);
+    }
+    if (unknown || !created) {
+      const create = document.createElement("button");
+      create.type = "button";
+      create.className = "btn small primary";
+      create.textContent = t("spacesCreate");
+      create.addEventListener("click", () => { closeModals(); openCreateSpace(domain); });
+      actions.appendChild(create);
+    }
+    row.append(main, actions);
+    parent.appendChild(row);
+  }
+  function renderSpacesSheet() {
+    const modal = $("#modal-spaces");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const body = $("#spacesBody");
+    if (!body) return;
+    body.textContent = "";
+    const all = Array.isArray(state.spaces) ? state.spaces : [];
+    const root = all.find((space) => space.domain === "metaspace.ton") || {
+      domain: "metaspace.ton",
+      root: true,
+      live: { peers: 0, speakers: 0, recording: false }
+    };
+    addSpaceRow(body, root, true);
+    addSpacesSection(body, t("spacesMine"));
+    if (!wallet) {
+      addSpacesEmpty(body, t("spacesNoWallet"));
+    } else if (state.ownedDomainsLoading) {
+      addSpacesEmpty(body, t("spacesLoading"));
+    } else if (!state.ownedDomains.length) {
+      addSpacesEmpty(body, t("noDomains"));
+    } else {
+      for (const domain of state.ownedDomains) {
+        const created = all.some((space) => space.domain === domain);
+        const unknown = !state.spacesLoaded || !!state.spacesError;
+        addMySpaceRow(body, domain, created, unknown);
+      }
+    }
+    if (state.spacesLoading && !state.spacesLoaded && !all.length) {
+      addSpacesEmpty(body, t("spacesLoading"));
+      return;
+    }
+    if (state.spacesError) {
+      addSpacesEmpty(body, t("spacesError"));
+      return;
+    }
+    if (!state.spacesLoaded) return;
+    const liveSpaces = all.filter((space) => !space.root && space.live && Number(space.live.peers) > 0);
+    addSpacesSection(body, t("spacesLive"));
+    if (!liveSpaces.length) addSpacesEmpty(body, t("spacesEmptyLive"));
+    else liveSpaces.forEach((space) => addSpaceRow(body, space, false));
+    const allSpaces = all.filter((space) => !space.root);
+    addSpacesSection(body, t("spacesAll"));
+    if (!allSpaces.length) addSpacesEmpty(body, t("spacesEmpty"));
+    else allSpaces.forEach((space) => addSpaceRow(body, space, false));
+  }
+  function openCreateSpace(domain) {
+    if (!access.unlocked) return;
+    chosenDomain = domain ? normalizeRoom(domain) : null;
+    closeModals();
+    openModal("modal-create");
+    if (wallet) loadOwnedDomains(); else showDomainsMessage("connectToCreate");
+  }
+  function openSpacesSheet() {
+    if (!access.unlocked) return;
+    openModal("modal-spaces");
+    state.spacesError = "";
+    state.spacesLoading = true;
+    state.ownedDomainsLoading = !!wallet;
+    state.ownedDomains = [];
+    renderSpacesSheet();
+    const seq = ++spacesRequestSeq;
+    const spacesPromise = fetch("/voice/spaces?fresh=1", { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error("spaces " + res.status);
+        return res.json();
+      })
+      .then((data) => {
+        if (seq !== spacesRequestSeq) return;
+        state.spaces = Array.isArray(data.spaces) ? data.spaces : [];
+        state.spacesLoaded = !!data.indexed;
+        if (!data.indexed) state.spacesError = "index";
+      })
+      .catch(() => {
+        if (seq !== spacesRequestSeq) return;
+        state.spacesError = "load";
+        state.spacesLoaded = false;
+      });
+    const domainsPromise = wallet ? loadOwnedDomains().catch(() => {}) : Promise.resolve();
+    Promise.allSettled([spacesPromise, domainsPromise]).then(() => {
+      if (seq !== spacesRequestSeq) return;
+      state.spacesLoading = false;
+      state.ownedDomainsLoading = false;
+      renderSpacesSheet();
+    });
+  }
+
   /* ---- language ---- */
   function applyLang(next) {
     lang = next === "ru" ? "ru" : "en";
@@ -2793,6 +3015,8 @@ a{color:var(--gold)}
     closeStarCard();
   });
   $("#infoBtn").addEventListener("click", () => openModal("modal-info"));
+  $("#spacesBtn").addEventListener("click", openSpacesSheet);
+  $("#spacesCreateBtn").addEventListener("click", () => openCreateSpace());
   $("#chatBtn").addEventListener("click", openChat);
   $("#audioBtn").addEventListener("click", playRemoteAudios);
   $("#audioBanner").addEventListener("click", playRemoteAudios);
@@ -2806,10 +3030,7 @@ a{color:var(--gold)}
   addEventListener("keydown", firstGesture);
   $("#chargeBtn").addEventListener("click", openCharge);
   $("#donateBtn").addEventListener("click", openDonate);
-  $("#createTopBtn").addEventListener("click", () => {
-    openModal("modal-create");
-    if (wallet) loadOwnedDomains(); else showDomainsMessage("connectToCreate");
-  });
+  $("#createTopBtn").addEventListener("click", () => openCreateSpace());
   $("#walletBtn").addEventListener("click", () => {
     if (!tc) { toast(t("walletUnavailable")); return; }
     tc.openModal();

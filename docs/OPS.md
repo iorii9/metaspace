@@ -87,6 +87,17 @@ per-origin manifests in sync with `app/`.
   `play-fail`, `pc`, `ice-err`, `audio-blocked`) over the signaling socket;
   `journalctl -u metaspace-voice | grep diag` shows what a phone saw. Add
   `?debug=1` to the page for an on-screen diagnostics overlay.
+- **Spaces directory**: `GET /voice/spaces?fresh=1` returns the root room and
+  every SpaceVault indexed from SpaceFactory v1/v2 creation transactions,
+  with live `peers`, `speakers` and `recording` counts. `GET /voice/rooms`
+  returns only spaces with live presence. The index lives in
+  `voice/spaces.js` and is cached for 60 seconds; `fresh=1` forces a rescan.
+  SpaceFactory exposes no enumeration getter and no events, so the relay reads
+  `JettonTransferNotification` transactions and decodes the `CreateSpace`
+  forward payload. New spaces do not get their own TON DNS Site; they are
+  opened through the central app with `?room=<domain>`. The client ✦ sheet
+  uses this endpoint, lists the wallet's `.ton` domains in **My spaces**, and
+  lets a user preselect an owned domain for the 300 Æ creation flow.
 - **Entry gate and free chat**:
   - **Gate.** The room is for wallets holding at least 1000 Æ. The client checks
     the jetton balance before entering; the signaling server repeats the check
