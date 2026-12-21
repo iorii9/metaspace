@@ -2591,7 +2591,7 @@ a{color:var(--gold)}
       const amount = parseAe($("#chargeAmount").value);
       if (!amount || amount < 10n * AE) { toast(t("minCharge")); return; }
       const ok = await chargeAe(amount, tx);
-      closeModals();
+      if (isOpen("modal-charge")) closeModals();
       toast(ok ? t("chargeSuccess", { bal: fmtAe(amount) }) : t("txFail"));
     } catch (_) { toast(t("txFail")); }
     finally { endTx(tx); }
@@ -2630,7 +2630,7 @@ a{color:var(--gold)}
       await refreshRoomState();
       await refreshMeter(true);
       await refreshWalletBalance();
-      closeModals();
+      if (isOpen("modal-charge")) closeModals();
       toast(ok ? t("chargeOutSuccess", { bal: fmtAe(net) }) : t("txFail"));
     } catch (_) { toast(t("txFail")); }
     finally { endTx(tx); }
