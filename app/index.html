@@ -40,6 +40,8 @@ button{color:inherit}
 .signal{width:7px;height:7px;border-radius:50%;background:#6b657f;box-shadow:0 0 0 rgba(0,0,0,0);transition:.25s;flex:0 0 auto}
 .signal.on{background:#7dffad;box-shadow:0 0 8px rgba(125,255,173,.75)}
 .signal.off{background:#ff8d6a;box-shadow:0 0 8px rgba(255,141,106,.45)}
+.room-chip{position:fixed;top:calc(46px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:29;display:inline-flex;align-items:center;gap:7px;max-width:calc(100vw - 28px);padding:5px 13px 4px;border:1px solid rgba(255,201,77,.26);border-radius:999px;background:rgba(9,8,22,.55);backdrop-filter:blur(10px);font-size:11px;font-weight:650;letter-spacing:.08em;color:rgba(247,242,231,.86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.room-chip i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(255,201,77,.85);flex:0 0 auto}
 
 .people{position:fixed;inset:0;z-index:6;pointer-events:none;will-change:transform}
 .person{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(255,255,255,.95),0 0 32px 9px rgba(180,200,255,.28);transform:translate(-50%,-50%);transition:background .3s,box-shadow .3s,outline-color .3s;animation:starPulse var(--dur,2.6s) ease-in-out var(--delay,0s) infinite;pointer-events:auto;cursor:pointer;will-change:left,top,width,height}
@@ -135,6 +137,8 @@ a{color:var(--gold)}
 .space-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
 .space-item .space-main{flex:1}
 .space-actions{display:flex;gap:6px;flex:0 0 auto}
+.space-item.current{border-color:rgba(255,201,77,.5);background:rgba(255,201,77,.06)}
+.space-here{color:var(--gold);font-size:10px;letter-spacing:.06em;white-space:nowrap}
 .btn.small{padding:6px 10px;font-size:11px}
 .spaces-empty{margin:0 0 4px;color:var(--dim);font-size:12px;line-height:1.5}
 .info-body p{color:var(--dim);font-size:13px;line-height:1.6}
@@ -194,6 +198,8 @@ a{color:var(--gold)}
   </div>
 </header>
 
+<div class="room-chip" id="roomChip" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="roomChipName">metaspace.ton</span></div>
+
 <div class="people" id="people"></div>
 <div class="star-card hidden" id="starCard" role="dialog" aria-modal="false" aria-labelledby="starCardName">
   <span class="star-card-mark" id="starCardMark" aria-hidden="true"></span>
@@ -244,7 +250,7 @@ a{color:var(--gold)}
 <div class="modal hidden" id="modal-charge" role="dialog" aria-modal="true" aria-labelledby="chargeTitle">
   <div class="sheet">
     <button class="close" data-close type="button" data-i18n-aria="close">×</button>
-    <h2 id="chargeTitle" data-i18n="chargeTitle">Account</h2>
+    <h2 id="chargeTitle"><span data-i18n="chargeTitle">Account</span><span class="room-tag" id="chargeRoom"></span></h2>
     <p class="balance-line" id="chargeBalance"></p>
     <p class="terms" id="meterInfo"></p>
     <label class="field"><span data-i18n="chargeAmount">Amount (Æ)</span>
@@ -395,6 +401,7 @@ a{color:var(--gold)}
   const STR = {
     en: {
       pageTitle: "METASPACE — voice bubbles",
+      roomLabel: "Current room: {room}", roomEntered: "You are in {room}", roomVoiceEmpty: "You are in {room} — no voice credit here yet. Charge Æ to speak in this room.",
       langLabel: "Language",
       gyro: "Gyroscope", gyroOn: "Gyroscope on", gyroDenied: "Gyroscope permission denied", gyroUnavailable: "Gyroscope unavailable — using pointer",
       info: "How it works", create: "Create a space", close: "Close",
@@ -405,7 +412,7 @@ a{color:var(--gold)}
       voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Microphone off — spending stopped.",
       voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room", voiceLeaseReady: "Speaking time is paid — tap the microphone to start", voiceReady: "Lease ready — tap to speak",
       voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — microphone off", voiceMeterStopped: "Speaking stopped: the balance is over", voiceMeterUnavailable: "Voice balance is unavailable — try again", voiceSettling: "Finishing the speaking meter — try again in a moment", voiceReconnecting: "Voice link lost — reconnecting…",
-      voiceFuelEmpty: "Balance is over — charge your account to speak", voiceNeedCredit: "Charge your account to speak",
+      voiceFuelEmpty: "This room's voice balance is over — charge Æ to speak", voiceNeedCredit: "No voice credit in this room — charge Æ to speak here",
       voiceUnavailable: "Voice is not supported in this browser", voiceBusy: "A wallet transaction is already in progress",
       voiceMinutesPaid: "Paid speaking time: {min} min", speakingLeftShort: "speaking {time}",
       recStart: "Record broadcast", recStop: "Stop recording", recStarting: "Starting recording…", recUploading: "Saving to TON Storage…",
@@ -418,7 +425,7 @@ a{color:var(--gold)}
       recUnknown: "Could not reach the relay to upload the recording", recBusy: "Another recording is being saved — try again in a few seconds",
       recError: "Error: {msg}",
       credit: "Room credit", chargeTitle: "Account", chargeIn: "Charge in", chargeOut: "Withdraw Æ", chargeAmount: "Amount (Æ)",
-      chargeBalance: "On-chain balance: {credit} Æ · Wallet: {wallet} Æ", meterInfo: "Available to speak: {ae} Æ ({time}). 1 Æ/min while the microphone is on; nothing is spent while it is off. Toggle the microphone without opening the wallet.",
+      chargeBalance: "Voice balance in this room: {credit} Æ · Wallet: {wallet} Æ", meterInfo: "Available to speak: {ae} Æ ({time}). 1 Æ/min while the microphone is on; nothing is spent while it is off. Toggle the microphone without opening the wallet.",
       chargeNote: "Prepaid Æ is held in the on-chain voice meter. Speaking costs 1 Æ/min while the microphone is on; when it is off no Æ are spent. Toggle the microphone without a wallet signature. Charge in from 10 Æ; Withdraw Æ returns the remaining balance minus a 5% fee.",
       withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No voice balance yet",
       minCharge: "Minimum charge is 10 Æ", lowAe: "Not enough Æ in the wallet", connectWallet: "Connect a wallet to pay in Æ", walletUnavailable: "Wallet connection is unavailable",
@@ -433,16 +440,18 @@ a{color:var(--gold)}
       spacesEmptyLive: "No one is live right now.", spacesEmpty: "No spaces yet — create the first one.",
       spacesNoWallet: "Connect a wallet to see your .ton domains.", spacesLoading: "Loading spaces…", spacesError: "Could not load the space directory.",
       spacesOpen: "Open", spacesCreate: "Create", spacesCreated: "Created", spacesNotCreated: "Not created", spacesUnknownStatus: "Status unavailable",
+      spacesHere: "You're here",
       spacesOnline: "{n} online", spacesSpeaking: "{n} speaking", spacesRecording: "recording", spacesBy: "by {addr}",
       spacesPublishSite: "Publish TON site", spacesSiteLive: "TON site live",
       spacesSiteConfirm: "Confirm the TON DNS records in your wallet", spacesSitePublished: "TON site published — {domain} opens your room",
       spacesSiteFailed: "Could not publish the TON site",
-      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from the prepaid balance, only while the microphone is on; toggling the microphone needs no signature. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. The voice balance and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Voice meter on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
+      infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from this room's prepaid balance, only while the microphone is on; toggling the microphone needs no signature. Each room keeps its own voice balance. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. The voice balance and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Voice meter on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
       you: "you", guest: "Guest", speaks: "Speaking", listens: "Listening",
       aboutStorage: "TON Storage bag: {bag}"
     },
     ru: {
       pageTitle: "METASPACE — голосовые пузыри",
+      roomLabel: "Текущая комната: {room}", roomEntered: "Ты в комнате {room}", roomVoiceEmpty: "Ты в комнате {room} — баланса голоса здесь пока нет. Пополни Æ, чтобы говорить в этой комнате.",
       langLabel: "Язык",
       gyro: "Гироскоп", gyroOn: "Гироскоп вкл", gyroDenied: "Гироскоп не разрешён", gyroUnavailable: "Гироскоп недоступен — работает мышь",
       info: "Как это работает", create: "Создать пространство", close: "Закрыть",
@@ -453,7 +462,7 @@ a{color:var(--gold)}
       voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Микрофон выключен — списание остановлено.",
       voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату", voiceLeaseReady: "Время говорения оплачено — нажми микрофон", voiceReady: "Оплачено — нажми, чтобы говорить",
       voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — микрофон выключен", voiceMeterStopped: "Говорение остановлено: баланс закончился", voiceMeterUnavailable: "Баланс говорения недоступен — попробуй ещё раз", voiceSettling: "Считаем говорение — попробуй через секунду", voiceReconnecting: "Связь пропала — переподключаемся…",
-      voiceFuelEmpty: "Баланс закончился — пополни аккаунт, чтобы говорить", voiceNeedCredit: "Пополни аккаунт, чтобы говорить",
+      voiceFuelEmpty: "Баланс голоса в этой комнате закончился — пополни Æ, чтобы говорить", voiceNeedCredit: "В этой комнате нет баланса голоса — пополни Æ, чтобы говорить",
       voiceUnavailable: "Голос не поддерживается этим браузером", voiceBusy: "Платёжная транзакция уже выполняется",
       voiceMinutesPaid: "Оплачено говорение: {min} мин", speakingLeftShort: "говорение {time}",
       recStart: "Записать эфир", recStop: "Остановить запись", recStarting: "Запускаем запись…", recUploading: "Сохраняем в TON Storage…",
@@ -466,7 +475,7 @@ a{color:var(--gold)}
       recUnknown: "Не удалось связаться с релеем, чтобы загрузить запись", recBusy: "Другая запись ещё сохраняется — попробуй через несколько секунд",
       recError: "Ошибка: {msg}",
       credit: "Баланс комнаты", chargeTitle: "Личный кабинет", chargeIn: "Зарядить", chargeOut: "Вывести Æ", chargeAmount: "Сумма (Æ)",
-      chargeBalance: "Ончейн-баланс: {credit} Æ · Кошелёк: {wallet} Æ", meterInfo: "Доступно для говорения: {ae} Æ ({time}). 1 Æ/мин, пока микрофон включён; при выключенном микрофоне Æ не тратятся. Микрофон переключается без кошелька.",
+      chargeBalance: "Баланс голоса в этой комнате: {credit} Æ · Кошелёк: {wallet} Æ", meterInfo: "Доступно для говорения: {ae} Æ ({time}). 1 Æ/мин, пока микрофон включён; при выключенном микрофоне Æ не тратятся. Микрофон переключается без кошелька.",
       chargeNote: "Æ лежат в ончейн-счётчике голоса. Говорение стоит 1 Æ/мин, только пока микрофон включён; при выключенном микрофоне Æ не тратятся. Микрофон включается и выключается без подписи. Зарядить можно от 10 Æ; Вывести Æ — вернуть остаток за вычетом комиссии 5%.",
       withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса говорения пока нет",
       minCharge: "Минимальный заряд — 10 Æ", lowAe: "Недостаточно Æ на кошельке", connectWallet: "Подключи кошелёк, чтобы платить в Æ", walletUnavailable: "Подключение кошелька недоступно",
@@ -481,11 +490,12 @@ a{color:var(--gold)}
       spacesEmptyLive: "Сейчас никто не в эфире.", spacesEmpty: "Пространств пока нет — создай первое.",
       spacesNoWallet: "Подключи кошелёк, чтобы увидеть свои .ton-домены.", spacesLoading: "Загружаем пространства…", spacesError: "Не удалось загрузить каталог пространств.",
       spacesOpen: "Открыть", spacesCreate: "Создать", spacesCreated: "Создано", spacesNotCreated: "Не создано", spacesUnknownStatus: "Статус недоступен",
+      spacesHere: "Ты здесь",
       spacesOnline: "{n} в комнате", spacesSpeaking: "{n} говорят", spacesRecording: "запись", spacesBy: "от {addr}",
       spacesPublishSite: "Опубликовать TON Site", spacesSiteLive: "TON Site работает",
       spacesSiteConfirm: "Подтверди в кошельке DNS-записи TON", spacesSitePublished: "TON Site опубликован — {domain} открывает твою комнату",
       spacesSiteFailed: "Не удалось опубликовать TON Site",
-      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с баланса, только пока микрофон включён; включать и выключать микрофон можно без подписи. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс говорения и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-счётчик голоса: {addr}", infoStorage: "Бэг TON Storage: {bag}",
+      infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с баланса этой комнаты, только пока микрофон включён; включать и выключать микрофон можно без подписи. У каждой комнаты свой баланс голоса. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс говорения и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-счётчик голоса: {addr}", infoStorage: "Бэг TON Storage: {bag}",
       you: "ты", guest: "Гость", speaks: "Говорит", listens: "Слушает",
       aboutStorage: "Бэг TON Storage: {bag}"
     }
@@ -889,6 +899,17 @@ a{color:var(--gold)}
     spaceSiteBusy: "",
     catalogBag: ""
   };
+  function syncRoomUI() {
+    const chip = $("#roomChip");
+    const name = $("#roomChipName");
+    if (name) name.textContent = state.room;
+    if (chip) {
+      const label = t("roomLabel", { room: state.room });
+      chip.title = label;
+      chip.setAttribute("aria-label", label);
+    }
+    document.title = state.room === FALLBACK_ROOM ? t("pageTitle") : state.room + " — Metaspace";
+  }
   function resetMeter() {
     state.meter = { balance: 0n, pending: 0n, available: 0n, at: 0, loaded: false };
   }
@@ -923,7 +944,8 @@ a{color:var(--gold)}
   let roomRefresh = null;
   function refreshRoomState() {
     if (roomRefresh) return roomRefresh;
-    roomRefresh = (async () => {
+    const roomAtStart = state.room;
+    const run = (async () => {
       try {
         if (!wallet) {
           state.credit = 0n; resetMeter();
@@ -932,14 +954,19 @@ a{color:var(--gold)}
             queryCredit(),
             fetchMeter(false).catch(() => null)
           ]);
+          if (state.room !== roomAtStart) return;
           state.credit = credit;
           if (meter) applyMeter(meter);
         }
       } catch (_) { /* keep the last known value */ }
+      if (state.room !== roomAtStart) return;
       updateUI();
       refreshSheets();
-    })().finally(() => { roomRefresh = null; });
-    return roomRefresh;
+    })();
+    roomRefresh = run;
+    const clear = () => { if (roomRefresh === run) roomRefresh = null; };
+    run.then(clear, clear);
+    return run;
   }
 
   /* ---- star helpers ---- */
@@ -2495,6 +2522,8 @@ a{color:var(--gold)}
     if (cm) cm.textContent = wallet ? t("chatMeta", { addr: shortAddr(wallet.address) }) : t("chatNoWallet");
     const cr = $("#chatRoom");
     if (cr) cr.textContent = state.room;
+    const chrm = $("#chargeRoom");
+    if (chrm) chrm.textContent = state.room;
     const il = $("#infoLedger");
     if (il) il.textContent = t("infoLedger", { addr: TON.ledger });
     const is = $("#infoStorage");
@@ -2705,16 +2734,28 @@ a{color:var(--gold)}
     const room = normalizeRoom(domain);
     if (room === state.room) return;
     closeStarCard();
+    if (state.voice || state.voiceConnecting || voice.speaking) {
+      stopVoice({ silent: true, reconnectPresence: false });
+    }
+    // A signaling socket is bound to one room; entering another room must
+    // replace it, otherwise presence/chat/voice stay in the previous room.
+    cancelVoiceSocket();
+    roomRefresh = null;
     state.room = room;
     state.credit = 0n; resetMeter();
     state.chatMessages = []; state.chatLoaded = false;
+    syncRoomUI();
     try {
       const u = new URL(location.href);
       u.searchParams.set("room", room);
       history.replaceState(null, "", u);
     } catch (_) {}
     connectPresence();
-    refreshRoomState();
+    refreshRoomState().then(() => {
+      if (state.room !== room) return;
+      if (state.meter.loaded && meterAvailableNow() <= 0n) toast(t("roomVoiceEmpty", { room }));
+      else toast(t("roomEntered", { room }));
+    });
   }
   async function creationVaults(domain) {
     const out = [];
@@ -2846,6 +2887,11 @@ a{color:var(--gold)}
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "choice space-row";
+    const isHere = space.domain === state.room;
+    if (isHere) {
+      btn.classList.add("on");
+      btn.setAttribute("aria-current", "page");
+    }
     const main = document.createElement("span");
     main.className = "space-main";
     const name = document.createElement("b");
@@ -2865,6 +2911,12 @@ a{color:var(--gold)}
       liveEl.textContent = text;
       side.appendChild(liveEl);
     }
+    if (isHere) {
+      const here = document.createElement("span");
+      here.className = "space-here";
+      here.textContent = t("spacesHere");
+      side.appendChild(here);
+    }
     const arrow = document.createElement("span");
     arrow.textContent = "›";
     arrow.setAttribute("aria-hidden", "true");
@@ -2876,6 +2928,11 @@ a{color:var(--gold)}
   function addMySpaceRow(parent, domain, created, unknown) {
     const row = document.createElement("div");
     row.className = "space-item";
+    const isHere = domain === state.room;
+    if (isHere) {
+      row.classList.add("current");
+      row.setAttribute("aria-current", "page");
+    }
     const main = document.createElement("span");
     main.className = "space-main";
     const name = document.createElement("b");
@@ -2893,7 +2950,13 @@ a{color:var(--gold)}
     }
     const actions = document.createElement("span");
     actions.className = "space-actions";
-    if (unknown || created) {
+    if (isHere) {
+      const here = document.createElement("span");
+      here.className = "space-here";
+      here.textContent = t("spacesHere");
+      actions.appendChild(here);
+    }
+    if (!isHere && (unknown || created)) {
       const open = document.createElement("button");
       open.type = "button";
       open.className = "btn small";
@@ -3120,7 +3183,7 @@ a{color:var(--gold)}
     lang = next === "ru" ? "ru" : "en";
     try { localStorage.setItem("metaspace.lang", lang); } catch (_) {}
     document.documentElement.lang = lang;
-    document.title = t("pageTitle");
+    syncRoomUI();
     $$(".lang-btn").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     const langBox = document.querySelector(".lang");
     if (langBox) langBox.setAttribute("aria-label", t("langLabel"));

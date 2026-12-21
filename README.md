@@ -38,7 +38,10 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   fallback. Tapping the microphone connects it to the room immediately and
   never opens the wallet. The relay meters 1 Æ/min from the room balance only
   while a speaking WebSocket is alive; tapping again turns the microphone off
-  and stops the meter. Signaling is a small Node WebSocket relay.
+  and stops the meter. Signaling is a small Node WebSocket relay. The active
+  room's `.ton` name is pinned under the header, and **My spaces** marks the
+  current room as **You're here**; switching rooms rebuilds the signaling
+  socket in the new room instead of keeping the old one.
   iOS/WebView may block remote audio autoplay: a speaker icon appears in the
   dock, and any tap (or that icon) starts playback. This was added after an
   iPhone could see the room but not hear an Android speaker.
@@ -46,6 +49,9 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   per room and wallet (mainnet
   `UQCIlfS7cmxfXJkT81KSk2J_wSp3v2Ira7s4Ii8-1d6gtL-U`). **Charge in** starts from
   10 Æ; **Charge out** returns the remaining balance minus a 5% commission.
+  The balance is per room: the **Æ** sheet shows the current room's balance
+  ("Voice balance in this room"), and a room with zero balance keeps the
+  microphone disabled until Æ is charged in that room.
   Chat is free. The old `MetaspaceLedger` (`UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`)
   remains as a legacy contract; its balances were migrated to the meter.
 - **Speaking** — while a microphone session is live, the voice relay debits

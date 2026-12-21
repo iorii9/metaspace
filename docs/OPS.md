@@ -167,7 +167,11 @@ the TON Site itself would add another slow ADNL subresource request.
   `TONCENTER_ENDPOINT`/`TONCENTER_API_KEY`; getters and reconciliation use
   `tonapi.io`. Endpoint:
   `GET /voice/meter?room=…&account=0:…[&fresh=1]` returns `balance`,
-  `pending`, `available`, `active` in 10⁻⁷ Æ units.
+  `pending`, `available`, `active` in 10⁻⁷ Æ units. The key is
+  `sha256(room) · account`, so voice credit is per room; the app labels the
+  sheet "Voice balance in this room" and shows the current room under the
+  header. Switching rooms closes the old signaling socket and opens a new one
+  for the new room; a stale meter response from the previous room is ignored.
 
 Quick checks:
 
