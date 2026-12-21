@@ -124,7 +124,6 @@ a{color:var(--gold)}
 .choice{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);cursor:pointer;color:var(--ink);text-align:left;width:100%}
 .choice.on{border-color:var(--gold);background:rgba(255,201,77,.08)}
 .choice b{font-size:13px}.choice small{color:var(--dim);font-size:11px}
-.choices{display:grid;gap:8px;margin:10px 0}
 .spaces-body{display:grid;gap:8px;margin-top:12px}
 .spaces-section{margin:8px 0 0;color:var(--dim);font-size:12px;font-weight:600;letter-spacing:.01em}
 .space-row{align-items:center}
@@ -155,7 +154,7 @@ a{color:var(--gold)}
 .gate-balance{min-height:1.4em;color:var(--ink)!important;font-size:12px!important;overflow-wrap:anywhere}
 .gate-card .btn{width:100%;margin-top:8px}
 .locked .people,.locked .dock,.locked .audio-banner,.locked .star-card{display:none!important}
-.locked #createTopBtn,.locked #spacesBtn{display:none!important}
+.locked #spacesBtn{display:none!important}
 #voiceDebug{position:fixed;left:6px;top:6px;z-index:90;max-width:92vw;max-height:40vh;overflow:auto;margin:0;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#9fe8a8;font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;pointer-events:none}
 @keyframes bannerPulse{0%,100%{box-shadow:0 0 0 3px rgba(255,201,77,.14),0 10px 30px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 8px rgba(255,201,77,.05),0 10px 30px rgba(0,0,0,.45)}}
 @media (max-width:560px){
@@ -193,7 +192,6 @@ a{color:var(--gold)}
     <button class="icon-btn" id="gyroBtn" type="button" data-i18n-title="gyro" data-i18n-aria="gyro" aria-pressed="false">◎</button>
     <button class="icon-btn" id="infoBtn" type="button" data-i18n-title="info" data-i18n-aria="info">ⓘ</button>
     <button class="icon-btn" id="spacesBtn" type="button" data-i18n-title="spaces" data-i18n-aria="spaces">✦</button>
-    <button class="icon-btn" id="createTopBtn" type="button" data-i18n-title="create" data-i18n-aria="create">＋</button>
     <button class="wallet-btn" id="walletBtn" type="button" data-i18n="wallet">Wallet</button>
   </div>
 </header>
@@ -290,23 +288,12 @@ a{color:var(--gold)}
   </div>
 </div>
 
-<div class="modal hidden" id="modal-create" role="dialog" aria-modal="true" aria-labelledby="createTitle">
-  <div class="sheet">
-    <button class="close" data-close type="button" data-i18n-aria="close">×</button>
-    <h2 id="createTitle" data-i18n="createTitle">Create a space</h2>
-    <p data-i18n="createP"></p>
-    <div class="choices" id="domainChoices"></div>
-    <p class="terms" data-i18n-html="createTerms"></p>
-    <div class="row"><button class="btn primary" id="doCreate" type="button" data-i18n="createBtn">Create space · 300 Æ</button></div>
-  </div>
-</div>
-
 <div class="modal hidden" id="modal-spaces" role="dialog" aria-modal="true" aria-labelledby="spacesTitle">
   <div class="sheet">
     <button class="close" data-close type="button" data-i18n-aria="close">×</button>
     <h2 id="spacesTitle" data-i18n="spaces">Spaces</h2>
     <p data-i18n="spacesHint">Open a room, see who is live, or create your own .ton space.</p>
-    <div class="row"><button class="btn primary" id="spacesCreateBtn" type="button" data-i18n="create">Create a space</button></div>
+    <p class="terms" data-i18n-html="createTerms"></p>
     <div class="spaces-body" id="spacesBody"></div>
   </div>
 </div>
@@ -404,7 +391,7 @@ a{color:var(--gold)}
       roomLabel: "Current room: {room}", roomEntered: "You are in {room}", roomVoiceEmpty: "You are in {room} — no voice credit here yet. Charge Æ to speak in this room.",
       langLabel: "Language",
       gyro: "Gyroscope", gyroOn: "Gyroscope on", gyroDenied: "Gyroscope permission denied", gyroUnavailable: "Gyroscope unavailable — using pointer",
-      info: "How it works", create: "Create a space", close: "Close",
+      info: "How it works", close: "Close",
       wallet: "Wallet",
       gateTitle: "Entry for Æ holders", gateText: "Metaspace is open to wallets holding 1000 Æ or more. Connect a wallet to enter.", gateConnect: "Connect wallet", gateOpenWallet: "Open wallet", gateCheck: "Check again", gateChecking: "Checking balance…", gateBalance: "Wallet: {bal} Æ · required: 1000 Æ", gateNoWallet: "Wallet is not connected", gateError: "Could not check the balance. Try again.",
       toolbar: "Room controls",
@@ -432,13 +419,13 @@ a{color:var(--gold)}
       chargeSuccess: "Charged {bal} Æ to the voice balance", chargeOutSuccess: "Withdrawn {bal} Æ after the 5% fee",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Amount (Æ)", donateP: "Support Metaspace with any amount. The whole donation goes to the project treasury.", donateNote: "The transfer is on-chain and can be made from any wallet connected to the room.", donateSuccess: "Donated {bal} Æ", donateFail: "Donation not confirmed",
       chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "Free chat. Messages are stored on the Metaspace server and visible to everyone in the room.", chatMeta: "Chat as {addr} · free", chatNoWallet: "Connect a wallet to chat", chatSending: "Sending…", chatSent: "Message sent", chatTooLong: "Message is too long", chatRate: "Too fast — wait a moment", chatUnavailable: "The room relay is offline — the message was not sent",
-      createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
+      createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", noDomains: "No .ton domains found on this wallet", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
       createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held", spaceExists: "Space “{domain}” already exists — opening it",
       spaces: "Spaces", spacesHint: "Open a room, see who is live, or create your own .ton space.",
       spacesRoot: "Root room", spacesMine: "My spaces", spacesLive: "Live now", spacesAll: "All spaces",
       spacesEmptyLive: "No one is live right now.", spacesEmpty: "No spaces yet — create the first one.",
       spacesNoWallet: "Connect a wallet to see your .ton domains.", spacesLoading: "Loading spaces…", spacesError: "Could not load the space directory.",
-      spacesOpen: "Open", spacesCreate: "Create", spacesCreated: "Created", spacesNotCreated: "Not created", spacesUnknownStatus: "Status unavailable",
+      spacesOpen: "Open", spacesCreate: "Create · 300 Æ", spacesCreated: "Created", spacesNotCreated: "Not created", spacesUnknownStatus: "Status unavailable",
       spacesHere: "You're here",
       spacesOnline: "{n} online", spacesSpeaking: "{n} speaking", spacesRecording: "recording", spacesBy: "by {addr}",
       spacesPublishSite: "Publish TON site", spacesSiteLive: "TON site live",
@@ -452,7 +439,7 @@ a{color:var(--gold)}
       roomLabel: "Текущая комната: {room}", roomEntered: "Ты в комнате {room}", roomVoiceEmpty: "Ты в комнате {room} — баланса голоса здесь пока нет. Пополни Æ, чтобы говорить в этой комнате.",
       langLabel: "Язык",
       gyro: "Гироскоп", gyroOn: "Гироскоп вкл", gyroDenied: "Гироскоп не разрешён", gyroUnavailable: "Гироскоп недоступен — работает мышь",
-      info: "Как это работает", create: "Создать пространство", close: "Закрыть",
+      info: "Как это работает", close: "Закрыть",
       wallet: "Кошелёк",
       gateTitle: "Вход для держателей Æ", gateText: "Вход в Metaspace — для кошельков с 1000 Æ и больше. Подключи кошелёк, чтобы войти.", gateConnect: "Подключить кошелёк", gateOpenWallet: "Открыть кошелёк", gateCheck: "Проверить ещё раз", gateChecking: "Проверяем баланс…", gateBalance: "На кошельке: {bal} Æ · нужно 1000 Æ", gateNoWallet: "Кошелёк не подключён", gateError: "Не удалось проверить баланс. Попробуй ещё раз.",
       toolbar: "Управление комнатой",
@@ -480,13 +467,13 @@ a{color:var(--gold)}
       chargeSuccess: "Баланс говорения пополнен на {bal} Æ", chargeOutSuccess: "Выведено {bal} Æ после комиссии 5%",
       donateTitle: "Поддержать проект", donate: "Отправить", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
       chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "Бесплатный чат. Сообщения хранятся на сервере Metaspace и видны всем в комнате.", chatMeta: "Пишешь как {addr} · бесплатно", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatTooLong: "Сообщение слишком длинное", chatRate: "Слишком часто — подожди секунду", chatUnavailable: "Релей комнаты офлайн — сообщение не отправлено",
-      createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
+      createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", noDomains: "На этом кошельке нет .ton-доменов", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
       createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ", spaceExists: "Пространство «{domain}» уже создано — открываю",
       spaces: "Пространства", spacesHint: "Открой комнату, посмотри, кто в эфире, или создай своё .ton-пространство.",
       spacesRoot: "Корневая комната", spacesMine: "Мои пространства", spacesLive: "Сейчас в эфире", spacesAll: "Все пространства",
       spacesEmptyLive: "Сейчас никто не в эфире.", spacesEmpty: "Пространств пока нет — создай первое.",
       spacesNoWallet: "Подключи кошелёк, чтобы увидеть свои .ton-домены.", spacesLoading: "Загружаем пространства…", spacesError: "Не удалось загрузить каталог пространств.",
-      spacesOpen: "Открыть", spacesCreate: "Создать", spacesCreated: "Создано", spacesNotCreated: "Не создано", spacesUnknownStatus: "Статус недоступен",
+      spacesOpen: "Открыть", spacesCreate: "Создать · 300 Æ", spacesCreated: "Создано", spacesNotCreated: "Не создано", spacesUnknownStatus: "Статус недоступен",
       spacesHere: "Ты здесь",
       spacesOnline: "{n} в комнате", spacesSpeaking: "{n} говорят", spacesRecording: "запись", spacesBy: "от {addr}",
       spacesPublishSite: "Опубликовать TON Site", spacesSiteLive: "TON Site работает",
@@ -645,8 +632,6 @@ a{color:var(--gold)}
     const locked = !access.unlocked;
     document.body.classList.toggle("locked", locked);
     gate.classList.toggle("hidden", !locked);
-    const createBtn = $("#createTopBtn");
-    if (createBtn) createBtn.classList.toggle("hidden", locked);
     const bal = $("#gateBalance");
     if (bal) {
       if (access.checking) bal.textContent = t("gateChecking");
@@ -918,6 +903,7 @@ a{color:var(--gold)}
     spacesError: "",
     spaceSites: {},
     spaceSiteBusy: "",
+    creating: "",
     catalogBag: ""
   };
   function syncRoomUI() {
@@ -2735,35 +2721,15 @@ a{color:var(--gold)}
   }
 
   /* ---- create a space ---- */
-  let chosenDomain = null;
-  function showDomainsMessage(key) {
-    const box = $("#domainChoices");
-    if (!box) return;
-    box.innerHTML = '<div class="terms">' + t(key) + "</div>";
-  }
   async function loadOwnedDomains() {
-    const box = $("#domainChoices");
-    if (!box) return;
-    if (!wallet) { showDomainsMessage("connectToCreate"); return; }
+    if (!wallet) { state.ownedDomains = []; renderSpacesSheet(); return; }
     try {
       const j = await getJson(TON.tonapi + "/accounts/" + wallet.raw + "/dns/expiring");
       const names = (j.items || []).map((it) => it.name).filter(Boolean);
-      state.ownedDomains = names;
-      if (!names.length) { showDomainsMessage("noDomains"); return; }
       names.sort((a, b) => (a === "sunclock.ton" ? -1 : b === "sunclock.ton" ? 1 : a.localeCompare(b)));
-      box.innerHTML = "";
-      for (const name of names) {
-        const b = document.createElement("button");
-        b.className = "choice"; b.type = "button"; b.dataset.domain = name;
-        b.innerHTML = "<span><b>" + name.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c])) + "</b></span><span>›</span>";
-        if (chosenDomain === name) b.classList.add("on");
-        b.addEventListener("click", () => {
-          $$("#domainChoices .choice").forEach((x) => x.classList.remove("on"));
-          b.classList.add("on"); chosenDomain = name;
-        });
-        box.appendChild(b);
-      }
-    } catch (_) { showDomainsMessage("noDomains"); }
+      state.ownedDomains = names;
+    } catch (_) { state.ownedDomains = []; }
+    renderSpacesSheet();
   }
   function enterRoom(domain) {
     const room = normalizeRoom(domain);
@@ -2820,78 +2786,85 @@ a{color:var(--gold)}
     } catch (_) {}
     finally { pendingCreateBusy = false; }
   }
-  async function createSpace() {
+  async function createSpace(domainArg) {
     if (!access.unlocked) return;
-    if (txBusy) { toast(t("txBusy")); return; }
-    if (!chosenDomain) { toast(t("chooseDomain")); return; }
-    if (chosenDomain === "metaspace.ton") { toast(t("rootDomain")); return; }
+    const domain = normalizeRoom(domainArg || "");
+    if (!domain) return;
+    if (state.creating || txBusy) { toast(t("txBusy")); return; }
+    if (domain === "metaspace.ton") { toast(t("rootDomain")); return; }
     if (!requireWallet()) return;
-    await ensureWalletData();
-    if (!wallet.jettonWallet || (wallet.units != null && wallet.units < 300n * AE)) { toast(t("lowAeCreate")); return; }
-    const domain = chosenDomain;
-    const tx = beginTx();
-    if (!tx) return;
-    let pending = false;
+    state.creating = domain;
+    if (isOpen("modal-spaces")) renderSpacesSheet();
     try {
-      const dns = await getJson(TON.tonapi + "/dns/" + encodeURIComponent(domain));
-      const owner = dns && dns.item && dns.item.owner && dns.item.owner.address;
-      if (!owner || owner !== wallet.raw) { toast(t("domainNotOwned", { domain })); return; }
-      const vault = await computeVault(domain, TON.factory);
-      if (await vaultIsActive(vault)) {
-        clearPendingCreate();
-        closeModals();
-        enterRoom(domain);
-        toast(t("created", { domain }));
-        return;
-      }
-      if (TON.factoryLegacy) {
-        const legacy = await computeVault(domain, TON.factoryLegacy);
-        if (await vaultIsActive(legacy)) {
-          clearPendingCreate();
-          closeModals();
-          enterRoom(domain);
-          toast(t("spaceExists", { domain }));
-          return;
-        }
-      }
-      toast(t("confirmTx"));
-      savePendingCreate(domain);
-      pending = true;
-      const payload = createSpaceCell(domain);
-      const body = jettonTransferWithPayload(300n * AE, TON.factory, wallet.address, "0.15", payload);
+      await ensureWalletData();
+      if (!wallet.jettonWallet || (wallet.units != null && wallet.units < 300n * AE)) { toast(t("lowAeCreate")); return; }
+      const tx = beginTx();
+      if (!tx) return;
+      let pending = false;
       try {
-        await sendJettonTx(body, "0.35", domain);
-      } finally {
-        endTx(tx);
-      }
-      toast(t("createPending"));
-      closeModals();
-      enterRoom(domain);
-      const ok = await waitVaultActive(vault);
-      if (ok) {
-        clearPendingCreate();
-        toast(t("created", { domain }));
-      } else {
-        toast(t("createTimeout"));
-      }
-      await refreshWalletBalance();
-    } catch (_) {
-      // Wallets may claim failure for a transaction that was broadcast
-      // (for example, when an internal excess message fails). Trust the
-      // deployed SpaceVault instead of the wallet notification.
-      if (pending) {
-        const vault = await computeVault(domain, TON.factory).catch(() => null);
-        if (vault && await waitVaultActive(vault, 6)) {
+        const dns = await getJson(TON.tonapi + "/dns/" + encodeURIComponent(domain));
+        const owner = dns && dns.item && dns.item.owner && dns.item.owner.address;
+        if (!owner || owner !== wallet.raw) { toast(t("domainNotOwned", { domain })); return; }
+        const vault = await computeVault(domain, TON.factory);
+        if (await vaultIsActive(vault)) {
           clearPendingCreate();
           closeModals();
           enterRoom(domain);
           toast(t("created", { domain }));
           return;
         }
+        if (TON.factoryLegacy) {
+          const legacy = await computeVault(domain, TON.factoryLegacy);
+          if (await vaultIsActive(legacy)) {
+            clearPendingCreate();
+            closeModals();
+            enterRoom(domain);
+            toast(t("spaceExists", { domain }));
+            return;
+          }
+        }
+        toast(t("confirmTx"));
+        savePendingCreate(domain);
+        pending = true;
+        const payload = createSpaceCell(domain);
+        const body = jettonTransferWithPayload(300n * AE, TON.factory, wallet.address, "0.15", payload);
+        try {
+          await sendJettonTx(body, "0.35", domain);
+        } finally {
+          endTx(tx);
+        }
+        toast(t("createPending"));
+        closeModals();
+        enterRoom(domain);
+        const ok = await waitVaultActive(vault);
+        if (ok) {
+          clearPendingCreate();
+          toast(t("created", { domain }));
+        } else {
+          toast(t("createTimeout"));
+        }
+        await refreshWalletBalance();
+      } catch (_) {
+        // Wallets may claim failure for a transaction that was broadcast
+        // (for example, when an internal excess message fails). Trust the
+        // deployed SpaceVault instead of the wallet notification.
+        if (pending) {
+          const vault = await computeVault(domain, TON.factory).catch(() => null);
+          if (vault && await waitVaultActive(vault, 6)) {
+            clearPendingCreate();
+            closeModals();
+            enterRoom(domain);
+            toast(t("created", { domain }));
+            return;
+          }
+        }
+        toast(t("txFail"));
       }
-      toast(t("txFail"));
+      finally { endTx(tx); }
+    } finally {
+      state.creating = "";
+      if (isOpen("modal-spaces")) renderSpacesSheet();
     }
-    finally { endTx(tx); }
   }
 
   /* ---- spaces directory ---- */
@@ -3008,8 +2981,9 @@ a{color:var(--gold)}
       const create = document.createElement("button");
       create.type = "button";
       create.className = "btn small primary";
-      create.textContent = t("spacesCreate");
-      create.addEventListener("click", () => { closeModals(); openCreateSpace(domain); });
+      create.textContent = state.creating === domain ? "…" : t("spacesCreate");
+      create.disabled = !!state.creating;
+      create.addEventListener("click", () => { createSpace(domain); });
       actions.appendChild(create);
     }
     if (created) {
@@ -3049,6 +3023,7 @@ a{color:var(--gold)}
       addSpacesEmpty(body, t("noDomains"));
     } else {
       for (const domain of state.ownedDomains) {
+        if (domain === "metaspace.ton") continue; // already shown as the root room above
         const created = all.some((space) => space.domain === domain);
         const unknown = !state.spacesLoaded || !!state.spacesError;
         addMySpaceRow(body, domain, created, unknown);
@@ -3071,13 +3046,6 @@ a{color:var(--gold)}
     addSpacesSection(body, t("spacesAll"));
     if (!allSpaces.length) addSpacesEmpty(body, t("spacesEmpty"));
     else allSpaces.forEach((space) => addSpaceRow(body, space, false));
-  }
-  function openCreateSpace(domain) {
-    if (!access.unlocked) return;
-    chosenDomain = domain ? normalizeRoom(domain) : null;
-    closeModals();
-    openModal("modal-create");
-    if (wallet) loadOwnedDomains(); else showDomainsMessage("connectToCreate");
   }
   function openSpacesSheet() {
     if (!access.unlocked) return;
@@ -3239,8 +3207,6 @@ a{color:var(--gold)}
     refreshSheets();
     renderChat();
     if (gyroOn) { $("#gyroBtn").title = t("gyroOn"); $("#gyroBtn").setAttribute("aria-label", t("gyroOn")); }
-    if (!wallet) showDomainsMessage("connectToCreate");
-    else loadOwnedDomains();
     updateUI();
   }
   $$(".lang-btn").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
@@ -3252,7 +3218,7 @@ a{color:var(--gold)}
     $$(".modal").forEach((m) => m.classList.add("hidden"));
     const el = $("#" + id);
     if (el) el.classList.remove("hidden");
-    if (id === "modal-info" || id === "modal-create") refreshSheets();
+    if (id === "modal-info") refreshSheets();
   }
   function closeModals() { $$(".modal").forEach((m) => m.classList.add("hidden")); }
   $$("[data-close]").forEach((b) => b.addEventListener("click", closeModals));
@@ -3267,7 +3233,6 @@ a{color:var(--gold)}
   });
   $("#infoBtn").addEventListener("click", () => openModal("modal-info"));
   $("#spacesBtn").addEventListener("click", openSpacesSheet);
-  $("#spacesCreateBtn").addEventListener("click", () => openCreateSpace());
   $("#chatBtn").addEventListener("click", openChat);
   $("#audioBtn").addEventListener("click", playRemoteAudios);
   $("#audioBanner").addEventListener("click", playRemoteAudios);
@@ -3281,7 +3246,6 @@ a{color:var(--gold)}
   addEventListener("keydown", firstGesture);
   $("#chargeBtn").addEventListener("click", openCharge);
   $("#donateBtn").addEventListener("click", openDonate);
-  $("#createTopBtn").addEventListener("click", () => openCreateSpace());
   $("#walletBtn").addEventListener("click", () => {
     if (!tc) { toast(t("walletUnavailable")); return; }
     tc.openModal();
@@ -3294,7 +3258,6 @@ a{color:var(--gold)}
   $("#chargeInBtn").addEventListener("click", chargeIn);
   $("#chargeOutBtn").addEventListener("click", chargeOut);
   $("#doDonate").addEventListener("click", donate);
-  $("#doCreate").addEventListener("click", createSpace);
   $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
   $("#voiceBtn").addEventListener("click", async () => {
     if (state.voice || state.voiceConnecting) {
