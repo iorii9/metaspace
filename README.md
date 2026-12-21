@@ -27,6 +27,10 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   SpaceFactory v1/v2 creation transactions (`GET /voice/spaces`) and merged
   with live presence counts. A **Create a space** button in the sheet starts
   the same 300 Æ creation flow; my spaces can preselect an owned `.ton` domain.
+  Each created space can get its own TON Site and TON Storage: **Publish TON
+  site** asks the relay for a per-space scene bag and sends the two TON DNS
+  records (`site` → the shared ADNL shell, `storage` → the bag) in one wallet
+  confirmation. The per-domain status is shown in **My spaces**.
 - **Live presence and voice** — after the 1000 `Æ` wallet gate opens the room, a
   visitor joins as a listener and hears the speakers without a microphone: a listener builds a receive-only
   WebRTC connection to every speaker, while a speaker offers audio to everyone
@@ -72,16 +76,25 @@ stars are listeners, golden stars are speakers who turned on speaking with `Æ`.
   DNS; **Create space · 300 Æ** checks the owner, sends 300 Æ to `SpaceFactory`,
   burns 10 Æ, holds 290 Æ and deploys a `SpaceVault`. The app then enters the
   new room (the RoomLedger is global and already works for any `.ton` name).
+  A created space can then publish its own TON Storage scene and TON Site from
+  **My spaces** (`Publish TON site`): the relay mints a per-space bag with the
+  room-bound app HTML, and the owner signs the `site` and `storage` DNS records
+  for the `.ton` domain in one TonConnect confirmation. The `.ton` site opens
+  that room; the shared ADNL shell reads the room from the host name.
 - **TON Storage fallback** — the scene (`index.html`, assets, vendor,
   manifests) is published as a TON Storage bag and can be opened as
-  `tonsite://metaspace.ton`. The app has no dependency on `space.json` for its
-  core flow. Room credit and donations are on TON, so they keep working if the
-  website is down; **free chat and voice need the room relay** (they are not
-  on-chain). Entry still requires reading the `Æ` balance via tonapi. The TON
-  Connect manifest falls back to a copy on `raw.githubusercontent.com` for
-  TON Site sessions. The current Storage bag is older than the live app;
-  republish it and update the `.ton` Storage record to make the fallback show
-  the gate and free chat.
+  `tonsite://metaspace.ton`. Each published Space also gets its own small TON
+  Storage bag: just `index.html` with a `<base>` to the HTTPS app and a
+  `metaspace-room` meta tag for the domain. The app has no dependency on
+  `space.json` for its core flow. Room credit and donations are on TON, so they
+  keep working if the website is down; **free chat and voice need the room
+  relay** (they are not on-chain). Entry still requires reading the `Æ` balance
+  via tonapi. A `.ton` TON Site origin uses a dynamic manifest served by the
+  HTTPS relay (`/voice/tonconnect-manifest?domain=<host>`) whose `url` matches
+  the `.ton` host; other origins fall back to a copy on
+  `raw.githubusercontent.com`. The current root Storage bag is older than the
+  live app; republish it and update the `.ton` Storage record to make the
+  fallback show the gate and free chat.
 - **Language** — English by default, EN / RU switch in the header
   (`localStorage` `metaspace.lang`).
 - Zero frontend dependencies, no build step, one HTML file plus vendored TON
@@ -122,7 +135,7 @@ Pages, TON Site — anything).
 | `app/tonconnect-manifest.json` | Primary TON Connect dApp manifest |
 | `app/tonconnect-manifest-fallback.json` | Manifest for TON Site / mirror sessions |
 | `app/vendor/` | Self-hosted TonConnect UI, `@ton/core` and Buffer polyfill |
-| `voice/` | Signaling + TURN credentials + 1000 `Æ` gate + free room chat + voice meter (`ws`, Node) |
+| `voice/` | Signaling + TURN credentials + 1000 `Æ` gate + free room chat + voice meter (`ws`, Node); `spaces.js` catalog, `spacesite.js` per-space TON Storage/TON Site state |
 | `scripts/publish-scene.sh` | Republish the scene bag, write the new BagID |
 | `contracts/contracts/meter.tact` | `MetaspaceMeter`: balance + operator Debit + Withdraw |
 | `contracts/contracts/ledger.tact` | Legacy `MetaspaceLedger`: old credit, chat and speaking lease |

@@ -48,6 +48,14 @@ mirror at `/tonconnect-manifest.json` (404) or giving it the primary `url`
 made the TON Connect handshake bounce in wallet in-app browsers. Keep the
 per-origin manifests in sync with `app/`.
 
+Any `.ton` TON Site origin uses the dynamic manifest from the HTTPS relay:
+`GET https://metaspace.bogatara.ru/voice/tonconnect-manifest?domain=<host>`
+returns `{"url":"https://<host>","name":"Metaspace","iconUrl":
+"https://metaspace.bogatara.ru/assets/icon.png"}`. The manifest is fetched over
+HTTPS (fast, CORS open) while its `url` still identifies the `.ton` site, so
+TonConnect does not bounce on a cross-origin `url`; serving a manifest file from
+the TON Site itself would add another slow ADNL subresource request.
+
 ## Voice: signaling + TURN
 
 - **Signaling**: `/home/iurii/metaspace/voice/server.js` (Node, `ws`), listens on
@@ -94,10 +102,11 @@ per-origin manifests in sync with `app/`.
   `voice/spaces.js` and is cached for 60 seconds; `fresh=1` forces a rescan.
   SpaceFactory exposes no enumeration getter and no events, so the relay reads
   `JettonTransferNotification` transactions and decodes the `CreateSpace`
-  forward payload. New spaces do not get their own TON DNS Site; they are
-  opened through the central app with `?room=<domain>`. The client ✦ sheet
-  uses this endpoint, lists the wallet's `.ton` domains in **My spaces**, and
-  lets a user preselect an owned domain for the 300 Æ creation flow.
+  forward payload. New spaces can publish their own TON Storage scene and TON
+  Site: the client ✦ sheet lists the wallet's `.ton` domains in **My spaces**,
+  shows the TON Site/DNS state and offers **Publish TON site** for a created
+  space (see "Per-space TON Storage and TON Site" below). It also lets a user
+  preselect an owned domain for the 300 Æ creation flow.
 - **Entry gate and free chat**:
   - **Gate.** The room is for wallets holding at least 1000 Æ. The client checks
     the jetton balance before entering; the signaling server repeats the check
@@ -348,6 +357,48 @@ HTTPS app; see the build note under Static sites.
 - **Public:** anyone with the BagID can download the scene. Put no secrets in
   the bag; closed zones need encryption with the key held by a SpaceVault
   gatekeeper.
+
+## Per-space TON Storage and TON Site
+
+- **Relay API**: `POST /voice/spaces/site?domain=<domain>` (indexed non-root
+  spaces only) creates the per-space scene bag and returns `bag_id` and the
+  shared TON Site ADNL. `GET /voice/spaces/site?domain=<domain>` returns the
+  DNS state (`records.site`, `records.storage`, `bag_id`, `published`);
+  `fresh=1` bypasses the 60 s status cache. Code: `voice/spacesite.js`.
+- **Per-space bag**: just `index.html` — the current app with
+  `<base href="https://metaspace.bogatara.ru/">`, a
+  `<meta name="metaspace-room" content="<domain>">` and the optional catalog
+  fetch removed. Source dir:
+  `/home/iurii/.local/share/metaspace-storage/spaces/<domain>/<app-hash>/.scene`
+  (hidden basename => `dir_name` empty, `index.html` at the bag root). A new
+  app build makes a new directory/bag and never mutates an older bag. Mapping:
+  `/home/iurii/.local/share/metaspace-spaces.json` (mode 600).
+- **Client flow** (✦ Spaces → My spaces → **Publish TON site**): the app checks
+  that the connected wallet owns the domain, asks the relay for the bag, then
+  sends two TON DNS `change_dns_record` messages to the domain's DNS item in
+  one TonConnect confirmation. `site` (key
+  `fbae041b02c41ed0fd8a4efb039bc780dd6af4a1f0c420f42561ae705dda43fe`, value
+  `0xad01` + 32-byte ADNL + flags `0`) points to the shared shell ADNL
+  `b7bb5b1d…`; `storage` (key
+  `49a25f9feefaffecad0fcd30c50dc9331cff8b55ece53def6285c09e17e6f5d7`, value
+  `0x7473` + 32-byte bag id) points to the per-space bag. Message body is
+  `op 0x4eb1f0f9 · query_id 0 · key 256 · value ref`; this layout was compared
+  bit-for-bit with the on-chain `metaspace.ton` `site` transaction. Each
+  message carries 0.03 TON. Status is shown per domain (**TON site live**),
+  and **Open** enters the room. Publishing requires the `.ton` owner's
+  signature: `arctida.ton` and `thegateway.ton` belong to
+  `0:a335feb2…`; `metaspace.ton`, `sunclock.ton` and `iakovleviurii.ton`
+  belong to `advisioner.ton` (`0:6bfe14c3…`).
+- **Shared shell**: the ADNL reverse proxy serves the same HTML for every
+  `.ton` host; the app takes the room from `location.hostname` when it ends
+  with `.ton`. With the two records set, `https://<domain>` in Telegram opens
+  that space's room and the `storage` record gives the TON Storage fallback.
+  The magic gateway still requires `site` to be an ADNL: with only a
+  `storage` record it shows "Torrent added, please refresh the page…"
+  (see 19.12.2026 above).
+- **Status check**: relay resolves the DNS item through tonapi `/dns/<domain>`
+  and reads the record dictionary via toncenter `runGetMethod` `dnsresolve`
+  (category 0); results are cached 60 s.
 
 ## Wallet / contracts
 

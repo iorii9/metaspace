@@ -129,6 +129,7 @@ a{color:var(--gold)}
 .space-main{display:grid;gap:2px;min-width:0}
 .space-main b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .space-main small{color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.space-main small.space-site{color:var(--gold)}
 .space-side{display:flex;align-items:center;gap:7px;flex:0 0 auto;color:var(--dim);font-size:10px;white-space:nowrap}
 .space-live{color:var(--gold)}
 .space-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
@@ -433,6 +434,9 @@ a{color:var(--gold)}
       spacesNoWallet: "Connect a wallet to see your .ton domains.", spacesLoading: "Loading spaces…", spacesError: "Could not load the space directory.",
       spacesOpen: "Open", spacesCreate: "Create", spacesCreated: "Created", spacesNotCreated: "Not created", spacesUnknownStatus: "Status unavailable",
       spacesOnline: "{n} online", spacesSpeaking: "{n} speaking", spacesRecording: "recording", spacesBy: "by {addr}",
+      spacesPublishSite: "Publish TON site", spacesSiteLive: "TON site live",
+      spacesSiteConfirm: "Confirm the TON DNS records in your wallet", spacesSitePublished: "TON site published — {domain} opens your room",
+      spacesSiteFailed: "Could not publish the TON site",
       infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from the prepaid balance, only while the microphone is on; toggling the microphone needs no signature. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. The voice balance and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Voice meter on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
       you: "you", guest: "Guest", speaks: "Speaking", listens: "Listening",
       aboutStorage: "TON Storage bag: {bag}"
@@ -478,6 +482,9 @@ a{color:var(--gold)}
       spacesNoWallet: "Подключи кошелёк, чтобы увидеть свои .ton-домены.", spacesLoading: "Загружаем пространства…", spacesError: "Не удалось загрузить каталог пространств.",
       spacesOpen: "Открыть", spacesCreate: "Создать", spacesCreated: "Создано", spacesNotCreated: "Не создано", spacesUnknownStatus: "Статус недоступен",
       spacesOnline: "{n} в комнате", spacesSpeaking: "{n} говорят", spacesRecording: "запись", spacesBy: "от {addr}",
+      spacesPublishSite: "Опубликовать TON Site", spacesSiteLive: "TON Site работает",
+      spacesSiteConfirm: "Подтверди в кошельке DNS-записи TON", spacesSitePublished: "TON Site опубликован — {domain} открывает твою комнату",
+      spacesSiteFailed: "Не удалось опубликовать TON Site",
       infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с баланса, только пока микрофон включён; включать и выключать микрофон можно без подписи. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс говорения и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-счётчик голоса: {addr}", infoStorage: "Бэг TON Storage: {bag}",
       you: "ты", guest: "Гость", speaks: "Говорит", listens: "Слушает",
       aboutStorage: "Бэг TON Storage: {bag}"
@@ -502,15 +509,26 @@ a{color:var(--gold)}
     const value = String(raw || "").trim().toLowerCase();
     return /^[a-z0-9][a-z0-9.-]{0,79}$/.test(value) ? value : FALLBACK_ROOM;
   }
+  function metaRoom() {
+    const el = document.querySelector('meta[name="metaspace-room"]');
+    return el ? el.getAttribute("content") || "" : "";
+  }
   const ROOM = normalizeRoom(
     new URLSearchParams(location.search).get("room") ||
-    (location.hostname.endsWith(".ton") ? location.hostname : FALLBACK_ROOM)
+    (location.hostname.endsWith(".ton") ? location.hostname : metaRoom()) ||
+    FALLBACK_ROOM
   );
   function manifestUrlForPage() {
     const host = location.hostname;
     if (location.protocol === "https:") {
       if (host === "metaspace.bogatara.ru") return location.origin + "/tonconnect-manifest.json";
       if (host === "metaspace.su") return location.origin + "/app/tonconnect-manifest-su.json";
+      // A .ton TON Site origin cannot host a per-origin manifest cheaply inside
+      // the magic gateway, so the HTTPS app serves one for that host: the
+      // manifest `url` still identifies the .ton site itself.
+      if (host.endsWith(".ton")) {
+        return "https://metaspace.bogatara.ru/voice/tonconnect-manifest?domain=" + encodeURIComponent(host);
+      }
     }
     return FALLBACK_MANIFEST;
   }
@@ -867,6 +885,8 @@ a{color:var(--gold)}
     spacesLoaded: false,
     spacesLoading: false,
     spacesError: "",
+    spaceSites: {},
+    spaceSiteBusy: "",
     catalogBag: ""
   };
   function resetMeter() {
@@ -2863,6 +2883,14 @@ a{color:var(--gold)}
     const small = document.createElement("small");
     small.textContent = unknown ? t("spacesUnknownStatus") : created ? t("spacesCreated") : t("spacesNotCreated");
     main.append(name, small);
+    const site = state.spaceSites[domain];
+    if (created && site && site.published) {
+      const siteEl = document.createElement("small");
+      siteEl.className = "space-site";
+      siteEl.textContent = t("spacesSiteLive");
+      if (site.bag_id) siteEl.title = "TON Storage: " + site.bag_id;
+      main.append(siteEl);
+    }
     const actions = document.createElement("span");
     actions.className = "space-actions";
     if (unknown || created) {
@@ -2880,6 +2908,18 @@ a{color:var(--gold)}
       create.textContent = t("spacesCreate");
       create.addEventListener("click", () => { closeModals(); openCreateSpace(domain); });
       actions.appendChild(create);
+    }
+    if (created) {
+      ensureSpaceSiteStatus(domain);
+      if (site && !site.published) {
+        const publish = document.createElement("button");
+        publish.type = "button";
+        publish.className = "btn small primary";
+        publish.textContent = state.spaceSiteBusy === domain ? "…" : t("spacesPublishSite");
+        publish.disabled = !!state.spaceSiteBusy;
+        publish.addEventListener("click", () => { publishSpaceSite(domain); });
+        actions.appendChild(publish);
+      }
     }
     row.append(main, actions);
     parent.appendChild(row);
@@ -2941,6 +2981,7 @@ a{color:var(--gold)}
     openModal("modal-spaces");
     state.spacesError = "";
     state.spacesLoading = true;
+    state.spaceSites = {};
     state.ownedDomainsLoading = !!wallet;
     state.ownedDomains = [];
     renderSpacesSheet();
@@ -2968,6 +3009,110 @@ a{color:var(--gold)}
       state.ownedDomainsLoading = false;
       renderSpacesSheet();
     });
+  }
+
+  /* ---- per-space TON Site and TON Storage ---- */
+  const spaceSitePending = new Set();
+  const DNS_CHANGE_OP = 0x4eb1f0f9;
+  const DNS_SITE_KEY = "fbae041b02c41ed0fd8a4efb039bc780dd6af4a1f0c420f42561ae705dda43fe";
+  const DNS_STORAGE_KEY = "49a25f9feefaffecad0fcd30c50dc9331cff8b55ece53def6285c09e17e6f5d7";
+  function dnsChangeCell(keyHex, valueCell) {
+    const { beginCell } = window.TonCore;
+    return beginCell()
+      .storeUint(DNS_CHANGE_OP, 32)
+      .storeUint(0, 64)
+      .storeUint(BigInt("0x" + keyHex), 256)
+      .storeRef(valueCell)
+      .endCell();
+  }
+  function siteRecordCell(adnlHex) {
+    const { beginCell } = window.TonCore;
+    return beginCell()
+      .storeUint(0xad01, 16)
+      .storeUint(BigInt("0x" + adnlHex), 256)
+      .storeUint(0, 8)
+      .endCell();
+  }
+  function storageRecordCell(bagHex) {
+    const { beginCell } = window.TonCore;
+    return beginCell()
+      .storeUint(0x7473, 16)
+      .storeUint(BigInt("0x" + bagHex), 256)
+      .endCell();
+  }
+  function ensureSpaceSiteStatus(domain) {
+    if (state.spaceSites[domain] || spaceSitePending.has(domain)) return;
+    spaceSitePending.add(domain);
+    fetch("/voice/spaces/site?domain=" + encodeURIComponent(domain), { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.ok) return;
+        state.spaceSites[domain] = data;
+        if (isOpen("modal-spaces")) renderSpacesSheet();
+      })
+      .catch(() => {})
+      .finally(() => spaceSitePending.delete(domain));
+  }
+  async function publishSpaceSite(domain) {
+    if (txBusy) { toast(t("txBusy")); return; }
+    if (!access.unlocked) return;
+    if (!requireWallet()) return;
+    if (normalizeRoom(domain) !== domain || domain === "metaspace.ton") return;
+    txBusy = true;
+    state.spaceSiteBusy = domain;
+    if (isOpen("modal-spaces")) renderSpacesSheet();
+    try {
+      const dns = await getJson(TON.tonapi + "/dns/" + encodeURIComponent(domain));
+      const owner = dns && dns.item && dns.item.owner && dns.item.owner.address;
+      if (!owner || owner !== wallet.raw) { toast(t("domainNotOwned", { domain })); return; }
+      const res = await fetch("/voice/spaces/site?domain=" + encodeURIComponent(domain), {
+        method: "POST",
+        cache: "no-store"
+      });
+      const site = await res.json().catch(() => null);
+      if (!res.ok || !site || !site.ok || !site.bag_id || !site.site_adnl) {
+        toast(t("spacesSiteFailed"));
+        return;
+      }
+      const { Address, toNano } = window.TonCore;
+      const target = Address.parse(dns.item.address).toString();
+      const messages = [
+        {
+          address: target,
+          amount: toNano("0.03").toString(),
+          payload: dnsChangeCell(DNS_SITE_KEY, siteRecordCell(site.site_adnl)).toBoc().toString("base64")
+        },
+        {
+          address: target,
+          amount: toNano("0.03").toString(),
+          payload: dnsChangeCell(DNS_STORAGE_KEY, storageRecordCell(site.bag_id)).toBoc().toString("base64")
+        }
+      ];
+      toast(t("spacesSiteConfirm"));
+      try {
+        await tc.sendTransaction({
+          validUntil: Math.floor(Date.now() / 1000) + 300,
+          messages
+        }, walletReturnOptions(state.room));
+      } catch (_) {
+        // A wallet can report failure for a message that was broadcast; the
+        // DNS check below is the source of truth.
+      }
+      const ok = await waitFor(async () => {
+        const check = await getJson("/voice/spaces/site?domain=" + encodeURIComponent(domain) + "&fresh=1");
+        return !!(check && check.ok && check.published);
+      }, 30000, 2500);
+      const check = await getJson("/voice/spaces/site?domain=" + encodeURIComponent(domain) + "&fresh=1")
+        .catch(() => null);
+      if (check && check.ok) state.spaceSites[domain] = check;
+      toast(ok ? t("spacesSitePublished", { domain }) : t("spacesSiteFailed"));
+    } catch (_) {
+      toast(t("spacesSiteFailed"));
+    } finally {
+      txBusy = false;
+      state.spaceSiteBusy = "";
+      if (isOpen("modal-spaces")) renderSpacesSheet();
+    }
   }
 
   /* ---- language ---- */
@@ -3148,7 +3293,7 @@ a{color:var(--gold)}
     if (wallet) refreshRoomState();
   }, 8000);
   setInterval(updateVoiceTimer, 1000);
-  window.__MS = { state, voice, TON, access, checkAccess, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, refreshMeter, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, walletReturnOptions, isTelegramEnv, theReturnUrl, computeVault, resumePendingCreate, view: () => ({ yaw, pitch, roll }) };
+  window.__MS = { state, voice, TON, access, checkAccess, startVoice, stopVoice, refreshRoomState, connectPresence, connectVoiceSocket, refreshChat, renderChat, updateUI, queryCredit, refreshMeter, sendChat, refreshPresence, recoverVoicePeer, scheduleVoiceReconcile, walletReturnOptions, isTelegramEnv, theReturnUrl, computeVault, resumePendingCreate, publishSpaceSite, ensureSpaceSiteStatus, view: () => ({ yaw, pitch, roll }) };
 })();
 </script>
 </body>

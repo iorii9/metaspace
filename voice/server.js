@@ -13,6 +13,7 @@ const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
 const { VoiceMeter } = require("./meter.js");
 const { SpacesIndex } = require("./spaces.js");
+const { SpaceSites } = require("./spacesite.js");
 
 function loadEnv(path) {
   const out = {};
@@ -80,6 +81,26 @@ function log(...args) {
 }
 
 const spacesIndex = new SpacesIndex({ tonapi: TONAPI, log });
+
+const TONCENTER_REST = env.TONCENTER_REST ||
+  String(TONCENTER_ENDPOINT).replace(/\/jsonRPC\/?$/, "/runGetMethod");
+const SPACE_SCENE_APP = env.SPACE_SCENE_APP || "/home/iurii/metaspace/app";
+const SPACE_SCENE_DIR = env.SPACE_SCENE_DIR || "/home/iurii/.local/share/metaspace-storage/spaces";
+const SPACE_SCENE_INDEX = env.SPACE_SCENE_INDEX || "/home/iurii/.local/share/metaspace-spaces.json";
+const SPACE_SITE_ADNL = String(env.SPACE_SITE_ADNL ||
+  "b7bb5b1dec0a055a1123ddde503ff47299fab336b43ce184fa48407ffbcf5e17").toLowerCase();
+const spaceSites = new SpaceSites({
+  appDir: SPACE_SCENE_APP,
+  storageDir: SPACE_SCENE_DIR,
+  mappingPath: SPACE_SCENE_INDEX,
+  publicBase: PUBLIC_BASE,
+  createBag: storageCreate,
+  log,
+  siteAdnl: SPACE_SITE_ADNL,
+  tonapi: TONAPI,
+  toncenter: TONCENTER_REST,
+  toncenterKey: TONCENTER_API_KEY
+});
 
 function liveForRoom(roomName) {
   const room = rooms.get(roomName);
@@ -571,6 +592,64 @@ const server = http.createServer((req, res) => {
     }).catch((err) => {
       log("spaces-http-error", String((err && err.message) || err));
       if (!res.headersSent) sendJson(res, 502, { ok: false, error: "spaces_unavailable" });
+    });
+    return;
+  }
+  if (url.pathname === "/voice/spaces/site") {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, Object.assign({ "content-length": "0" }, corsHeaders()));
+      res.end();
+      return;
+    }
+    const domain = SpaceSites.normalizeDomain(url.searchParams.get("domain"));
+    if (!domain) { sendJson(res, 400, { ok: false, error: "domain" }); return; }
+    if (req.method === "GET") {
+      const fresh = url.searchParams.get("fresh") === "1";
+      spaceSites.status(domain, { fresh }).then((state) => {
+        if (!state.ok) { sendJson(res, 400, state); return; }
+        sendJson(res, 200, state);
+      }).catch((err) => {
+        log("space-site-status-error", domain, String((err && err.message) || err));
+        if (!res.headersSent) sendJson(res, 502, { ok: false, error: "space_site_status" });
+      });
+      return;
+    }
+    if (req.method !== "POST") { sendJson(res, 405, { ok: false, error: "method" }); return; }
+    if (domain === SpaceSites.ROOT_DOMAIN) { sendJson(res, 400, { ok: false, error: "root" }); return; }
+    (async () => {
+      let result = await spacesIndex.list({});
+      let found = result.spaces.some((space) => space.domain === domain);
+      if (!found) {
+        result = await spacesIndex.list({ fresh: true });
+        found = result.spaces.some((space) => space.domain === domain);
+      }
+      if (!found) { sendJson(res, 404, { ok: false, error: "not_space" }); return; }
+      const entry = await spaceSites.ensure(domain);
+      sendJson(res, 200, {
+        ok: true,
+        domain,
+        bag_id: entry.bag_id,
+        site_adnl: spaceSites.siteAdnl
+      });
+    })().catch((err) => {
+      log("space-site-error", domain, String((err && err.message) || err));
+      if (!res.headersSent) sendJson(res, 502, { ok: false, error: "space_site_failed" });
+    });
+    return;
+  }
+  if (url.pathname === "/voice/tonconnect-manifest") {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, Object.assign({ "content-length": "0" }, corsHeaders()));
+      res.end();
+      return;
+    }
+    if (req.method !== "GET") { sendJson(res, 405, { ok: false, error: "method" }); return; }
+    const domain = SpaceSites.normalizeDomain(url.searchParams.get("domain"));
+    if (!domain) { sendJson(res, 400, { ok: false, error: "domain" }); return; }
+    sendJson(res, 200, {
+      url: "https://" + domain,
+      name: "Metaspace",
+      iconUrl: PUBLIC_BASE + "/assets/icon.png"
     });
     return;
   }
