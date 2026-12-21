@@ -255,6 +255,12 @@ set -- $U; turnutils_uclient -v -u "$1" -w "$2" -y 193.182.134.44
   `inflight_amount`). Pending units are settled on session end, on boot, and
   every 30 s; the in-flight row is written before the transaction so restart
   reconciliation uses the contract nonce.
+- **Wallet transaction guard (app)**: `txBusy` is tokenized. It is released as
+  soon as the wallet call settles, while the on-chain confirmation poll
+  continues in the background; a 120 s timeout covers a lost wallet return, so
+  one stuck prompt cannot block later transactions. Charge, Create and
+  Publish hold the guard only for the wallet call; validation errors release
+  it in `finally`.
 - Legacy `MetaspaceLedger` (mainnet
   `UQDST8kD3S_fPw9aJDA9VDlnhd581-U2Q8Lpz3BAPl14akSA`) is still deployed with
   0 revenue/credit after the migration; the app no longer calls it. Its old

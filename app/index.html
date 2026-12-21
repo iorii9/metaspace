@@ -405,16 +405,15 @@ a{color:var(--gold)}
       langLabel: "Language",
       gyro: "Gyroscope", gyroOn: "Gyroscope on", gyroDenied: "Gyroscope permission denied", gyroUnavailable: "Gyroscope unavailable — using pointer",
       info: "How it works", create: "Create a space", close: "Close",
-      wallet: "Wallet", walletShort: "Wallet",
+      wallet: "Wallet",
       gateTitle: "Entry for Æ holders", gateText: "Metaspace is open to wallets holding 1000 Æ or more. Connect a wallet to enter.", gateConnect: "Connect wallet", gateOpenWallet: "Open wallet", gateCheck: "Check again", gateChecking: "Checking balance…", gateBalance: "Wallet: {bal} Æ · required: 1000 Æ", gateNoWallet: "Wallet is not connected", gateError: "Could not check the balance. Try again.",
       toolbar: "Room controls",
       signalOn: "Voice relay online", signalOff: "Voice relay unavailable — this room needs it",
       voiceStart: "Turn speaking on", voiceStop: "Turn speaking off", voiceConnecting: "Connecting speaking…", voiceStopped: "Microphone off — spending stopped.",
-      voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room", voiceLeaseReady: "Speaking time is paid — tap the microphone to start", voiceReady: "Lease ready — tap to speak",
+      voiceEnableSound: "Enable sound", voiceTapToHear: "Tap the screen or the speaker icon to hear the room",
       voiceMicDenied: "Microphone permission denied", voiceMuted: "The microphone is muted — check the system microphone permissions", voiceError: "Could not start speaking", voiceDisconnected: "Voice disconnected — microphone off", voiceMeterStopped: "Speaking stopped: the balance is over", voiceMeterUnavailable: "Voice balance is unavailable — try again", voiceSettling: "Finishing the speaking meter — try again in a moment", voiceReconnecting: "Voice link lost — reconnecting…",
-      voiceFuelEmpty: "This room's voice balance is over — charge Æ to speak", voiceNeedCredit: "No voice credit in this room — charge Æ to speak here",
-      voiceUnavailable: "Voice is not supported in this browser", voiceBusy: "A wallet transaction is already in progress",
-      voiceMinutesPaid: "Paid speaking time: {min} min", speakingLeftShort: "speaking {time}",
+      voiceNeedCredit: "No voice credit in this room — charge Æ to speak here",
+      voiceUnavailable: "Voice is not supported in this browser",
       recStart: "Record broadcast", recStop: "Stop recording", recStarting: "Starting recording…", recUploading: "Saving to TON Storage…",
       recSaved: "Recording saved to TON Storage", recSaveFailed: "Could not save the recording to TON Storage",
       recEmpty: "Nothing recorded — no audio in the room", recUnsupported: "Recording is not supported in this browser",
@@ -424,7 +423,7 @@ a{color:var(--gold)}
       recNote: "The WAV is stored in TON Storage and seeded by bogatara. Anyone with the BagID can download it.",
       recUnknown: "Could not reach the relay to upload the recording", recBusy: "Another recording is being saved — try again in a few seconds",
       recError: "Error: {msg}",
-      credit: "Room credit", chargeTitle: "Account", chargeIn: "Charge in", chargeOut: "Withdraw Æ", chargeAmount: "Amount (Æ)",
+      chargeTitle: "Account", chargeIn: "Charge in", chargeOut: "Withdraw Æ", chargeAmount: "Amount (Æ)",
       chargeBalance: "Voice balance in this room: {credit} Æ · Wallet: {wallet} Æ", meterInfo: "Available to speak: {ae} Æ ({time}). 1 Æ/min while the microphone is on; nothing is spent while it is off. Toggle the microphone without opening the wallet.",
       chargeNote: "Prepaid Æ is held in the on-chain voice meter. Speaking costs 1 Æ/min while the microphone is on; when it is off no Æ are spent. Toggle the microphone without a wallet signature. Charge in from 10 Æ; Withdraw Æ returns the remaining balance minus a 5% fee.",
       withdrawInfo: "Available: {bal} Æ · after the 5% fee: {net} Æ", noCredit: "No voice balance yet",
@@ -432,8 +431,8 @@ a{color:var(--gold)}
       confirmTx: "Confirm the transaction in your wallet", txFail: "Transaction not confirmed", txBusy: "A wallet transaction is already in progress",
       chargeSuccess: "Charged {bal} Æ to the voice balance", chargeOutSuccess: "Withdrawn {bal} Æ after the 5% fee",
       donateTitle: "Donate", donate: "Donate", donateAmount: "Amount (Æ)", donateP: "Support Metaspace with any amount. The whole donation goes to the project treasury.", donateNote: "The transfer is on-chain and can be made from any wallet connected to the room.", donateSuccess: "Donated {bal} Æ", donateFail: "Donation not confirmed",
-      chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "Free chat. Messages are stored on the Metaspace server and visible to everyone in the room.", chatMeta: "Chat as {addr} · free", chatNeedCredit: "Chat is free", chatNoWallet: "Connect a wallet to chat", chatSending: "Sending…", chatSent: "Message sent", chatPending: "Message sent", chatTooLong: "Message is too long", chatRate: "Too fast — wait a moment", chatUnavailable: "The room relay is offline — the message was not sent",
-      createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", createNeedsWallet: "Connect a wallet to create a space", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
+      chatTitle: "Room chat", chatPlaceholder: "Message…", chatSend: "Send", chatEmpty: "No messages yet", chatNote: "Free chat. Messages are stored on the Metaspace server and visible to everyone in the room.", chatMeta: "Chat as {addr} · free", chatNoWallet: "Connect a wallet to chat", chatSending: "Sending…", chatSent: "Message sent", chatTooLong: "Message is too long", chatRate: "Too fast — wait a moment", chatUnavailable: "The room relay is offline — the message was not sent",
+      createTitle: "Create a space", createP: "Pick your .ton domain. The space and its SpaceVault are bound to it.", createTerms: "On creation: <b>300 Æ</b> — 10 Æ burned, 290 Æ held for the creator's wallet while they own the domain. Room credit is separate.", createBtn: "Create space · 300 Æ", chooseDomain: "Pick a .ton domain", noDomains: "No .ton domains found on this wallet", connectToCreate: "Connect a wallet to list your .ton domains", lowAeCreate: "Creating a space needs 300 Æ on the wallet", domainNotOwned: "This wallet does not own {domain}", rootDomain: "metaspace.ton is the root room; pick your own domain",
       createPending: "Transfer sent — deploying the SpaceVault…", createTimeout: "Transfer sent; the vault is not visible yet — check again in a minute", created: "Space “{domain}” created on-chain · 290 Æ held", spaceExists: "Space “{domain}” already exists — opening it",
       spaces: "Spaces", spacesHint: "Open a room, see who is live, or create your own .ton space.",
       spacesRoot: "Root room", spacesMine: "My spaces", spacesLive: "Live now", spacesAll: "All spaces",
@@ -446,8 +445,7 @@ a{color:var(--gold)}
       spacesSiteConfirm: "Confirm the TON DNS records in your wallet", spacesSitePublished: "TON site published — {domain} opens your room",
       spacesSiteFailed: "Could not publish the TON site",
       infoTitle: "How it works", infoP1: "A room is a .ton domain. Entry is for wallets holding 1000 Æ or more; listening is free inside. White stars are listeners; golden stars are speakers who turned on speaking with Æ.", infoP2: "Speaking is 1 Æ per minute from this room's prepaid balance, only while the microphone is on; toggling the microphone needs no signature. Each room keeps its own voice balance. Chat is free. Charge in from 10 Æ; Withdraw Æ returns the remaining credit minus a 5% fee. Donate sends any amount to the treasury.", infoP3: "The scene lives in TON Storage, so the app still opens when this website is down. The voice balance and donations are on-chain and keep working. The free chat and voice need the room relay; if it is unreachable, only the starry room and the on-chain balance remain.", infoLedger: "Voice meter on TON: {addr}", infoStorage: "TON Storage bag: {bag}",
-      you: "you", guest: "Guest", speaks: "Speaking", listens: "Listening",
-      aboutStorage: "TON Storage bag: {bag}"
+      you: "you", guest: "Guest", speaks: "Speaking", listens: "Listening"
     },
     ru: {
       pageTitle: "METASPACE — голосовые пузыри",
@@ -455,16 +453,15 @@ a{color:var(--gold)}
       langLabel: "Язык",
       gyro: "Гироскоп", gyroOn: "Гироскоп вкл", gyroDenied: "Гироскоп не разрешён", gyroUnavailable: "Гироскоп недоступен — работает мышь",
       info: "Как это работает", create: "Создать пространство", close: "Закрыть",
-      wallet: "Кошелёк", walletShort: "Кошелёк",
+      wallet: "Кошелёк",
       gateTitle: "Вход для держателей Æ", gateText: "Вход в Metaspace — для кошельков с 1000 Æ и больше. Подключи кошелёк, чтобы войти.", gateConnect: "Подключить кошелёк", gateOpenWallet: "Открыть кошелёк", gateCheck: "Проверить ещё раз", gateChecking: "Проверяем баланс…", gateBalance: "На кошельке: {bal} Æ · нужно 1000 Æ", gateNoWallet: "Кошелёк не подключён", gateError: "Не удалось проверить баланс. Попробуй ещё раз.",
       toolbar: "Управление комнатой",
       signalOn: "Голосовой релей онлайн", signalOff: "Голосовой релей недоступен — комната без него не работает",
       voiceStart: "Включить говорение", voiceStop: "Выключить говорение", voiceConnecting: "Подключаем говорение…", voiceStopped: "Микрофон выключен — списание остановлено.",
-      voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату", voiceLeaseReady: "Время говорения оплачено — нажми микрофон", voiceReady: "Оплачено — нажми, чтобы говорить",
+      voiceEnableSound: "Включить звук", voiceTapToHear: "Нажми на экран или иконку динамика, чтобы услышать комнату",
       voiceMicDenied: "Доступ к микрофону запрещён", voiceMuted: "Микрофон замолчал — проверь доступ к нему в системе", voiceError: "Не удалось включить говорение", voiceDisconnected: "Голос отключился — микрофон выключен", voiceMeterStopped: "Говорение остановлено: баланс закончился", voiceMeterUnavailable: "Баланс говорения недоступен — попробуй ещё раз", voiceSettling: "Считаем говорение — попробуй через секунду", voiceReconnecting: "Связь пропала — переподключаемся…",
-      voiceFuelEmpty: "Баланс голоса в этой комнате закончился — пополни Æ, чтобы говорить", voiceNeedCredit: "В этой комнате нет баланса голоса — пополни Æ, чтобы говорить",
-      voiceUnavailable: "Голос не поддерживается этим браузером", voiceBusy: "Платёжная транзакция уже выполняется",
-      voiceMinutesPaid: "Оплачено говорение: {min} мин", speakingLeftShort: "говорение {time}",
+      voiceNeedCredit: "В этой комнате нет баланса голоса — пополни Æ, чтобы говорить",
+      voiceUnavailable: "Голос не поддерживается этим браузером",
       recStart: "Записать эфир", recStop: "Остановить запись", recStarting: "Запускаем запись…", recUploading: "Сохраняем в TON Storage…",
       recSaved: "Запись сохранена в TON Storage", recSaveFailed: "Не удалось сохранить запись в TON Storage",
       recEmpty: "Ничего не записано — в комнате не было звука", recUnsupported: "Запись не поддерживается этим браузером",
@@ -474,16 +471,16 @@ a{color:var(--gold)}
       recNote: "WAV лежит в TON Storage и сидируется с bogatara. Любой, у кого есть BagID, может скачать файл.",
       recUnknown: "Не удалось связаться с релеем, чтобы загрузить запись", recBusy: "Другая запись ещё сохраняется — попробуй через несколько секунд",
       recError: "Ошибка: {msg}",
-      credit: "Баланс комнаты", chargeTitle: "Личный кабинет", chargeIn: "Зарядить", chargeOut: "Вывести Æ", chargeAmount: "Сумма (Æ)",
+      chargeTitle: "Личный кабинет", chargeIn: "Зарядить", chargeOut: "Вывести Æ", chargeAmount: "Сумма (Æ)",
       chargeBalance: "Баланс голоса в этой комнате: {credit} Æ · Кошелёк: {wallet} Æ", meterInfo: "Доступно для говорения: {ae} Æ ({time}). 1 Æ/мин, пока микрофон включён; при выключенном микрофоне Æ не тратятся. Микрофон переключается без кошелька.",
       chargeNote: "Æ лежат в ончейн-счётчике голоса. Говорение стоит 1 Æ/мин, только пока микрофон включён; при выключенном микрофоне Æ не тратятся. Микрофон включается и выключается без подписи. Зарядить можно от 10 Æ; Вывести Æ — вернуть остаток за вычетом комиссии 5%.",
       withdrawInfo: "Доступно: {bal} Æ · после комиссии 5%: {net} Æ", noCredit: "Баланса говорения пока нет",
       minCharge: "Минимальный заряд — 10 Æ", lowAe: "Недостаточно Æ на кошельке", connectWallet: "Подключи кошелёк, чтобы платить в Æ", walletUnavailable: "Подключение кошелька недоступно",
       confirmTx: "Подтверди транзакцию в кошельке", txFail: "Транзакция не подтверждена", txBusy: "Платёжная транзакция уже выполняется",
       chargeSuccess: "Баланс говорения пополнен на {bal} Æ", chargeOutSuccess: "Выведено {bal} Æ после комиссии 5%",
-      donateTitle: "Donate", donate: "Donate", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
-      chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "Бесплатный чат. Сообщения хранятся на сервере Metaspace и видны всем в комнате.", chatMeta: "Пишешь как {addr} · бесплатно", chatNeedCredit: "Чат бесплатный", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatPending: "Сообщение отправлено", chatTooLong: "Сообщение слишком длинное", chatRate: "Слишком часто — подожди секунду", chatUnavailable: "Релей комнаты офлайн — сообщение не отправлено",
-      createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", createNeedsWallet: "Подключи кошелёк, чтобы создать пространство", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
+      donateTitle: "Поддержать проект", donate: "Отправить", donateAmount: "Сумма (Æ)", donateP: "Поддержи Metaspace любой суммой. Весь донат уходит в казну проекта.", donateNote: "Перевод ончейн; его можно сделать из любого кошелька, подключённого к комнате.", donateSuccess: "Отправлен донат {bal} Æ", donateFail: "Донат не подтверждён",
+      chatTitle: "Чат комнаты", chatPlaceholder: "Сообщение…", chatSend: "Отправить", chatEmpty: "Сообщений пока нет", chatNote: "Бесплатный чат. Сообщения хранятся на сервере Metaspace и видны всем в комнате.", chatMeta: "Пишешь как {addr} · бесплатно", chatNoWallet: "Подключи кошелёк, чтобы писать", chatSending: "Отправляем…", chatSent: "Сообщение отправлено", chatTooLong: "Сообщение слишком длинное", chatRate: "Слишком часто — подожди секунду", chatUnavailable: "Релей комнаты офлайн — сообщение не отправлено",
+      createTitle: "Создать пространство", createP: "Выбери свой .ton-домен. Пространство и SpaceVault привязываются к нему.", createTerms: "При создании: <b>300 Æ</b> — 10 Æ сжигается, 290 Æ остаются в холде за кошельком-создателем, пока он владеет доменом. Баланс комнаты — отдельно.", createBtn: "Создать пространство · 300 Æ", chooseDomain: "Выбери .ton-домен", noDomains: "На этом кошельке нет .ton-доменов", connectToCreate: "Подключи кошелёк, чтобы увидеть свои .ton-домены", lowAeCreate: "Для создания нужно 300 Æ на кошельке", domainNotOwned: "Этот кошелёк не владеет доменом {domain}", rootDomain: "metaspace.ton — корневая комната; выбери свой домен",
       createPending: "Перевод отправлен — разворачиваем SpaceVault…", createTimeout: "Перевод отправлен; vault пока не виден — проверь через минуту", created: "Пространство «{domain}» создано ончейн · холд 290 Æ", spaceExists: "Пространство «{domain}» уже создано — открываю",
       spaces: "Пространства", spacesHint: "Открой комнату, посмотри, кто в эфире, или создай своё .ton-пространство.",
       spacesRoot: "Корневая комната", spacesMine: "Мои пространства", spacesLive: "Сейчас в эфире", spacesAll: "Все пространства",
@@ -496,8 +493,7 @@ a{color:var(--gold)}
       spacesSiteConfirm: "Подтверди в кошельке DNS-записи TON", spacesSitePublished: "TON Site опубликован — {domain} открывает твою комнату",
       spacesSiteFailed: "Не удалось опубликовать TON Site",
       infoTitle: "Как это работает", infoP1: "Комната — это .ton-домен. Вход — для кошельков с 1000 Æ и больше; слушать внутри бесплатно. Белые звёзды — слушатели, золотые — те, кто включил говорение за Æ.", infoP2: "Говорение — 1 Æ/мин с баланса этой комнаты, только пока микрофон включён; включать и выключать микрофон можно без подписи. У каждой комнаты свой баланс голоса. Чат бесплатный. Зарядить можно от 10 Æ; Вывести Æ возвращает остаток за вычетом комиссии 5%. Donate отправляет любую сумму в казну.", infoP3: "Сцена лежит в TON Storage, поэтому приложение открывается, даже если сайт недоступен. Баланс говорения и донаты ончейн и продолжают работать. Для бесплатного чата и голоса нужен релей комнаты; если он недоступен, остаются звёздное пространство и ончейн-баланс.", infoLedger: "Ончейн-счётчик голоса: {addr}", infoStorage: "Бэг TON Storage: {bag}",
-      you: "ты", guest: "Гость", speaks: "Говорит", listens: "Слушает",
-      aboutStorage: "Бэг TON Storage: {bag}"
+      you: "ты", guest: "Гость", speaks: "Говорит", listens: "Слушает"
     }
   };
   let lang = "en";
@@ -580,6 +576,31 @@ a{color:var(--gold)}
   let tc = null;
   let wallet = null; // { address, raw, jettonWallet, units }
   let txBusy = false;
+  let txSeq = 0;
+  const WALLET_TX_TIMEOUT_MS = 120000;
+  function beginTx() {
+    if (txBusy) { toast(t("txBusy")); return 0; }
+    txBusy = true;
+    return ++txSeq;
+  }
+  function endTx(token) {
+    if (token && token === txSeq) txBusy = false;
+  }
+  // A wallet can lose the return trip (closed tab, dropped bridge). The
+  // shared timeout keeps that from locking every later transaction forever.
+  async function tcSendTransaction(payload, returnRoom) {
+    let timer = 0;
+    try {
+      return await Promise.race([
+        tc.sendTransaction(payload, walletReturnOptions(returnRoom)),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("wallet transaction timed out")), WALLET_TX_TIMEOUT_MS);
+        })
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   // The action the user asked for before connecting a wallet (for example,
   // a tap on the microphone). TON Connect only connects here; without this
   // the payment prompt would never be sent after the wallet is chosen.
@@ -826,10 +847,10 @@ a{color:var(--gold)}
   async function sendJettonTx(body, gasTon, returnRoom) {
     const { Address, toNano } = window.TonCore;
     const target = Address.parseRaw(wallet.jettonWallet).toString();
-    return tc.sendTransaction({
+    return tcSendTransaction({
       validUntil: Math.floor(Date.now() / 1000) + 300,
       messages: [{ address: target, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
-    }, walletReturnOptions(returnRoom));
+    }, returnRoom);
   }
   function ledgerMessageCell(op, room, text) {
     const { beginCell } = window.TonCore;
@@ -837,19 +858,19 @@ a{color:var(--gold)}
     if (text != null) b = b.storeStringRefTail(text);
     return b.endCell();
   }
-  const OP = { charge: 0x53504347, withdraw: 0x53505744, chat: 0x53504348, speak: 0x53505350, stopSpeaking: 0x53505354 };
+  const OP = { charge: 0x53504347, withdraw: 0x53505744 };
   async function sendToLedger(body, gasTon, returnRoom) {
     const { toNano } = window.TonCore;
-    return tc.sendTransaction({
+    return tcSendTransaction({
       validUntil: Math.floor(Date.now() / 1000) + 300,
       messages: [{ address: TON.ledger, amount: toNano(gasTon).toString(), payload: body.toBoc().toString("base64") }]
-    }, walletReturnOptions(returnRoom));
+    }, returnRoom);
   }
   async function sendLedgerOp(op, text, gasTon) {
     return sendToLedger(ledgerMessageCell(op, state.room, text), gasTon);
   }
 
-  /* ---- ledger: prepaid Æ, chat and speaking lease ---- */
+  /* ---- on-chain voice meter: prepaid Æ per room and wallet ---- */
   const roomHashes = new Map();
   async function roomHash(room) {
     if (!roomHashes.has(room)) roomHashes.set(room, await domainHashOf(room));
@@ -2538,8 +2559,9 @@ a{color:var(--gold)}
     if (input && !input.value) input.value = "10";
     setTimeout(() => input && input.focus(), 60);
   }
-  async function chargeAe(units) {
-    // Requires a connected wallet and an active txBusy guard owned by the caller.
+  async function chargeAe(units, txToken) {
+    // The caller owns the transaction guard. Release it once the wallet has
+    // spoken so the on-chain confirmation poll does not block the next action.
     // Returns false when the wallet balance is known to be insufficient;
     // throws when the wallet rejects or the transfer fails.
     if (!wallet) return false;
@@ -2550,7 +2572,11 @@ a{color:var(--gold)}
     toast(t("confirmTx"));
     const payload = ledgerMessageCell(OP.charge, state.room);
     const body = jettonTransferWithPayload(units, TON.ledger, wallet.address, "0.05", payload);
-    await sendJettonTx(body, "0.2");
+    try {
+      await sendJettonTx(body, "0.2");
+    } finally {
+      endTx(txToken);
+    }
     const ok = await waitFor(async () => (await queryCredit()) >= before + units, 45000, 2500);
     await refreshRoomState();
     await refreshMeter(true);
@@ -2558,24 +2584,25 @@ a{color:var(--gold)}
     return ok;
   }
   async function chargeIn() {
-    if (txBusy) { toast(t("txBusy")); return; }
-    if (!requireWallet(chargeIn)) return;
-    const amount = parseAe($("#chargeAmount").value);
-    if (!amount || amount < 10n * AE) { toast(t("minCharge")); return; }
-    txBusy = true;
+    const tx = beginTx();
+    if (!tx) return;
     try {
-      const ok = await chargeAe(amount);
+      if (!requireWallet(chargeIn)) return;
+      const amount = parseAe($("#chargeAmount").value);
+      if (!amount || amount < 10n * AE) { toast(t("minCharge")); return; }
+      const ok = await chargeAe(amount, tx);
       closeModals();
       toast(ok ? t("chargeSuccess", { bal: fmtAe(amount) }) : t("txFail"));
     } catch (_) { toast(t("txFail")); }
-    finally { txBusy = false; }
+    finally { endTx(tx); }
   }
   async function chargeOut() {
     if (txBusy) { toast(t("txBusy")); return; }
     if (!requireWallet()) return;
     if (state.voice || state.voiceConnecting) stopVoice({ silent: true, reconnectPresence: true });
     if (state.credit <= 0n) { toast(t("noCredit")); return; }
-    txBusy = true;
+    const tx = beginTx();
+    if (!tx) return;
     try {
       // The relay settles any speaking usage before the on-chain withdrawal;
       // never withdraw the full on-chain balance while seconds are unsettled.
@@ -2594,7 +2621,11 @@ a{color:var(--gold)}
       if (state.credit <= 0n) { toast(t("noCredit")); return; }
       const net = state.credit * 9500n / 10000n;
       toast(t("confirmTx"));
-      await sendLedgerOp(OP.withdraw, null, "0.25");
+      try {
+        await sendLedgerOp(OP.withdraw, null, "0.25");
+      } finally {
+        endTx(tx);
+      }
       const ok = await waitFor(async () => (await queryCredit()) === 0n, 45000, 2500);
       await refreshRoomState();
       await refreshMeter(true);
@@ -2602,7 +2633,7 @@ a{color:var(--gold)}
       closeModals();
       toast(ok ? t("chargeOutSuccess", { bal: fmtAe(net) }) : t("txFail"));
     } catch (_) { toast(t("txFail")); }
-    finally { txBusy = false; }
+    finally { endTx(tx); }
   }
   function openDonate() {
     if (!requireWallet()) return;
@@ -2610,22 +2641,26 @@ a{color:var(--gold)}
     setTimeout(() => $("#donateAmount").focus(), 60);
   }
   async function donate() {
-    if (txBusy) { toast(t("txBusy")); return; }
-    if (!requireWallet()) return;
-    const amount = parseAe($("#donateAmount").value);
-    if (!amount || amount <= 0n) { toast(t("txFail")); return; }
-    await ensureWalletData();
-    if (!wallet.jettonWallet || (wallet.units != null && wallet.units < amount)) { toast(t("lowAe")); return; }
-    txBusy = true;
+    const tx = beginTx();
+    if (!tx) return;
     try {
+      if (!requireWallet()) return;
+      const amount = parseAe($("#donateAmount").value);
+      if (!amount || amount <= 0n) { toast(t("txFail")); return; }
+      await ensureWalletData();
+      if (!wallet.jettonWallet || (wallet.units != null && wallet.units < amount)) { toast(t("lowAe")); return; }
       toast(t("confirmTx"));
       const body = jettonTransferBody(amount, TON.treasury, wallet.address);
-      await sendJettonTx(body, "0.1");
+      try {
+        await sendJettonTx(body, "0.1");
+      } finally {
+        endTx(tx);
+      }
       closeModals();
       toast(t("donateSuccess", { bal: fmtAe(amount) }));
       setTimeout(refreshWalletBalance, 2500);
     } catch (_) { toast(t("donateFail")); }
-    finally { txBusy = false; }
+    finally { endTx(tx); }
   }
 
   /* ---- room chat: free, server-side relay (WS), last 200 messages ---- */
@@ -2794,7 +2829,8 @@ a{color:var(--gold)}
     await ensureWalletData();
     if (!wallet.jettonWallet || (wallet.units != null && wallet.units < 300n * AE)) { toast(t("lowAeCreate")); return; }
     const domain = chosenDomain;
-    txBusy = true;
+    const tx = beginTx();
+    if (!tx) return;
     let pending = false;
     try {
       const dns = await getJson(TON.tonapi + "/dns/" + encodeURIComponent(domain));
@@ -2823,7 +2859,11 @@ a{color:var(--gold)}
       pending = true;
       const payload = createSpaceCell(domain);
       const body = jettonTransferWithPayload(300n * AE, TON.factory, wallet.address, "0.15", payload);
-      await sendJettonTx(body, "0.35", domain);
+      try {
+        await sendJettonTx(body, "0.35", domain);
+      } finally {
+        endTx(tx);
+      }
       toast(t("createPending"));
       closeModals();
       enterRoom(domain);
@@ -2851,7 +2891,7 @@ a{color:var(--gold)}
       }
       toast(t("txFail"));
     }
-    finally { txBusy = false; }
+    finally { endTx(tx); }
   }
 
   /* ---- spaces directory ---- */
@@ -3121,7 +3161,8 @@ a{color:var(--gold)}
     if (!access.unlocked) return;
     if (!requireWallet()) return;
     if (normalizeRoom(domain) !== domain || domain === "metaspace.ton") return;
-    txBusy = true;
+    const tx = beginTx();
+    if (!tx) return;
     state.spaceSiteBusy = domain;
     if (isOpen("modal-spaces")) renderSpacesSheet();
     try {
@@ -3153,13 +3194,15 @@ a{color:var(--gold)}
       ];
       toast(t("spacesSiteConfirm"));
       try {
-        await tc.sendTransaction({
+        await tcSendTransaction({
           validUntil: Math.floor(Date.now() / 1000) + 300,
           messages
-        }, walletReturnOptions(state.room));
+        }, state.room);
       } catch (_) {
         // A wallet can report failure for a message that was broadcast; the
         // DNS check below is the source of truth.
+      } finally {
+        endTx(tx);
       }
       const ok = await waitFor(async () => {
         const check = await getJson("/voice/spaces/site?domain=" + encodeURIComponent(domain) + "&fresh=1");
@@ -3172,7 +3215,7 @@ a{color:var(--gold)}
     } catch (_) {
       toast(t("spacesSiteFailed"));
     } finally {
-      txBusy = false;
+      endTx(tx);
       state.spaceSiteBusy = "";
       if (isOpen("modal-spaces")) renderSpacesSheet();
     }
